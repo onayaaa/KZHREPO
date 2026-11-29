@@ -47,18 +47,20 @@ KZHREPO/
 - 失败时写 `site/assets/data/build-error.txt`（含 traceback）。
 - 每次都会重写 `build-report.txt`：解析情况、年度校验、共演者校对、数据质量、里程碑、输出文件。
 
-### 从 Google 表格构建（2026 年册）
+### 从 Google 表格构建（线上年册，年份自动识别）
 
-线上 2026 年册以 [谷歌表格](https://docs.google.com/spreadsheets/d/1pWLb5vEkgbNesi2qKxTSWMYunSdbv8x41NNeivHFZ9k) 为准；仓库里的 `kzhdata/葛葉仓库2026.xlsx` 只是离线备份，可能滞后于表格。本地也可走同一链路：
+线上「当前年册」以 [谷歌表格](https://docs.google.com/spreadsheets/d/1pWLb5vEkgbNesi2qKxTSWMYunSdbv8x41NNeivHFZ9k) 为准（2026 年起该地址放当年册）。仓库里的 `kzhdata/葛葉仓库2026.xlsx` 只是离线备份：2026 年在线上表格里维护，2027 年起 2018–2026 都从本地读。本地也可走同一链路：
 
 ```powershell
 & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --google-sheet
 ```
 
-- 先把表格 `/export?format=xlsx` 下载到 `.cache/sheet-2026.xlsx`（已 gitignore），只替换 2026 年册；2018–2025 仍读 `kzhdata/`。
+- 先把表格 `/export?format=xlsx` 下载到 `.cache/sheet.xlsx`（已 gitignore）；脚本按月份表名（如 `202701`）识别线上册年份，只替换该年，其它年份仍读 `kzhdata/`。
+- 年份不写死：`kzhdata/` 里有哪些年册 + 线上册年份，构建就包含哪些年份；中间缺年会在报告里报错。
 - 环境变量 `KZ_SHEET_URL` 可覆盖地址；传 `/edit` 链接时脚本会自动改成 xlsx 导出链接。
-- 校验不过直接失败（写 `build-error.txt`、`exit 1`），不会静默回退到旧数据：xlsx 文件头、体积、必需工作表（概要 / 歌 / 大会企画 / グッズ&イベント / 直播合集 / 订阅推移 / 直播时间）、至少一个月份表、且月份表必须属于 2026。
-- 不加 `--google-sheet` 时行为与以前完全一致：离线、只读本地 9 个 xlsx。
+- 校验不过直接失败（写 `build-error.txt`、`exit 1`），不会静默回退到旧数据：xlsx 文件头、体积、必需工作表（概要 / 歌 / 大会企画 / グッズ&イベント / 直播合集 / 订阅推移 / 直播时间）、至少一个月份表、月份表必须全部属于同一年（混入旧年表会失败并提示删掉）。
+- 不加 `--google-sheet` 时只读本地 xlsx。
+- 换年（如 2027）：把同一表格内容换成 2027 版（月表 `202701…`、累计表齐全、不再保留 2026 月表），`kzhdata/葛葉仓库2026.xlsx` 留在仓库里；不改代码、不 push，下一次定时构建自动变成 2018–2027。
 
 ## 3. 数据口径（改脚本前必读）
 
@@ -82,7 +84,7 @@ KZHREPO/
 | 2023 | +1.4% |
 | 2024 | +1.0% |
 | 2025 | +3.7% |
-| 2026 | 本配信 1387.4 h，与官方完全一致 |
+| 2026 | 本配信 1393.5 h vs 官方 1393.4 h（+0.0%） |
 
 共演者校对只比 2023–2026（「联动」表只有 2023+）；联动表与自算口径不同（自算按配信全尺×每位移，偏大），只作参考。
 
@@ -90,14 +92,14 @@ KZHREPO/
 
 数据源统一放在 `kzhdata/`（脚本按 `DATA_DIR` 读取，见 `tools/build_site.py:32`）。把旧的 xlsx 放回仓库根目录不会被读取。
 
-- **2026 年册（线上）**：CI 一律从 Google 表格下载，改本地 `kzhdata/葛葉仓库2026.xlsx` 只影响本地预览；要让线上生效请改表格。
+- **线上年册**：CI 一律从 Google 表格下载，改本地 `kzhdata/葛葉仓库2026.xlsx` 只影响本地预览；要让线上生效请改表格。
 - **新增配信**：改对应年册的月度 sheet，追加行，日期只写当日首行，保留「总时间」页脚行。
-- **歌／大会／グッズ／合集／概要／订阅推移**：只能改最新一册，改旧册会被覆盖（2026 的线上口径见上一节）。
-- **新增一年（如 2027）**：新建文件之外，还要改 `tools/build_site.py` 里 5 处硬编码：`range(2018, 2027)` 位于 542 / 612 / 628 / 700 行，以及文件头注释和报告标题的「2018-2026」。
+- **歌／大会／グッズ／合集／概要／订阅推移**：只能改最新一册，改旧册会被覆盖（累计表以最晚文件为准，现在 = 线上册）。
+- **新增一年（如 2027）**：只要把线上表格换成 2027 版，并保留 `kzhdata/葛葉仓库2026.xlsx`；脚本按月份表名自动识别年份，无需改代码。旧年份想离线保留就把对应 xlsx 放进 `kzhdata/`，构建会一起收录。
 - 同一月份不要同时出现在两本年册（脚本按册子年份解析、跨文件不去重，会双份）；月份 sheet 必须放在同年册。
 - 更新后看三处：命令行计数、`build-report.txt` 第三节（差异突变）、第五节（无时长/无链接/ID 唯一=否）。
 
-当前结果：**5465 streams（3774 配信 / 478 番組 / 985 切り抜き / 102 Shorts）、13677 h（配信のみ）、376 歌（246 组/126 唱）、215 大会企画、120 合集、221 グッズ（うち 193 件が og:image 取得済み）、905 コラボ相手**；区间 2018-03-08〜2026-11-28。
+当前结果：**5467 streams（3775 配信 / 478 番組 / 986 切り抜き / 102 Shorts）、13679 h（配信のみ）、368 歌（126 唱）、215 大会企画、120 合集、221 グッズ（うち 193 件が og:image 取得済み）、905 コラボ相手**；区间 2018-03-08〜2026-11-28。
 
 ## 4. 里程碑修正
 
@@ -160,7 +162,7 @@ KZHREPO/
 
 | 文件 | 作用 |
 | --- | --- |
-| `.github/workflows/pages.yml` | push 到 main/master **或每小时定时**：装 openpyxl → 恢复 og:image 缓存 → `tools/build_site.py --google-sheet`（2026 册从 Google 表格下载）→ 发布 `site/` |
+| `.github/workflows/pages.yml` | push 到 main/master **或每小时定时**：装 openpyxl → 恢复 og:image 缓存 → `tools/build_site.py --google-sheet`（线上册从 Google 表格下载，年份按月份表自动识别）→ 发布 `site/` |
 | `site/.nojekyll` | 跳过 Jekyll |
 | `site/404.html` / `site/robots.txt` | 404 页 / 抓取允许 |
 
@@ -188,7 +190,7 @@ git push -u origin main
 
 ### 之后的更新
 
-改 Google 表格后**不需要 push**：每小时 `:17` 的定时任务会重新下载表格并发布，最多约 1 小时生效；想立刻发可以 Actions → `Deploy to GitHub Pages` → Run workflow（可选填 `sheet_url`）。2018–2025 仍改 `kzhdata/` 里的 xlsx 后 `git push`。GitHub Pages 缓存 `max-age=600`（10 分钟），刚发布看不到变化属正常，Ctrl+F5。
+改线上 Google 表格后**不需要 push**：每小时 `:17` 的定时任务会重新下载表格并发布，最多约 1 小时生效；想立刻发可以 Actions → `Deploy to GitHub Pages` → Run workflow（可选填 `sheet_url`）。本地年册（`kzhdata/` 里的 xlsx，含换年后的旧年册）改完仍需 `git push`。页脚年份区间由 `meta.years` 自动生成，不用手改。GitHub Pages 缓存 `max-age=600`（10 分钟），刚发布看不到变化属正常，Ctrl+F5。
 
 - 定时任务失败时 `deploy` 被跳过，线上保持上一次成功的版本；失败原因看 Actions 日志或构建产物 `site/assets/data/build-error.txt`。
 - **公开仓库的 schedule 在 60 天没有新提交时会被 GitHub 自动停用**（会收到 "scheduled workflow disabled" 邮件）：到 Actions 里 Enable，或 `gh workflow enable pages.yml`，或随便 push 一次。

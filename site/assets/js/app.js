@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "20";
+  var ASSET_V = "21";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -196,6 +196,19 @@
       .filter(function (r) { return r.n; })
       .map(function (r) { return r.y; });
     return String(years.length ? years[years.length - 1] : 2026);
+  }
+
+  function yearRangeText() {
+    var ys = (meta.years || []).slice().sort(function (a, b) { return a - b; });
+    return ys.length ? ys[0] + "–" + ys[ys.length - 1] : "";
+  }
+
+  /* 页脚年份区间跟随数据年份，换册/跨年时无需手改文案 */
+  function applyYearRangeText() {
+    var el = document.querySelector('[data-i18n="footer.note"]');
+    var range = yearRangeText();
+    if (!el || !range) return;
+    el.textContent = el.textContent.replace(/20\d{2}\s*[–—-]\s*20\d{2}/, range);
   }
 
   function syncUrl() {
@@ -1945,6 +1958,7 @@
 
     window.KZ_onLangChange = function () {
       I18N.applyStatic();
+      applyYearRangeText();
       closeMenu();
       render();
     };
@@ -1967,6 +1981,7 @@
 
   function boot() {
     if (I18N) I18N.applyStatic();
+    applyYearRangeText();
     setStaticIcons();
     if (Charts && Charts.installTooltips) Charts.installTooltips();
     Object.assign(state, parseHash());

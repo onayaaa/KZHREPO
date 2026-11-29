@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-kzhdata/葛葉仓库 2018-2026 xlsx -> site/assets/data/*.js
+kzhdata/葛葉仓库YYYY.xlsx + 线上 Google 表格 -> site/assets/data/*.js
+
+年份自动识别：读 kzhdata/ 下所有「葛葉仓库YYYY.xlsx」，--google-sheet 时
+再按表格里的月份表名（如 202701）识别线上年册，两者合并。换年只需改表格内容。
 
 用法:
   <bundled-python> tools/build_site.py
-  <bundled-python> tools/build_site.py --google-sheet   # 2026 年册改为从 Google 表格下载（CI 用）
+  <bundled-python> tools/build_site.py --google-sheet   # 线上年册从 Google 表格下载（CI 用）
 
 说明（中文）:
 - 只读原 xlsx，不修改任何源文件。
@@ -36,12 +39,13 @@ GOODS_CACHE = os.path.join(ROOT, "tools", "og-images.json")
 GOODS_CACHE_LEGACY = os.path.join(ROOT, "tools", "goods-images.json")
 REPORT = []
 
-# 2026 年册的线上数据源：公開 Google 表格（--google-sheet 时才下载）
-GOOGLE_SHEET_2026_URL = (
+# 线上年册数据源：公開 Google 表格（--google-sheet 时才下载）
+# 年份不写死：按表格里的月份表名（如 202701）自动识别，次年只需替换表格内容。
+GOOGLE_SHEET_URL = (
     "https://docs.google.com/spreadsheets/d/"
     "1pWLb5vEkgbNesi2qKxTSWMYunSdbv8x41NNeivHFZ9k/export?format=xlsx"
 )
-SHEET_CACHE = os.path.join(ROOT, ".cache", "sheet-2026.xlsx")
+SHEET_CACHE = os.path.join(ROOT, ".cache", "sheet.xlsx")
 GOOGLE_SHEET_REQUIRED = (
     "概要", "歌", "大会企画", "グッズ&イベント", "直播合集", "订阅推移", "直播时间",
 )
@@ -718,7 +722,32 @@ def parse_renzoku(ws):
     return out
 
 
-# ------------------------------------------------------- Google Sheet 2026
+# ------------------------------------------------------- 线上 Google 表格
+
+
+def local_years():
+    """kzhdata/ 下可识别的年册年份（按文件名，升序）。"""
+    out = []
+    for name in os.listdir(DATA_DIR):
+        m = re.match(r"^葛葉仓库(\d{4})\.xlsx$", name)
+        if m:
+            out.append(int(m.group(1)))
+    return sorted(out)
+
+
+def infer_sheet_year(wb):
+    """从线上册的月份表名推断年份；一张线上表只允许一个年份。"""
+    years = sorted({int(n[:4]) for n in wb.sheetnames if re.match(r"^\d{4}\d{2}(~\d{2})?$", n)})
+    if not years:
+        raise RuntimeError("Google Sheet has no month sheet (e.g. 202701)")
+    if len(years) > 1:
+        raise RuntimeError(
+            "Google Sheet contains month sheets for multiple years: {} "
+            "(one online sheet = one year; remove the old year's month sheets)".format(
+                ", ".join(str(y) for y in years)
+            )
+        )
+    return years[0]
 
 
 def fetch_google_sheet(dest, url, attempts=3, timeout=180):
@@ -772,15 +801,28 @@ def main(argv=None):
     refresh_og_images = "--refresh-og-images" in argv or "--refresh-goods-images" in argv
     use_google_sheet = "--google-sheet" in argv
     sheet_paths = {}
+    years = local_years()
     if use_google_sheet:
-        url = os.environ.get("KZ_SHEET_URL") or GOOGLE_SHEET_2026_URL
+        url = os.environ.get("KZ_SHEET_URL") or GOOGLE_SHEET_URL
         dest = fetch_google_sheet(SHEET_CACHE, url)
-        sheet_paths[2026] = dest
-        log("Google Sheet: {} ({} KB)".format(url, round(os.path.getsize(dest) / 1024.0, 1)))
+        wb = load_workbook(dest)
+        try:
+            sheet_year = infer_sheet_year(wb)
+        finally:
+            wb.close()
+        sheet_paths[sheet_year] = dest
+        years = sorted(set(years) | {sheet_year})
+        log("Google Sheet: {} ({} KB, year {})".format(
+            url, round(os.path.getsize(dest) / 1024.0, 1), sheet_year))
+    if not years:
+        raise RuntimeError("kzhdata/ has no year workbook (葛葉仓库YYYY.xlsx)")
     if not os.path.isdir(OUT_DIR):
         os.makedirs(OUT_DIR)
 
     ctx = {"anomalies": [], "errors": []}
+    for y in range(min(years), max(years) + 1):
+        if y not in years:
+            ctx["errors"].append("缺少年份: {}（kzhdata 无对应文件）".format(y))
     streams = []
     songs = []
     events = []
@@ -793,7 +835,7 @@ def main(argv=None):
     renzoku_hours = {}
     file_info = []
 
-    for year in range(2018, 2027):
+    for year in years:
         path = sheet_paths.get(year) or os.path.join(DATA_DIR, "葛葉仓库{}.xlsx".format(year))
         if not os.path.exists(path):
             ctx["errors"].append("缺少文件: kzhdata/葛葉仓库{}.xlsx".format(year))
@@ -843,7 +885,11 @@ def main(argv=None):
                     renzoku_hours[k] = renzoku_hours.get(k, 0.0) + v
         file_info.append(
             {
-                "file": "kzhdata/葛葉仓库{}.xlsx".format(year),
+                "file": (
+                    "Google Sheet ({})".format(year)
+                    if year in sheet_paths
+                    else "kzhdata/葛葉仓库{}.xlsx".format(year)
+                ),
                 "months": ", ".join(months_found),
                 "streams": year_streams,
             }
@@ -870,7 +916,7 @@ def main(argv=None):
     shorts = [s for s in streams if s["k"] == "short"]
 
     monthly = OrderedDict()
-    for y in range(2018, 2027):
+    for y in range(min(years), max(years) + 1):
         for m in range(1, 13):
             monthly[(y, m)] = {"h": 0.0, "lh": 0.0, "n": 0, "cn": 0, "sn": 0, "chat": 0}
     for s in streams:
@@ -886,7 +932,7 @@ def main(argv=None):
             cell["sn"] += 1
 
     yearly = OrderedDict()
-    for y in range(2018, 2027):
+    for y in range(min(years), max(years) + 1):
         rows = [s for s in streams if s["d"][:4] == str(y)]
         yearly[y] = {
             "h": round(sum(r["m"] for r in rows) / 60.0, 1),
@@ -1016,7 +1062,7 @@ def main(argv=None):
     meta = {
         "generated": iso(datetime.date.today()),
         "range": [min(dates) if dates else "", max(dates) if dates else ""],
-        "years": [y for y in range(2018, 2027)],
+        "years": list(years),
         "counts": {
             "streams": len(streams),
             "live": len(live),
@@ -1092,7 +1138,7 @@ def main(argv=None):
     write_js("streams.js", "streams", streams)
 
     # ----------------------------------------------------------------- report
-    log("葛葉仓库 2018-2026 → 站点数据 构建报告")
+    log("葛葉仓库 {}-{} → 站点数据 构建报告".format(min(years), max(years)))
     log("生成时间: {}".format(meta["generated"]))
     log("数据区间: {} 〜 {}".format(meta["range"][0], meta["range"][1]))
     log("")
