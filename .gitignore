@@ -1,5 +1,6 @@
 .dsh/
 .tmp/
+.cache/
 .backup/
 .pnpm-store/
 __pycache__/

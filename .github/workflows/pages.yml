@@ -3,7 +3,15 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main, master]
+  # 毎時 :17 に Google スプレッドシートから 2026 年冊を取り直して再ビルド
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      sheet_url:
+        description: "Google Sheet のエクスポート URL（空なら既定の 2026 年表）"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -17,6 +25,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # フッターの「最終更新」が日本時間の日付になるようにする
+      TZ: Asia/Tokyo
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,8 +40,18 @@ jobs:
       - name: Install dependencies
         run: pip install openpyxl
 
-      - name: Build data from xlsx
-        run: python tools/build_site.py
+      # og:image キャッシュ。毎時の再取得で失敗 URL を叩き続けないよう引き継ぐ。
+      - name: Restore og:image cache
+        uses: actions/cache@v4
+        with:
+          path: tools/og-images.json
+          key: og-images-${{ github.run_id }}
+          restore-keys: og-images-
+
+      - name: Build data from Google Sheet
+        env:
+          KZ_SHEET_URL: ${{ github.event.inputs.sheet_url }}
+        run: python tools/build_site.py --google-sheet
 
       # enablement: true → Pages が未設定でもこのステップで有効化する
       # （Settings → Pages → Source = GitHub Actions を手で押したのと同じ状態になる）

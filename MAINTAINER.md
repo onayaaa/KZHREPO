@@ -47,6 +47,19 @@ KZHREPO/
 - 失败时写 `site/assets/data/build-error.txt`（含 traceback）。
 - 每次都会重写 `build-report.txt`：解析情况、年度校验、共演者校对、数据质量、里程碑、输出文件。
 
+### 从 Google 表格构建（2026 年册）
+
+线上 2026 年册以 [谷歌表格](https://docs.google.com/spreadsheets/d/1pWLb5vEkgbNesi2qKxTSWMYunSdbv8x41NNeivHFZ9k) 为准；仓库里的 `kzhdata/葛葉仓库2026.xlsx` 只是离线备份，可能滞后于表格。本地也可走同一链路：
+
+```powershell
+& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --google-sheet
+```
+
+- 先把表格 `/export?format=xlsx` 下载到 `.cache/sheet-2026.xlsx`（已 gitignore），只替换 2026 年册；2018–2025 仍读 `kzhdata/`。
+- 环境变量 `KZ_SHEET_URL` 可覆盖地址；传 `/edit` 链接时脚本会自动改成 xlsx 导出链接。
+- 校验不过直接失败（写 `build-error.txt`、`exit 1`），不会静默回退到旧数据：xlsx 文件头、体积、必需工作表（概要 / 歌 / 大会企画 / グッズ&イベント / 直播合集 / 订阅推移 / 直播时间）、至少一个月份表、且月份表必须属于 2026。
+- 不加 `--google-sheet` 时行为与以前完全一致：离线、只读本地 9 个 xlsx。
+
 ## 3. 数据口径（改脚本前必读）
 
 1. **月表 D 列单位是「分」**。2026-01-01 三行 187.75+38.217+0.767=226.73 分=3.766 h，与「直播2026」网格当日一致。解析时按分钟累加，最后 ÷60。
@@ -75,10 +88,11 @@ KZHREPO/
 
 ### 数据更新
 
-数据源统一放在 `kzhdata/`（脚本按 `DATA_DIR` 读取，见 `tools/build_site.py:27`）。把旧的 xlsx 放回仓库根目录不会被读取。
+数据源统一放在 `kzhdata/`（脚本按 `DATA_DIR` 读取，见 `tools/build_site.py:32`）。把旧的 xlsx 放回仓库根目录不会被读取。
 
+- **2026 年册（线上）**：CI 一律从 Google 表格下载，改本地 `kzhdata/葛葉仓库2026.xlsx` 只影响本地预览；要让线上生效请改表格。
 - **新增配信**：改对应年册的月度 sheet，追加行，日期只写当日首行，保留「总时间」页脚行。
-- **歌／大会／グッズ／合集／概要／订阅推移**：只能改最新一册（`kzhdata/葛葉仓库2026.xlsx`），改旧册会被覆盖。
+- **歌／大会／グッズ／合集／概要／订阅推移**：只能改最新一册，改旧册会被覆盖（2026 的线上口径见上一节）。
 - **新增一年（如 2027）**：新建文件之外，还要改 `tools/build_site.py` 里 5 处硬编码：`range(2018, 2027)` 位于 542 / 612 / 628 / 700 行，以及文件头注释和报告标题的「2018-2026」。
 - 同一月份不要同时出现在两本年册（脚本按册子年份解析、跨文件不去重，会双份）；月份 sheet 必须放在同年册。
 - 更新后看三处：命令行计数、`build-report.txt` 第三节（差异突变）、第五节（无时长/无链接/ID 唯一=否）。
@@ -146,7 +160,7 @@ KZHREPO/
 
 | 文件 | 作用 |
 | --- | --- |
-| `.github/workflows/pages.yml` | push 到 main/master：装 openpyxl → 跑 `tools/build_site.py` → 发布 `site/` |
+| `.github/workflows/pages.yml` | push 到 main/master **或每小时定时**：装 openpyxl → 恢复 og:image 缓存 → `tools/build_site.py --google-sheet`（2026 册从 Google 表格下载）→ 发布 `site/` |
 | `site/.nojekyll` | 跳过 Jekyll |
 | `site/404.html` / `site/robots.txt` | 404 页 / 抓取允许 |
 
@@ -174,7 +188,11 @@ git push -u origin main
 
 ### 之后的更新
 
-改 `kzhdata/` 里的 xlsx → `git push` → CI 自动重建并发布。GitHub Pages 缓存 `max-age=600`（10 分钟），刚发布看不到变化属正常，Ctrl+F5。
+改 Google 表格后**不需要 push**：每小时 `:17` 的定时任务会重新下载表格并发布，最多约 1 小时生效；想立刻发可以 Actions → `Deploy to GitHub Pages` → Run workflow（可选填 `sheet_url`）。2018–2025 仍改 `kzhdata/` 里的 xlsx 后 `git push`。GitHub Pages 缓存 `max-age=600`（10 分钟），刚发布看不到变化属正常，Ctrl+F5。
+
+- 定时任务失败时 `deploy` 被跳过，线上保持上一次成功的版本；失败原因看 Actions 日志或构建产物 `site/assets/data/build-error.txt`。
+- **公开仓库的 schedule 在 60 天没有新提交时会被 GitHub 自动停用**（会收到 "scheduled workflow disabled" 邮件）：到 Actions 里 Enable，或 `gh workflow enable pages.yml`，或随便 push 一次。
+- `tools/og-images.json` 通过 actions/cache 在每次运行间传递，避免每小时重抓那 44 个失败的 og:image 链接。
 
 **改了 css / js 时**：把 `site/index.html` 里所有 `?v=N` 与 `app.js` 顶部的 `ASSET_V` 同时 +1，再提交。否则 CDN/浏览器可能继续用旧文件，出现「HTML 是新的、样式还是旧的」这种半更新状态。
 
@@ -207,6 +225,8 @@ git push -u origin main
 & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' --check site/assets/js/i18n.js
 # 重建 + 看报告
 & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py
+# 验证 Google 表格链路（联网；计数应与上面完全一致）
+& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --google-sheet
 # 本地打开
 & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -m http.server 8000 --directory site
 ```

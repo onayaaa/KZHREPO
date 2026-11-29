@@ -4,6 +4,7 @@ kzhdata/葛葉仓库 2018-2026 xlsx -> site/assets/data/*.js
 
 用法:
   <bundled-python> tools/build_site.py
+  <bundled-python> tools/build_site.py --google-sheet   # 2026 年册改为从 Google 表格下载（CI 用）
 
 说明（中文）:
 - 只读原 xlsx，不修改任何源文件。
@@ -34,6 +35,16 @@ OUT_DIR = os.path.join(ROOT, "site", "assets", "data")
 GOODS_CACHE = os.path.join(ROOT, "tools", "og-images.json")
 GOODS_CACHE_LEGACY = os.path.join(ROOT, "tools", "goods-images.json")
 REPORT = []
+
+# 2026 年册的线上数据源：公開 Google 表格（--google-sheet 时才下载）
+GOOGLE_SHEET_2026_URL = (
+    "https://docs.google.com/spreadsheets/d/"
+    "1pWLb5vEkgbNesi2qKxTSWMYunSdbv8x41NNeivHFZ9k/export?format=xlsx"
+)
+SHEET_CACHE = os.path.join(ROOT, ".cache", "sheet-2026.xlsx")
+GOOGLE_SHEET_REQUIRED = (
+    "概要", "歌", "大会企画", "グッズ&イベント", "直播合集", "订阅推移", "直播时间",
+)
 
 
 def log(line=""):
@@ -707,12 +718,65 @@ def parse_renzoku(ws):
     return out
 
 
+# ------------------------------------------------------- Google Sheet 2026
+
+
+def fetch_google_sheet(dest, url, attempts=3, timeout=180):
+    """下载公开 Google 表格（xlsx 导出）到 dest，校验后返回 dest。"""
+    if "/edit" in url:
+        url = url.split("/edit", 1)[0] + "/export?format=xlsx"
+    data = None
+    last = None
+    for i in range(attempts):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "KZHREPO-build/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = resp.read()
+            break
+        except Exception as exc:  # 重试；最后一次失败抛出
+            last = exc
+            if i + 1 < attempts:
+                time.sleep(5 * (i + 1))
+    if data is None:
+        raise RuntimeError("Google Sheet download failed after {} attempts: {!r}".format(attempts, last))
+    if not data.startswith(b"PK\x03\x04"):
+        raise RuntimeError("Google Sheet download is not an xlsx (first bytes: {!r})".format(data[:16]))
+    if len(data) < 100000:
+        raise RuntimeError("Google Sheet download too small: {} bytes".format(len(data)))
+    folder = os.path.dirname(dest)
+    if folder and not os.path.isdir(folder):
+        os.makedirs(folder)
+    with open(dest, "wb") as fh:
+        fh.write(data)
+    return dest
+
+
+def validate_year_workbook(wb, year):
+    """远程册必须表齐全、且月份表属于 year（避免次年表被误当本年解析）。"""
+    missing = [n for n in GOOGLE_SHEET_REQUIRED if n not in wb.sheetnames]
+    if missing:
+        raise RuntimeError("Google Sheet missing sheets: {}".format(", ".join(missing)))
+    months = [n for n in wb.sheetnames if re.match(r"^\d{6}(~\d{2})?$", n)]
+    if not months:
+        raise RuntimeError("Google Sheet has no month sheet for {}".format(year))
+    wrong = [n for n in months if not n.startswith(str(year))]
+    if wrong:
+        raise RuntimeError("Google Sheet has month sheets for another year: {}".format(", ".join(wrong)))
+
+
 # --------------------------------------------------------------------- build
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     refresh_og_images = "--refresh-og-images" in argv or "--refresh-goods-images" in argv
+    use_google_sheet = "--google-sheet" in argv
+    sheet_paths = {}
+    if use_google_sheet:
+        url = os.environ.get("KZ_SHEET_URL") or GOOGLE_SHEET_2026_URL
+        dest = fetch_google_sheet(SHEET_CACHE, url)
+        sheet_paths[2026] = dest
+        log("Google Sheet: {} ({} KB)".format(url, round(os.path.getsize(dest) / 1024.0, 1)))
     if not os.path.isdir(OUT_DIR):
         os.makedirs(OUT_DIR)
 
@@ -730,11 +794,13 @@ def main(argv=None):
     file_info = []
 
     for year in range(2018, 2027):
-        path = os.path.join(DATA_DIR, "葛葉仓库{}.xlsx".format(year))
+        path = sheet_paths.get(year) or os.path.join(DATA_DIR, "葛葉仓库{}.xlsx".format(year))
         if not os.path.exists(path):
             ctx["errors"].append("缺少文件: kzhdata/葛葉仓库{}.xlsx".format(year))
             continue
         wb = load_workbook(path)
+        if year in sheet_paths:
+            validate_year_workbook(wb, year)
         months_found = []
         month_keys = []
         for name in wb.sheetnames:
