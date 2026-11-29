@@ -3,13 +3,13 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main, master]
-  # 毎時 :17 に Google スプレッドシートから 2026 年冊を取り直して再ビルド
+  # 毎時 :17 に Google スプレッドシートから最新の年冊を取り直して再ビルド（年は月表から自動判定）
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       sheet_url:
-        description: "Google Sheet のエクスポート URL（空なら既定の 2026 年表）"
+        description: "Google Sheet のエクスポート URL（空なら既定の表。年は月表から自動判定）"
         required: false
         default: ""
 

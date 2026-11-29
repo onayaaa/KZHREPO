@@ -190,10 +190,11 @@ git push -u origin main
 
 ### 之后的更新
 
-改线上 Google 表格后**不需要 push**：每小时 `:17` 的定时任务会重新下载表格并发布，最多约 1 小时生效；想立刻发可以 Actions → `Deploy to GitHub Pages` → Run workflow（可选填 `sheet_url`）。本地年册（`kzhdata/` 里的 xlsx，含换年后的旧年册）改完仍需 `git push`。页脚年份区间由 `meta.years` 自动生成，不用手改。GitHub Pages 缓存 `max-age=600`（10 分钟），刚发布看不到变化属正常，Ctrl+F5。
+改线上 Google 表格后**不需要 push**：每小时 `:17` 的定时任务会重新下载表格并发布，最多约 1 小时生效（新建仓库或刚加 `schedule` 时 GitHub 可能要数小时才注册，见下）；想立刻发可以 Actions → `Deploy to GitHub Pages` → Run workflow（可选填 `sheet_url`）。本地年册（`kzhdata/` 里的 xlsx，含换年后的旧年册）改完仍需 `git push`。页脚年份区间由 `meta.years` 自动生成，不用手改。GitHub Pages 缓存 `max-age=600`（10 分钟），刚发布看不到变化属正常，Ctrl+F5。
 
 - 定时任务失败时 `deploy` 被跳过，线上保持上一次成功的版本；失败原因看 Actions 日志或构建产物 `site/assets/data/build-error.txt`。
 - **公开仓库的 schedule 在 60 天没有新提交时会被 GitHub 自动停用**（会收到 "scheduled workflow disabled" 邮件）：到 Actions 里 Enable，或 `gh workflow enable pages.yml`，或随便 push 一次。
+- **刚给 workflow 加上或修改 `schedule` 后**，GitHub 需要时间注册新的 cron，第一次 `Scheduled` 运行可能延迟数小时（新账户/新仓库更明显）；期间想要立刻构建就 push 一次或 Actions → Run workflow。确认定时已生效：Actions 运行列表里出现触发方式为 `schedule` 的运行。
 - `tools/og-images.json` 通过 actions/cache 在每次运行间传递，避免每小时重抓那 44 个失败的 og:image 链接。
 
 **改了 css / js 时**：把 `site/index.html` 里所有 `?v=N` 与 `app.js` 顶部的 `ASSET_V` 同时 +1，再提交。否则 CDN/浏览器可能继续用旧文件，出现「HTML 是新的、样式还是旧的」这种半更新状态。
