@@ -28,6 +28,8 @@
   --line-soft: #2b2a28;
   --line-strong: #4a4946;
   --bar: #8c8781;
+  --bar-track: #3a3937;
+  --bar-fill: #d8d3cc;
   --accent: #c93150;
   --accent-ink: #e56a7d;
   --accent-deep: #90042b;
@@ -1418,20 +1420,20 @@ main {
 .b-track {
   height: 4px;
   border-radius: 0;
-  background: var(--ink-3);
+  background: var(--bar-track);
 }
 
 .b-fill {
   display: block;
   height: 100%;
   border-radius: 0;
-  background: var(--ink-2);
+  background: var(--bar-fill);
   transition: background 0.15s var(--ease);
 }
 
 .bar-row:hover .b-fill,
 .bar-row.is-on .b-fill {
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 
 .bar-row.is-on .b-name {
@@ -1869,7 +1871,7 @@ main {
 .p-bar {
   height: 2px;
   border-radius: 0;
-  background: var(--line-strong);
+  background: var(--bar-track);
   align-self: center;
 }
 
@@ -1877,13 +1879,13 @@ main {
   display: block;
   height: 100%;
   border-radius: 0;
-  background: var(--ink-2);
+  background: var(--bar-fill);
   transition: background 0.15s var(--ease);
 }
 
 .partner-row:hover .p-bar i,
 .partner-row:focus-visible .p-bar i {
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 
 /* ------------------------------------------------------------------- cards */
