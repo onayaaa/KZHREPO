@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "23";
+  var ASSET_V = "25";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -103,6 +103,7 @@
 
   function dur(min) {
     if (!min) return "";
+    if (min > 0 && min < 1) return "<1 " + t("unit.minutes");
     var total = Math.round(min);
     var h = Math.floor(total / 60);
     var m = total % 60;
@@ -113,7 +114,9 @@
   function hoursText(h, digits) {
     if (h == null || isNaN(h)) return "—";
     var d = digits == null ? (h >= 1000 ? 0 : 1) : digits;
-    return num(h, d) + " " + t("unit.hours");
+    var s = num(h, d);
+    if (d > 0) s = s.replace(/\.0$/, "");
+    return s + " " + t("unit.hours");
   }
 
   function thumbFor(s) {
@@ -151,15 +154,27 @@
   }
 
   /* -------------------------------------------------------------- url/state */
+  function defaultSort(route) {
+    return route === "collabs" || route === "games" ? "h" : "new";
+  }
+
+  var SORT_OPTIONS = {
+    streams: ["new", "old", "dur"],
+    songs: ["new", "title"],
+    events: ["new", "old"],
+    collabs: ["h", "s", "so", "recent"],
+    games: ["h", "last", "name"],
+  };
+
   function parseHash() {
     var raw = location.hash.replace(/^#\/?/, "");
     var qi = raw.indexOf("?");
     var path = qi < 0 ? raw : raw.slice(0, qi);
     var query = qi < 0 ? "" : raw.slice(qi + 1);
     var out = {
-      route: routes.indexOf(path) >= 0 ? path : "summary",
+      route: path && routes.indexOf(path) < 0 ? "notfound" : routes.indexOf(path) >= 0 ? path : "summary",
       p: "", y: "", m: "", c: "", t: "", u: "", q: "", r: "", n: "", g: "",
-      sort: path === "collabs" ? "h" : "new",
+      sort: defaultSort(path),
       tab: "events",
       limit: 60,
       heatYear: "",
@@ -174,6 +189,9 @@
     });
     if (out.heatYear === "") out.heatYear = latestYear();
     if (out.tab === "goods") out.p = "";
+    if (SORT_OPTIONS[out.route] && SORT_OPTIONS[out.route].indexOf(out.sort) < 0) {
+      out.sort = defaultSort(out.route);
+    }
     return out;
   }
 
@@ -182,7 +200,7 @@
       a.route === b.route && a.p === b.p && a.y === b.y && a.m === b.m &&
       a.c === b.c && a.t === b.t && a.q === b.q && a.tab === b.tab && a.r === b.r &&
       a.u === b.u && a.n === b.n && a.g === b.g &&
-      a.heatYear === b.heatYear
+      a.sort === b.sort && a.heatYear === b.heatYear
     );
   }
 
@@ -198,7 +216,7 @@
     if (state.route === "songs" && state.n) parts.push("n=" + encodeURIComponent(state.n));
     if (state.route === "events" && state.tab !== "events") parts.push("tab=" + state.tab);
     if (state.route === "events" && state.r) parts.push("r=" + encodeURIComponent(state.r));
-    if (state.route === "collabs" && state.sort !== "h") parts.push("sort=" + state.sort);
+    if (state.sort && state.sort !== defaultSort(state.route)) parts.push("sort=" + encodeURIComponent(state.sort));
     if (state.route === "games" && state.g) parts.push("g=" + encodeURIComponent(state.g));
     if (state.route === "summary" && state.heatYear) parts.push("hy=" + state.heatYear);
     return "#/" + state.route + (parts.length ? "?" + parts.join("&") : "");
@@ -222,6 +240,25 @@
     var range = yearRangeText();
     if (!el || !range) return;
     el.textContent = el.textContent.replace(/20\d{2}\s*[–—-]\s*20\d{2}/, range);
+  }
+
+  function applyDataNotes() {
+    var c = meta.counts || {};
+    var range = meta.range || [];
+    var songCount = songs && songs.length ? songGroups(songs).length : c.songs;
+    var values = {
+      scope: {
+        from: range.length === 2 ? fdate(range[0]) : "—",
+        to: range.length === 2 ? fdate(range[1]) : "—",
+        updated: meta.generated ? fdate(meta.generated) : "—",
+      },
+      streams: { streams: num(c.streams), hours: num(c.hours) },
+      songs: { singing: num(c.songs), songs: num(songCount) },
+    };
+    Object.keys(values).forEach(function (key) {
+      var el = document.querySelector('[data-note="' + key + '"]');
+      if (el) el.textContent = t("notes." + key, values[key]);
+    });
   }
 
   function syncUrl() {
@@ -248,6 +285,7 @@
 
   function navigate(route, patch) {
     var next = Object.assign({}, patch || {});
+    if (route !== state.route && !("sort" in next)) next.sort = defaultSort(route);
     next.route = route;
     if (!("limit" in next)) next.limit = 60;
     Object.assign(state, next);
@@ -286,6 +324,9 @@
 
   /* ------------------------------------------------------ mobile nav drawer */
   var navState = { open: false, lastFocus: null };
+  var filterSheetOpen = false;
+  var dataModalOpen = false;
+  var dataModalLastFocus = null;
 
   function setNav(open) {
     var nav = document.getElementById("site-nav");
@@ -295,12 +336,17 @@
     var next = !!open;
     if (next === navState.open) return;
     navState.open = next;
-    if (next) navState.lastFocus = document.activeElement;
+    if (next) {
+      navState.lastFocus = document.activeElement;
+      setFilterSheet(false);
+      setDataModal(false);
+    }
     if (nav.classList) nav.classList.toggle("is-open", next);
     if (scrim && scrim.classList) scrim.classList.toggle("is-open", next);
     if (document.body && document.body.classList) {
       document.body.classList.toggle("is-nav-open", next);
     }
+    toggle.innerHTML = ICON(next ? "x" : "menu");
     toggle.setAttribute("aria-expanded", String(next));
     // data-i18n-aria も切り替えておくと、言語切替後の applyStatic でも文言が揃う。
     toggle.setAttribute("data-i18n-aria", next ? "nav.close" : "nav.open");
@@ -563,7 +609,7 @@
   function optionHtml(group, item) {
     var selected = String(state[group.key] || "") === String(item.v);
     var label = item.label != null ? item.label : item.v;
-    if (group.pad) label = String(Number(item.v));
+    if (group.pad && item.v) label = String(Number(item.v));
     var hasSub = !!(group.sub && item.v);
     return (
       '<button type="button" class="fopt" data-act="' + group.act + '" data-k="' + group.key +
@@ -597,6 +643,113 @@
     );
   }
 
+  function activeFilterCount() {
+    return ["y", "m", "p", "c", "t", "r", "u", "n"].filter(function (key) {
+      return !!state[key];
+    }).length;
+  }
+
+  function sheetOptionHtml(group, item) {
+    var selected = String(state[group.key] || "") === String(item.v);
+    var label = item.label != null ? item.label : item.v;
+    if (group.pad && item.v) label = String(Number(item.v));
+    return (
+      '<button type="button" class="fopt" data-act="' + group.act + '" data-k="' + group.key +
+      '" data-v="' + esc(item.v) + '"' +
+      (group.act === "year" ? ' data-y="' + esc(item.v) + '"' : "") +
+      (group.act === "month" ? ' data-m="' + esc(item.v) + '" data-y="' + esc(state.y) + '"' : "") +
+      ' aria-pressed="' + selected + '">' +
+      '<span class="fopt-label">' + esc(String(label)) + "</span>" +
+      (item.n ? '<span class="n" aria-hidden="true">' + num(item.n) + "</span>" : "") +
+      "</button>"
+    );
+  }
+
+  function sheetGroupHtml(group) {
+    var items = [{ v: "", label: t("filter.all"), n: 0 }].concat(group.items);
+    return (
+      '<section class="filter-sheet-group" data-key="' + group.key + '">' +
+      '<h3 class="filter-sheet-label">' + esc(group.label) + "</h3>" +
+      '<div class="filter-sheet-opts">' +
+      items.map(function (item) { return sheetOptionHtml(group, item); }).join("") +
+      "</div></section>"
+    );
+  }
+
+  function setFilterSheet(open) {
+    var sheet = document.getElementById("filter-sheet");
+    var trigger = document.getElementById("filter-open");
+    if (!sheet) return;
+    var next = !!open;
+    if (next === filterSheetOpen) return;
+    if (next) {
+      setNav(false);
+      setDataModal(false);
+    }
+    filterSheetOpen = next;
+    sheet.hidden = !next;
+    if (document.body && document.body.classList) {
+      document.body.classList.toggle("is-filter-open", next);
+    }
+    if (trigger) trigger.setAttribute("aria-expanded", String(next));
+    if (next) {
+      var close = document.getElementById("filter-close");
+      if (close && close.focus) close.focus();
+    } else if (trigger && trigger.focus && trigger.offsetParent !== null) {
+      trigger.focus();
+    }
+  }
+
+  function dataTableMarkup(kind) {
+    if (kind === "trend") return trendTableHtml();
+    if (kind === "daily") return dailyTableHtml(state.heatYear || latestYear());
+    if (kind === "subs") return subsTableHtml();
+    return "";
+  }
+
+  function dataTableTitle(kind) {
+    if (kind === "trend") return t("table.trend");
+    if (kind === "daily") return t("table.daily");
+    if (kind === "subs") return t("table.subs");
+    return "";
+  }
+
+  function setDataModal(open, kind, trigger) {
+    var modal = document.getElementById("data-modal");
+    var body = document.getElementById("data-modal-body");
+    var title = document.getElementById("data-modal-title");
+    var close = document.getElementById("data-modal-close");
+    if (!modal || !body || !title) return;
+    var next = !!open;
+    if (!next && !dataModalOpen) return;
+    if (next) {
+      dataModalLastFocus = trigger || document.activeElement;
+      setNav(false);
+      setFilterSheet(false);
+      body.innerHTML = dataTableMarkup(kind);
+      title.textContent = dataTableTitle(kind);
+      modal.hidden = false;
+      dataModalOpen = true;
+      if (document.body && document.body.classList) document.body.classList.add("is-data-open");
+      if (close && close.focus) close.focus();
+    } else {
+      modal.hidden = true;
+      dataModalOpen = false;
+      body.innerHTML = "";
+      body.scrollTop = 0;
+      if (document.body && document.body.classList) document.body.classList.remove("is-data-open");
+      if (
+        dataModalLastFocus &&
+        dataModalLastFocus.focus &&
+        dataModalLastFocus !== document.body &&
+        document.contains(dataModalLastFocus)
+      ) {
+        dataModalLastFocus.focus();
+      }
+      dataModalLastFocus = null;
+    }
+  }
+
   function renderFilters() {
     var bar = document.getElementById("filter-bar");
     if (!bar) return;
@@ -604,15 +757,34 @@
     if (state.route === "summary") {
       bar.hidden = true;
       bar.innerHTML = "";
+      setFilterSheet(false);
+      return;
+    }
+    if (state.route === "notfound") {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      setFilterSheet(false);
       return;
     }
     bar.hidden = false;
     var groups = filterGroups();
+    var count = activeFilterCount();
     bar.innerHTML =
+      '<button type="button" class="filter-open" id="filter-open" data-act="filtersheet" aria-expanded="' +
+      filterSheetOpen + '" aria-controls="filter-sheet">' +
+      '<span class="f-label">' + esc(t("filter.open")) + "</span>" +
+      (count ? '<span class="filter-count">' + count + "</span>" : "") +
+      "</button>" +
       groups.map(groupHtml).join("") +
       (hasFilters()
         ? '<button type="button" class="filter-clear" data-act="clear">' + esc(t("filter.clear")) + "</button>"
         : "");
+    var sheetBody = document.getElementById("filter-sheet-body");
+    if (sheetBody) {
+      var sheetScroll = sheetBody.scrollTop;
+      sheetBody.innerHTML = groups.map(sheetGroupHtml).join("");
+      sheetBody.scrollTop = sheetScroll || 0;
+    }
   }
 
   /* ------------------------------------------------------------ menu logic */
@@ -856,6 +1028,60 @@
         if (item && item.focus) item.focus();
       }
     });
+
+    document.addEventListener("keydown", function (ev) {
+      if (!filterSheetOpen) return;
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        setFilterSheet(false);
+        return;
+      }
+      if (ev.key !== "Tab") return;
+      var sheet = document.getElementById("filter-sheet");
+      if (!sheet) return;
+      var focusables = sheet.querySelectorAll(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusables.length) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (ev.shiftKey && document.activeElement === first) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault();
+        first.focus();
+      }
+    });
+
+    window.addEventListener("resize", function () {
+      if (filterSheetOpen && window.innerWidth >= 768) setFilterSheet(false);
+    });
+
+    document.addEventListener("keydown", function (ev) {
+      if (!dataModalOpen) return;
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        setDataModal(false);
+        return;
+      }
+      if (ev.key !== "Tab") return;
+      var modal = document.getElementById("data-modal");
+      if (!modal) return;
+      var focusables = modal.querySelectorAll(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusables.length) return;
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      if (ev.shiftKey && document.activeElement === first) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault();
+        first.focus();
+      }
+    });
   }
 
   /* ------------------------------------------------------------- helpers */
@@ -950,6 +1176,7 @@
       .sort(function (a, b) {
         var da = a.date || "0000";
         var db = b.date || "0000";
+        if (state.sort === "old") return da < db ? -1 : da > db ? 1 : 0;
         return da > db ? -1 : da < db ? 1 : 0;
       });
   }
@@ -963,7 +1190,10 @@
         if (q && (g.t + " " + g.k + " " + g.n).toLowerCase().indexOf(q) < 0) return false;
         return true;
       })
-      .sort(function (a, b) { return a.d > b.d ? -1 : a.d < b.d ? 1 : 0; });
+      .sort(function (a, b) {
+        if (state.sort === "old") return a.d < b.d ? -1 : a.d > b.d ? 1 : 0;
+        return a.d > b.d ? -1 : a.d < b.d ? 1 : 0;
+      });
   }
 
   var yearIndex = { ready: false, songs: {}, events: {} };
@@ -1103,6 +1333,166 @@
     );
   }
 
+  function exportButtons() {
+    return (
+      '<span class="tool-actions">' +
+      '<button type="button" class="btn-text" data-act="copy">' + esc(t("action.copy")) + "</button>" +
+      '<button type="button" class="btn-text" data-act="csv">' + esc(t("action.csv")) + "</button>" +
+      '<span class="action-status" id="action-status" role="status" aria-live="polite"></span>' +
+      "</span>"
+    );
+  }
+
+  function showActionStatus(message) {
+    var el = document.getElementById("action-status");
+    if (!el) return;
+    el.textContent = message;
+    clearTimeout(showActionStatus.timer);
+    showActionStatus.timer = setTimeout(function () {
+      el.textContent = "";
+    }, 3200);
+  }
+
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "readonly");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyCurrentView() {
+    var done = function () { showActionStatus(t("action.copied")); };
+    var fail = function () {
+      if (legacyCopy(location.href)) done();
+      else showActionStatus(t("action.copyFail"));
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(location.href).then(done, fail);
+    } else {
+      fail();
+    }
+  }
+
+  function csvEscape(value) {
+    var s = value == null ? "" : String(value);
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+
+  function songNotesForCsv(s) {
+    var parts = [];
+    if (s.f && s.f.movie) parts.push(t("flag.movie"));
+    if (s.f && s.f.offline) parts.push(t("flag.offline"));
+    if (s.f && s.f.online) parts.push(t("flag.online"));
+    if (s.f && s.f.cd) parts.push(t("flag.cd"));
+    if (s.n) parts.push(s.n);
+    return parts.join(" / ");
+  }
+
+  function csvDataForRoute() {
+    var route = state.route;
+    if (route === "streams") {
+      return {
+        name: "streams",
+        headers: [t("csv.date"), t("csv.title"), t("csv.type"), t("csv.duration"), t("csv.content"), t("csv.partners"), t("csv.url")],
+        rows: sortStreams(streamsFiltered()).map(function (s) {
+          return [s.d, s.t, typeLabelOf(s), s.m, s.c, (s.r || []).join("、"), s.u];
+        }),
+      };
+    }
+    if (route === "songs") {
+      return {
+        name: "songs",
+        headers: [t("csv.date"), t("csv.title"), t("csv.unit"), t("csv.members"), t("csv.notes"), t("csv.url")],
+        rows: songsFiltered().map(function (s) {
+          return [s.d, s.t, s.e, (s.r || []).join("、"), songNotesForCsv(s), s.u];
+        }),
+      };
+    }
+    if (route === "events" && state.tab === "goods") {
+      return {
+        name: "goods",
+        headers: [t("csv.date"), t("csv.title"), t("filter.kind"), t("csv.notes"), t("csv.url")],
+        rows: goodsFiltered().map(function (g) { return [g.d, g.t, g.k, g.n, g.u]; }),
+      };
+    }
+    if (route === "events") {
+      return {
+        name: "events",
+        headers: [t("csv.date"), t("csv.title"), t("csv.content"), t("csv.team"), t("csv.members"), t("csv.result"), t("csv.notes"), t("csv.url")],
+        rows: eventsFiltered().map(function (e) {
+          return [e.dateText || e.date, e.name, e.content, e.team, (e.members || []).join("、"), e.result, e.note, e.announce];
+        }),
+      };
+    }
+    if (route === "collabs") {
+      return {
+        name: "collabs",
+        headers: [t("csv.name"), t("csv.hours"), t("csv.count"), t("csv.songs"), t("csv.events"), t("csv.first"), t("csv.last")],
+        rows: partnersFiltered().map(function (p) { return [p.n, p.h, p.s, p.so, p.ev, p.l, p.f]; }),
+      };
+    }
+    if (route === "games") {
+      return {
+        name: "games",
+        headers: [t("csv.name"), t("csv.hours"), t("csv.count"), t("csv.first"), t("csv.last")],
+        rows: gamesFiltered().map(function (g) { return [g.n, g.h, g.s, g.l, g.f]; }),
+      };
+    }
+    return null;
+  }
+
+  function downloadCsvForRoute() {
+    var data = csvDataForRoute();
+    if (!data || !data.rows.length) {
+      showActionStatus(t("action.empty"));
+      return;
+    }
+    var lines = [data.headers.map(csvEscape).join(",")].concat(
+      data.rows.map(function (row) { return row.map(csvEscape).join(","); })
+    );
+    var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "kuzuha-" + data.name + "-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    showActionStatus(t("action.csvDone", { n: num(data.rows.length) }));
+  }
+
+  function partnerHead(kind) {
+    var labels = kind === "games"
+      ? [t("col.game"), t("col.gameMetrics"), t("col.gameLast"), t("col.gameBar")]
+      : [t("col.name"), t("col.partnerMetrics"), t("col.partnerDetail"), t("col.bar")];
+    return (
+      '<div class="list-head partner-head" aria-hidden="true">' +
+      labels.map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") +
+      "</div>"
+    );
+  }
+
+  function takesHead() {
+    return (
+      '<div class="list-head takes-head" aria-hidden="true">' +
+      [t("col.songDate"), t("col.songUnit"), t("col.songMembers"), t("col.songNote"), ""]
+        .map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") +
+      "</div>"
+    );
+  }
+
   /* ---------------------------------------------------------------- cards */
   function streamTagsHtml(s) {
     var names = expandedTags[s.i] ? s.r : s.r.slice(0, 3);
@@ -1132,7 +1522,7 @@
         '<img src="' + thumb + '" width="640" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt=""' +
         ' onload="this.classList.add(\'is-loaded\')"' +
         ' onerror="this.onerror=null;this.src=this.src.replace(\'/maxresdefault.jpg\',\'/hqdefault.jpg\');this.onerror=function(){this.remove();};"' +
-        "></a>";
+        ">" + '<span class="card-touch-play" aria-hidden="true">' + ICON("play") + "</span></a>";
     } else {
       media =
         '<span class="card-media"><span class="card-placeholder">' + ICON("play") + "<span>" +
@@ -1219,12 +1609,13 @@
       '<div class="record-main">' +
       '<h3 class="record-title" lang="ja">' +
       (e.announce ? '<a href="' + esc(e.announce) + '" target="_blank" rel="noopener noreferrer">' + esc(e.name) + "</a>" : esc(e.name)) +
-      "</h3>" + resultHtml +
+      "</h3>" +
+      '<span class="record-side">' + resultHtml +
       (e.playlist
         ? '<a class="record-link" href="' + esc(e.playlist) + '" target="_blank" rel="noopener noreferrer">' +
           esc(t("section.collections")) + "</a>"
         : "") +
-      "</div>" +
+      "</span></div>" +
       '<p class="record-sub">' +
       (e.content ? '<span><span class="k">' + esc(t("filter.content")) + '</span><span class="v">' + esc(e.content) + "</span></span>" : "") +
       (e.team ? '<span><span class="k">' + esc(t("field.team")) + '</span><span class="v">' + esc(e.team) + "</span></span>" : "") +
@@ -1252,6 +1643,61 @@
   }
 
   /* --------------------------------------------------------------- views */
+  function trendTableHtml() {
+    var rows = (stats.monthly || []).slice().sort(function (a, b) {
+      return a.y * 12 + a.m - (b.y * 12 + b.m);
+    });
+    if (!rows.length) return "";
+    return (
+      '<div class="table-wrap"><table class="table"><thead><tr>' +
+      "<th>" + esc(t("table.ym")) + '</th><th class="num">' + esc(t("table.hours")) +
+      '</th><th class="num">' + esc(t("table.live")) + '</th><th class="num">' + esc(t("table.clip")) +
+      '</th><th class="num">' + esc(t("table.short")) + "</th></tr></thead><tbody>" +
+      rows.map(function (r) {
+        return "<tr><td>" + r.y + "." + pad2(r.m) + '</td><td class="num">' + num(r.lh, 1) +
+          '</td><td class="num">' + num(r.n) + '</td><td class="num">' + num(r.cn) +
+          '</td><td class="num">' + num(r.sn) + "</td></tr>";
+      }).join("") +
+      "</tbody></table></div>"
+    );
+  }
+
+  function dailyTableHtml(year) {
+    var cal = stats.calendar || {};
+    var keys = Object.keys(cal).filter(function (k) { return k.slice(0, 4) === String(year); }).sort();
+    if (!keys.length) return "";
+    return (
+      '<div class="table-wrap"><table class="table">' +
+      "<caption>" + esc(t("table.dailyOfYear", { y: year })) + "</caption>" +
+      "<thead><tr><th>" + esc(t("table.date")) + '</th><th class="num">' + esc(t("table.hours")) +
+      '</th><th class="num">' + esc(t("table.live")) + "</th></tr></thead><tbody>" +
+      keys.map(function (k) {
+        var rec = cal[k] || [0, 0];
+        return "<tr><td>" + esc(fdate(k)) + '</td><td class="num">' + num(rec[0], 1) +
+          '</td><td class="num">' + num(rec[1]) + "</td></tr>";
+      }).join("") +
+      "</tbody></table></div>"
+    );
+  }
+
+  function subsTableHtml() {
+    var rows = (meta.subscribers || []).slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+    if (!rows.length) return "";
+    var byYear = {};
+    rows.forEach(function (r) { byYear[r.d.slice(0, 4)] = r; });
+    var keys = Object.keys(byYear).sort();
+    return (
+      '<div class="table-wrap"><table class="table">' +
+      "<thead><tr><th>" + esc(t("table.year")) + '</th><th class="num">' + esc(t("kpi.subscribers")) +
+      "</th></tr></thead><tbody>" +
+      keys.map(function (k) {
+        var r = byYear[k];
+        return "<tr><td>" + k + '</td><td class="num">' + num(r.n) + "</td></tr>";
+      }).join("") +
+      "</tbody></table></div>"
+    );
+  }
+
   function viewSummary() {
     var c = meta.counts || {};
     var peak = (meta.subscribers || []).slice().sort(function (a, b) { return b.n - a.n; })[0] || { n: 0 };
@@ -1261,20 +1707,33 @@
         ? meta.years[0] + " — " + meta.years[meta.years.length - 1]
         : "";
 
+    var songCount = songs && songs.length ? songGroups(songs).length : 0;
+    var youtube = (meta.links || []).filter(function (l) { return l.label === "YouTube"; })[0];
     var kpi = [
-      { label: t("kpi.subscribers"), value: num(peak.n), unit: t("unit.people") },
-      { label: t("kpi.streams"), value: num(c.streams), unit: t("unit.events") },
-      { label: t("kpi.hours"), value: num(c.hours), unit: t("unit.hours") },
-      { label: t("kpi.songs"), value: num(c.songs), unit: t("unit.songs") },
-      { label: t("kpi.events"), value: num(c.events), unit: t("unit.events") },
-      { label: t("kpi.partners"), value: num(c.partners), unit: t("unit.people") },
+      { label: t("kpi.subscribers"), value: num(peak.n), unit: t("unit.people"), href: youtube && youtube.url, external: true },
+      { label: t("kpi.streams"), value: num(c.streams), unit: t("unit.streams"), href: "#/streams" },
+      { label: t("kpi.hours"), value: num(c.hours), unit: t("unit.hours"), href: "#/streams" },
+      {
+        label: t("kpi.songs") + " / " + num(c.songs) + " " + t("unit.singing"),
+        value: num(songCount || c.songs),
+        unit: t("unit.songs"),
+        href: "#/songs",
+      },
+      { label: t("kpi.events"), value: num(c.events), unit: t("unit.events"), href: "#/events" },
+      { label: t("kpi.partners"), value: num(c.partners), unit: t("unit.people"), href: "#/collabs" },
     ];
 
     var kpiHtml = kpi
       .map(function (k) {
+        var inner =
+          '<div class="kpi-value">' + k.value + "<small>" + esc(k.unit) +
+          '</small></div><div class="kpi-label">' + esc(k.label) + "</div>";
+        if (!k.href) return '<div class="kpi">' + inner + "</div>";
         return (
-          '<div class="kpi"><div class="kpi-value">' + k.value + "<small>" + esc(k.unit) +
-          '</small></div><div class="kpi-label">' + esc(k.label) + "</div></div>"
+          '<a class="kpi" href="' + esc(k.href) + '" aria-label="' +
+          esc(k.label + " " + k.value + " " + k.unit) + '"' +
+          (k.external ? ' target="_blank" rel="noopener noreferrer"' : "") +
+          ">" + inner + "</a>"
         );
       })
       .join("");
@@ -1296,7 +1755,7 @@
           '<div class="bar-row">' +
           '<a class="b-name" lang="ja" href="' + esc(it.href) + '" title="' + esc(it.name) + '">' + esc(it.name) + "</a>" +
           '<span class="b-track"><span class="b-fill" style="width:' + pct.toFixed(1) + '%"></span></span>' +
-          '<span class="b-value">' + esc(hoursText(it.value, 0)) + "</span></div>"
+          '<span class="b-value">' + esc(hoursText(it.value)) + "</span></div>"
         );
       })
       .join("");
@@ -1310,7 +1769,7 @@
           '<div class="bar-row">' +
           '<button type="button" class="b-name" lang="ja" data-act="content" data-v="' + esc(g.name) + '">' + esc(g.name) + "</button>" +
           '<span class="b-track"><span class="b-fill" style="width:' + pct.toFixed(1) + '%"></span></span>' +
-          '<span class="b-value">' + esc(hoursText(g.h, 0)) + "</span></div>"
+          '<span class="b-value">' + esc(hoursText(g.h)) + "</span></div>"
         );
       })
       .join("");
@@ -1378,9 +1837,13 @@
       '<div class="chart" id="chart-yearly"></div></section>' +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.timeline")) + "</h2></div>" +
       '<ol class="timeline">' + timeline + "</ol></section>" +
-      '<section class="section"><div class="section-head"><h2>' + esc(t("section.trend")) + "</h2></div>" +
-      '<div class="chart" id="chart-trend"></div>' + "</section>" +
-      '<section class="section"><div class="section-head"><h2>' + esc(t("section.calendar")) + "</h2></div>" +
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.trend")) + "</h2>" +
+      '<button type="button" class="section-action" data-act="datatable" data-table="trend">' +
+      esc(t("action.dataView")) + "</button></div>" +
+      '<div class="chart" id="chart-trend"></div></section>' +
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.calendar")) + "</h2>" +
+      '<button type="button" class="section-action" data-act="datatable" data-table="daily">' +
+      esc(t("action.dataView")) + "</button></div>" +
       '<div class="chips" id="heat-years" style="margin-bottom:var(--s5)"></div>' +
       '<div class="heat-wrap" id="chart-heat"></div>' + heatTable + "</section>" +
       '<div class="two-col">' +
@@ -1389,7 +1852,9 @@
       '<div class="bar-list">' + partnerBars + "</div></section>" +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.games")) + "</h2></div>" +
       '<div class="bar-list">' + gameBars + "</div></section></div>" +
-      '<section class="section"><div class="section-head"><h2>' + esc(t("section.subs")) + "</h2></div>" +
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.subs")) + "</h2>" +
+      '<button type="button" class="section-action" data-act="datatable" data-table="subs">' +
+      esc(t("action.dataView")) + "</button></div>" +
       '<div class="chart" id="chart-subs"></div></section>' +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.links")) + "</h2></div>" +
       '<div class="links">' + links + "</div></section>"
@@ -1398,6 +1863,16 @@
 
   function viewStreamsSkeleton() {
     return pageHead("page.streams") + '<div class="skeleton">' + esc(t("skeleton.streams")) + "</div>";
+  }
+
+  function viewNotFound() {
+    return (
+      '<div class="page-head">' +
+      '<div class="page-head-main">' + pageKicker("404", "NOT FOUND") +
+      "<h1>" + esc(t("page.notfound")) + "</h1></div></div>" +
+      '<div class="empty"><p>' + esc(t("error.notfound")) + "</p>" +
+      '<a class="btn btn-primary" href="#/summary">' + esc(t("error.home")) + "</a></div>"
+    );
   }
 
   function viewStreams() {
@@ -1416,7 +1891,8 @@
       esc(t("count.streams", { total: num(list.length), shown: num(shown.length) })) + "</span>" +
       '<span class="spacer"></span>' +
       '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
-      selectHtml("sort-streams", "sortsel", sorts, state.sort) + "</span></div>" +
+      selectHtml("sort-streams", "sortsel", sorts, state.sort) + "</span>" +
+      exportButtons() + "</div>" +
       (list.length
         ? '<div class="card-grid">' + shown.map(streamCard).join("") + "</div>" +
           (list.length > shown.length
@@ -1430,7 +1906,14 @@
   function viewSongs() {
     var list = songsFiltered();
     var groups = songGroups(list);
+    if (state.sort === "title") {
+      groups.sort(function (a, b) { return a.title.localeCompare(b.title, "ja"); });
+    }
     var shown = groups.slice(0, state.limit);
+    var sorts = [
+      { v: "new", label: t("sort.new") },
+      { v: "title", label: t("sort.title") },
+    ];
 
     return (
       pageHead("page.songs") +
@@ -1438,9 +1921,11 @@
       '<span class="count-line" aria-live="polite">' +
       esc(t("count.songs", { groups: num(groups.length), list: num(list.length), shown: num(shown.length) })) +
       '</span><span class="spacer"></span>' +
-      '<span class="count-line">' + esc(t("sort.songs")) + "</span></div>" +
+      '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
+      selectHtml("sort-songs", "sortsel", sorts, state.sort) + "</span>" +
+      exportButtons() + "</div>" +
       (list.length
-        ? '<ol class="records">' + shown.map(songGroupCard).join("") + "</ol>" +
+        ? takesHead() + '<ol class="records">' + shown.map(songGroupCard).join("") + "</ol>" +
           (groups.length > shown.length
             ? '<button type="button" class="load-more" data-act="more">' +
               esc(t("loadmore", { n: num(groups.length - shown.length) })) + "</button>"
@@ -1454,6 +1939,10 @@
     var list = isGoods ? goodsFiltered() : eventsFiltered();
     var shown = list.slice(0, state.limit);
     var champions = isGoods ? 0 : list.filter(function (e) { return resultRank(e.result) === "champion"; }).length;
+    var sorts = [
+      { v: "new", label: t("sort.new") },
+      { v: "old", label: t("sort.old") },
+    ];
 
     return (
       pageHead("page.events") +
@@ -1469,7 +1958,10 @@
         ? ""
         : '<span class="sep">·</span><span class="count-accent">' +
           esc(t("count.champions", { n: num(champions) })) + "</span>") +
-      "</span></div>" +
+      '</span><span class="spacer"></span>' +
+      '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
+      selectHtml("sort-events", "sortsel", sorts, state.sort) + "</span>" +
+      exportButtons() + "</div>" +
       (list.length
         ? '<ol class="records">' + shown.map(isGoods ? goodsRow : eventRow).join("") + "</ol>" +
           (list.length > shown.length
@@ -1511,11 +2003,11 @@
     var miniBars = yKeys
       .map(function (k) {
         return (
-          '<div class="bar-row">' +
+          '<div class="bar-row' + (String(y) === String(k) ? " is-on" : "") + '">' +
           '<span class="b-name">' + k + "</span>" +
           '<span class="b-track"><span class="b-fill" style="width:' +
           Math.max(2, (yearly[k] / maxY) * 100).toFixed(1) + '%"></span></span>' +
-          '<span class="b-value">' + esc(hoursText(yearly[k], 0)) + "</span></div>"
+          '<span class="b-value">' + esc(hoursText(yearly[k])) + "</span></div>"
         );
       })
       .join("");
@@ -1533,14 +2025,14 @@
       (y ? '<span class="page-meta">' + esc(t("partner.yearOption", { y: y })) + "</span>" : "") + "</div>" +
       '<div class="stat-line">' +
       "<span>" + esc(t("partner.liveCount")) + " <b>" + num(st.s) + "</b></span>" +
-      "<span>" + esc(t("partner.hours")) + " <b>" + esc(hoursText(st.h, 1)) + "</b></span>" +
+      "<span>" + esc(t("partner.hours")) + " <b>" + esc(hoursText(st.h)) + "</b></span>" +
       "<span>" + esc(t("partner.songs")) + " <b>" + num(st.so) + "</b></span>" +
       "<span>" + esc(t("partner.events")) + " <b>" + num(st.ev) + "</b></span>" +
       (firstDate ? "<span>" + esc(t("partner.first")) + " <b>" + esc(fdate(firstDate)) + "</b></span>" : "") +
       (lastDate ? "<span>" + esc(t("partner.last")) + " <b>" + esc(fdate(lastDate)) + "</b></span>" : "") +
       "</div>" +
       chipsHtml(yearItems, "year", state.y) +
-      '<div class="bar-list" style="margin-top:var(--s6)">' + miniBars + "</div>" +
+      '<div class="bar-list bar-list--detail" style="margin-top:var(--s6)">' + miniBars + "</div>" +
       '<div class="detail-actions">' +
       '<button type="button" class="btn btn-primary" data-act="partner" data-v="' + esc(p.n) + '">' +
       esc(t("partner.filter")) + "</button>" +
@@ -1585,7 +2077,7 @@
         return (
           '<a class="partner-row" href="#/collabs?p=' + encodeURIComponent(p.n) + (y ? "&y=" + y : "") + '">' +
           '<span class="p-name" lang="ja">' + esc(p.n) + "</span>" +
-          '<span class="p-metrics">' + esc(hoursText(st.h, 1)) + " ・ " + num(st.s) + " " + esc(t("unit.times")) + "</span>" +
+          '<span class="p-metrics">' + esc(hoursText(st.h)) + " ・ " + num(st.s) + " " + esc(t("unit.times")) + "</span>" +
           '<span class="p-more">' + esc(t("partner.songs")) + " " + num(st.so) + " ・ " + esc(t("partner.events")) + " " +
           num(st.ev) + " ・ " + esc(fdate(p.f)) + "</span>" +
           '<span class="p-bar"><i style="width:' + Math.max(2, (st.h / maxH) * 100).toFixed(1) + '%"></i></span></a>'
@@ -1608,9 +2100,10 @@
             : t("count.partners", { total: num(list.length), shown: num(shown.length) })) +
       '</span><span class="spacer"></span>' +
       '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
-      selectHtml("sort-collabs", "sortsel2", sorts, state.sort) + "</span></div>" +
+      selectHtml("sort-collabs", "sortsel", sorts, state.sort) + "</span>" +
+      exportButtons() + "</div>" +
       (list.length
-        ? '<div class="partners">' + rows + "</div>" +
+        ? '<div class="partners">' + partnerHead("collabs") + rows + "</div>" +
           (list.length > shown.length
             ? '<button type="button" class="load-more" data-act="more">' +
               esc(t("loadmore", { n: num(list.length - shown.length) })) + "</button>"
@@ -1629,6 +2122,8 @@
         return true;
       })
       .sort(function (a, b) {
+        if (state.sort === "last") return a.f > b.f ? -1 : a.f < b.f ? 1 : 0;
+        if (state.sort === "name") return a.n.localeCompare(b.n, "ja");
         var ha = state.y ? (a.y[state.y] || [0, 0])[1] : a.h;
         var hb = state.y ? (b.y[state.y] || [0, 0])[1] : b.h;
         return hb - ha;
@@ -1646,10 +2141,10 @@
     var miniBars = yKeys
       .map(function (k) {
         return (
-          '<div class="bar-row"><span class="b-name">' + k + "</span>" +
+          '<div class="bar-row' + (String(y) === String(k) ? " is-on" : "") + '"><span class="b-name">' + k + "</span>" +
           '<span class="b-track"><span class="b-fill" style="width:' +
           Math.max(2, (g.y[k][1] / maxY) * 100).toFixed(1) + '%"></span></span>' +
-          '<span class="b-value">' + esc(hoursText(g.y[k][1], 0)) + "</span></div>"
+          '<span class="b-value">' + esc(hoursText(g.y[k][1])) + "</span></div>"
         );
       })
       .join("");
@@ -1678,12 +2173,12 @@
       (y ? '<span class="page-meta">' + esc(t("partner.yearOption", { y: y })) + "</span>" : "") + "</div>" +
       '<div class="stat-line">' +
       "<span>" + esc(t("game.liveCount")) + " <b>" + num(stat[0]) + "</b></span>" +
-      "<span>" + esc(t("game.hours")) + " <b>" + esc(hoursText(stat[1], 1)) + "</b></span>" +
+      "<span>" + esc(t("game.hours")) + " <b>" + esc(hoursText(stat[1])) + "</b></span>" +
       "<span>" + esc(t("game.first")) + " <b>" + esc(fdate(g.l)) + "</b></span>" +
       "<span>" + esc(t("game.last")) + " <b>" + esc(fdate(g.f)) + "</b></span>" +
       "</div>" +
       chipsHtml(yearItems, "year", state.y) +
-      '<div class="bar-list" style="margin-top:var(--s6)">' + miniBars + "</div>" +
+      '<div class="bar-list bar-list--detail" style="margin-top:var(--s6)">' + miniBars + "</div>" +
       '<div class="detail-actions">' +
       '<button type="button" class="btn btn-primary" data-act="gamefilter" data-v="' + esc(g.n) + '">' +
       esc(t("game.filter")) + "</button>" +
@@ -1696,7 +2191,7 @@
               return (
                 '<a class="partner-row" href="' + partnerLink(p.n) + '">' +
                 '<span class="p-name" lang="ja">' + esc(p.n) + "</span>" +
-                '<span class="p-metrics">' + esc(hoursText(p.h, 1)) + " ・ " + num(p.s) + " " +
+                '<span class="p-metrics">' + esc(hoursText(p.h)) + " ・ " + num(p.s) + " " +
                 esc(t("unit.times")) + "</span>" +
                 '<span class="p-more"></span><span class="p-bar"><i style="width:' +
                 Math.max(2, (p.h / (maxP || 1)) * 100).toFixed(1) + '%"></i></span></a>'
@@ -1735,7 +2230,7 @@
         return (
           '<a class="partner-row" href="#/games?g=' + encodeURIComponent(g.n) + (state.y ? "&y=" + state.y : "") + '">' +
           '<span class="p-name" lang="ja">' + esc(g.n) + "</span>" +
-          '<span class="p-metrics">' + esc(hoursText(h, 1)) + " ・ " + num(s) + " " + esc(t("unit.times")) + "</span>" +
+          '<span class="p-metrics">' + esc(hoursText(h)) + " ・ " + num(s) + " " + esc(t("unit.times")) + "</span>" +
           '<span class="p-more">' + esc(t("game.last")) + " " + esc(fdate(g.f)) + "</span>" +
           '<span class="p-bar"><i style="width:' + Math.max(2, (h / maxH) * 100).toFixed(1) + '%"></i></span></a>'
         );
@@ -1749,11 +2244,20 @@
       esc(
         state.y
           ? t("game.countYear", { y: state.y, total: num(list.length), shown: num(shown.length) })
-          : t("game.count", { total: num(list.length), shown: num(shown.length) })
+          : list.length === shown.length
+            ? t("game.countTotal", { total: num(list.length) })
+            : t("game.count", { total: num(list.length), shown: num(shown.length) })
       ) +
-      "</span></div>" +
+      '</span><span class="spacer"></span>' +
+      '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
+      selectHtml("sort-games", "sortsel", [
+        { v: "h", label: t("sort.gameHours") },
+        { v: "last", label: t("sort.gameRecent") },
+        { v: "name", label: t("sort.gameName") },
+      ], state.sort) + "</span>" +
+      exportButtons() + "</div>" +
       (list.length
-        ? '<div class="partners">' + rows + "</div>" +
+        ? '<div class="partners">' + partnerHead("games") + rows + "</div>" +
           (list.length > shown.length
             ? '<button type="button" class="load-more" data-act="more">' +
               esc(t("loadmore", { n: num(list.length - shown.length) })) + "</button>"
@@ -1775,6 +2279,7 @@
     else if (state.route === "events") html = viewEvents();
     else if (state.route === "collabs") html = viewCollabs();
     else if (state.route === "games") html = viewGames();
+    else if (state.route === "notfound") html = viewNotFound();
     view.innerHTML = html;
 
     if (view.classList) {
@@ -1801,7 +2306,10 @@
       ensureStreams()
         .then(render)
         .catch(function () {
-          view.innerHTML = '<div class="empty"><p>' + esc(t("skeleton.streams")) + "</p></div>";
+          view.innerHTML =
+            '<div class="empty"><p>' + esc(t("error.streams")) + "</p>" +
+            '<button type="button" class="btn btn-ghost" data-act="retry">' +
+            esc(t("error.retry")) + "</button></div>";
         });
     }
   }
@@ -1847,9 +2355,55 @@
     setState(next);
   }
 
+  function restoreSheetFocus(spec) {
+    if (!spec) return;
+    var nodes = document.querySelectorAll("#filter-sheet .fopt");
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (
+        n.getAttribute("data-act") === spec.act &&
+        n.getAttribute("data-k") === spec.k &&
+        n.getAttribute("data-v") === spec.v
+      ) {
+        if (n.focus) n.focus();
+        return;
+      }
+    }
+  }
+
   function handleAction(el) {
     var act = el.getAttribute("data-act");
     var v = el.getAttribute("data-v");
+    if (act === "filtersheet") {
+      setFilterSheet(!filterSheetOpen);
+      return;
+    }
+    if (act === "filtersheet-close" || act === "filtersheet-apply") {
+      setFilterSheet(false);
+      return;
+    }
+    if (act === "datatable") {
+      setDataModal(true, el.getAttribute("data-table"), el);
+      return;
+    }
+    if (act === "datamodal-close") {
+      setDataModal(false);
+      return;
+    }
+    if (act === "copy") {
+      copyCurrentView();
+      return;
+    }
+    if (act === "csv") {
+      downloadCsvForRoute();
+      return;
+    }
+    if (act === "retry") {
+      ensureStreams()
+        .then(render)
+        .catch(function () { renderContent(); });
+      return;
+    }
     if (act === "year") {
       var y = el.getAttribute("data-y");
       if (y == null) y = el.getAttribute("data-v") || "";
@@ -1942,16 +2496,20 @@
       var el = ev.target && ev.target.closest ? ev.target.closest("[data-act]") : null;
       if (!el) return;
       var act = el.getAttribute("data-act");
-      if (act === "sortsel" || act === "sortsel2") return;
+      if (act === "sortsel") return;
       ev.preventDefault();
+      var sheetFocus =
+        filterSheetOpen && el.closest && el.closest("#filter-sheet")
+          ? { act: act, k: el.getAttribute("data-k"), v: el.getAttribute("data-v") }
+          : null;
       handleAction(el);
+      if (sheetFocus && filterSheetOpen) restoreSheetFocus(sheetFocus);
     });
 
     document.addEventListener("change", function (ev) {
       var sel = ev.target;
       if (!sel || !sel.getAttribute) return;
       if (sel.getAttribute("data-act") === "sortsel") setState({ sort: sel.value, limit: 60 });
-      if (sel.getAttribute("data-act") === "sortsel2") setState({ sort: sel.value, limit: 60 });
     });
 
     var searchTimer = null;
@@ -2019,6 +2577,8 @@
     window.addEventListener("hashchange", function () {
       closeMenu();
       setNav(false);
+      setFilterSheet(false);
+      setDataModal(false);
       var parsed = parseHash();
       if (sameState(parsed, state) && location.hash === currentHash()) return;
       Object.assign(state, parsed);
@@ -2029,8 +2589,11 @@
     window.KZ_onLangChange = function () {
       I18N.applyStatic();
       applyYearRangeText();
+      applyDataNotes();
       closeMenu();
       setNav(false);
+      setFilterSheet(false);
+      setDataModal(false);
       render();
     };
 
@@ -2046,6 +2609,10 @@
   function setStaticIcons() {
     var nt = document.getElementById("nav-toggle");
     if (nt) nt.innerHTML = ICON("menu");
+    var fc = document.getElementById("filter-close");
+    if (fc) fc.innerHTML = ICON("x");
+    var dmc = document.getElementById("data-modal-close");
+    if (dmc) dmc.innerHTML = ICON("x");
     var fe = document.getElementById("footer-ext");
     if (fe) fe.innerHTML = ICON("arrow-up-right");
   }
@@ -2053,12 +2620,15 @@
   function boot() {
     if (I18N) I18N.applyStatic();
     applyYearRangeText();
+    applyDataNotes();
     setStaticIcons();
     if (Charts && Charts.installTooltips) Charts.installTooltips();
     Object.assign(state, parseHash());
     if (!state.heatYear) state.heatYear = latestYear();
     var bd = document.getElementById("build-date");
     if (bd) bd.textContent = fdate(meta.generated);
+    var dbd = document.querySelector("[data-drawer-build-date]");
+    if (dbd) dbd.textContent = fdate(meta.generated);
     bindEvents();
     if (location.hash !== currentHash()) {
       try {

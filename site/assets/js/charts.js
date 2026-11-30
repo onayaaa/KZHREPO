@@ -41,7 +41,8 @@ window.KZCharts = (function () {
 
   function hours(h) {
     if (h == null || isNaN(h)) return "—";
-    return h >= 1000 ? num(Math.round(h)) : num(h, h < 10 ? 1 : 0);
+    var s = h >= 1000 ? num(Math.round(h)) : num(h, h < 10 ? 1 : 0);
+    return s.replace(/\.0$/, "");
   }
 
   function monthKey(y, m) {
@@ -121,10 +122,11 @@ window.KZCharts = (function () {
         return (
           '<line class="grid-line" x1="' + padL + '" x2="' + (CW - padR) + '" y1="' + y(v).toFixed(1) +
           '" y2="' + y(v).toFixed(1) + '"/>' +
-          '<text x="' + (padL - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + num(v) + "h</text>"
+          '<text x="' + (padL - 8) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + num(v) + "</text>"
         );
       })
-      .join("");
+      .join("") +
+      '<text class="axis-unit" x="' + padL + '" y="' + (padT - 4) + '">' + esc(T("chart.hoursUnit")) + "</text>";
 
     var yearKeys = Object.keys(years).sort();
     /* 手机宽度下 9 个年份标签会互相压住，只保留 4 个均匀分布的年份。 */
@@ -306,7 +308,11 @@ window.KZCharts = (function () {
       '<div class="heat-legend"><span>' + esc(T("heat.less")) + "</span>" +
       [0, 1, 2, 3, 4, 5]
         .map(function (l) {
-          return '<span class="sw" style="background:var(--heat-' + l + ')"></span>';
+          return (
+            '<span class="sw' + (l === 0 ? " is-zero" : "") + '" style="' +
+            (l === 0 ? "background:transparent" : "background:var(--heat-" + l + ")") +
+            '"></span>'
+          );
         })
         .join("") +
       "<span>" + esc(T("heat.more", { h: num(maxH, 1) })) + "</span></div>";

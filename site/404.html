@@ -12,17 +12,47 @@
   body {
     margin: 0;
     min-height: 100vh;
-    display: grid;
-    place-items: center;
+    min-height: 100dvh;
     background: #1b1b1b;
     color: #f3f1ed;
     font-family: "Geist", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
     font-size: 16px;
     line-height: 1.6;
-    padding: 32px;
     -webkit-font-smoothing: antialiased;
   }
-  main { width: 100%; max-width: 480px; }
+  .shell { max-width: 960px; margin: 0 auto; padding: 24px; }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #3a3937;
+  }
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif SC", "Songti SC", serif;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #f3f1ed;
+    text-decoration: none;
+  }
+  .wordmark::after { content: ""; width: 6px; height: 6px; background: #c93150; }
+  .lang {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #4a4946;
+    background: none;
+    color: #b6b1aa;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .lang:hover, .lang:focus-visible { color: #f3f1ed; border-color: #b6b1aa; }
+  main { max-width: 560px; padding: 96px 0 64px; }
   .code {
     margin: 0 0 24px;
     font-family: "Montserrat", "Geist", system-ui, sans-serif;
@@ -32,28 +62,69 @@
     color: #e56a7d;
   }
   h1 {
-    margin: 0 0 32px;
+    margin: 0 0 24px;
     font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif SC", "Songti SC", serif;
     font-size: clamp(28px, 5vw, 42px);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.25;
     letter-spacing: 0.02em;
   }
   p { margin: 0; color: #b6b1aa; font-size: 14px; }
-  .actions { margin-top: 40px; display: flex; gap: 24px; align-items: center; }
-  a { display: inline-flex; align-items: center; min-height: 44px; color: #f3f1ed; font-size: 14px; font-weight: 500; text-decoration: none; border-bottom: 1px solid #4a4946; padding-bottom: 3px; }
+  .actions { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: #f3f1ed;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    border-bottom: 1px solid #4a4946;
+    padding-bottom: 3px;
+  }
   a:hover { color: #e56a7d; border-bottom-color: #e56a7d; }
-  a:focus-visible { outline: 2px solid #e56a7d; outline-offset: 4px; border-radius: 0; }
+  a:focus-visible, button:focus-visible { outline: 2px solid #e56a7d; outline-offset: 4px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<main>
-  <p class="code">404</p>
-  <h1>ページが見つかりません</h1>
-  <p>URL が変わったか、ページが削除された可能性があります。</p>
-  <div class="actions">
-    <a href="./">トップへ戻る</a>
-  </div>
-</main>
+<div class="shell">
+  <header class="top">
+    <a class="wordmark" href="./">葛葉</a>
+    <button type="button" class="lang" id="lang-toggle" aria-label="表示言語 / 界面语言">日本語 / 中文</button>
+  </header>
+  <main>
+    <p class="code">404</p>
+    <h1><span data-lang="ja">ページが見つかりません</span><span data-lang="zh" hidden>页面未找到</span></h1>
+    <p data-lang="ja">URL が変わったか、ページが削除された可能性があります。下のリンクからアーカイブへ戻れます。</p>
+    <p data-lang="zh" hidden>链接可能已更改，或页面已被删除。可以从下面的链接回到档案。</p>
+    <div class="actions">
+      <a href="./" data-lang="ja">トップへ戻る</a>
+      <a href="./" data-lang="zh" hidden>返回首页</a>
+      <a href="./#/summary" data-lang="ja">アーカイブを見る</a>
+      <a href="./#/summary" data-lang="zh" hidden>浏览档案</a>
+    </div>
+  </main>
+</div>
+<script>
+(function () {
+  "use strict";
+  var lang = "ja";
+  try { lang = localStorage.getItem("kz-lang") === "zh" ? "zh" : "ja"; } catch (e) {}
+  function setLang(next) {
+    lang = next;
+    document.documentElement.lang = next === "zh" ? "zh-CN" : "ja";
+    document.querySelectorAll("[data-lang]").forEach(function (el) {
+      el.hidden = el.getAttribute("data-lang") !== next;
+    });
+    try { localStorage.setItem("kz-lang", next); } catch (e) {}
+  }
+  var toggle = document.getElementById("lang-toggle");
+  if (toggle) {
+    toggle.addEventListener("click", function () { setLang(lang === "ja" ? "zh" : "ja"); });
+  }
+  setLang(lang);
+})();
+</script>
 </body>
 </html>
