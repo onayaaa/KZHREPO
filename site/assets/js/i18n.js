@@ -27,6 +27,7 @@ window.KZI18N = (function () {
       "page.events": "大会・企画",
       "page.collabs": "コラボ相手",
       "page.games": "ゲーム",
+      "site.archive": "データアーカイブ",
 
       "lang.label": "表示言語",
       "lang.ja": "日本語",
@@ -233,6 +234,7 @@ window.KZI18N = (function () {
       "page.events": "大会·企划",
       "page.collabs": "联动对象",
       "page.games": "游戏",
+      "site.archive": "数据档案",
 
       "lang.label": "界面语言",
       "lang.ja": "日本語",

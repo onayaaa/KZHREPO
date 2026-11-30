@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "21";
+  var ASSET_V = "23";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -49,6 +49,11 @@
   /* カード上で「ほか N 人」を押した配信（配信ID → 1） */
   var expandedTags = Object.create(null);
 
+  /* ルート遷移時だけ page-head を入場させる。同一ルートの再描画では再生しない。 */
+  var lastRenderedRoute = null;
+  var enterTimer = null;
+  var summaryMotionDone = false;
+
   var routes = ["summary", "streams", "songs", "events", "collabs", "games"];
 
   var RESULT_ORDER = ["champion", "runnerup", "third", "top10", "out", "host", "other", "unknown"];
@@ -81,6 +86,14 @@
       minimumFractionDigits: digits || 0,
       maximumFractionDigits: digits || 0,
     });
+  }
+
+  function prefersReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (e) {
+      return false;
+    }
   }
 
   function fdate(iso) {
@@ -1012,9 +1025,28 @@
   }
 
   /* --------------------------------------------------------- markup helpers */
-  function pageHead(titleKey, metaText) {
+  var PAGE_META = {
+    summary: { index: "00", label: "UNOFFICIAL ARCHIVE" },
+    streams: { index: "01", label: "STREAMS" },
+    songs: { index: "02", label: "SONGS" },
+    events: { index: "03", label: "EVENTS & PROJECTS" },
+    collabs: { index: "04", label: "COLLABORATORS" },
+    games: { index: "05", label: "GAMES" },
+  };
+
+  function pageKicker(index, label) {
     return (
-      '<div class="page-head"><h1>' + esc(t(titleKey)) + "</h1>" +
+      '<p class="page-kicker" aria-hidden="true"><span class="page-index">' + esc(index) + "</span>" +
+      esc(label) + "</p>"
+    );
+  }
+
+  function pageHead(titleKey, metaText) {
+    var pm = PAGE_META[state.route] || PAGE_META.summary;
+    return (
+      '<div class="page-head">' +
+      '<div class="page-head-main">' + pageKicker(pm.index, pm.label) +
+      "<h1>" + esc(t(titleKey)) + "</h1></div>" +
       (metaText ? '<span class="page-meta">' + esc(metaText) + "</span>" : "") +
       "</div>"
     );
@@ -1112,7 +1144,7 @@
     meta.push(esc(typeLabel));
 
     return (
-      '<article class="card">' + media +
+      '<article class="card' + (url ? " is-linked" : "") + '">' + media +
       '<div class="card-body">' +
       "<h3 class=\"card-title\" lang=\"ja\">" +
       (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.t) + "</a>" : esc(s.t)) +
@@ -1223,6 +1255,11 @@
   function viewSummary() {
     var c = meta.counts || {};
     var peak = (meta.subscribers || []).slice().sort(function (a, b) { return b.n - a.n; })[0] || { n: 0 };
+    var range = meta.range && meta.range.length === 2
+      ? fdate(meta.range[0]) + " — " + fdate(meta.range[1])
+      : meta.years && meta.years.length
+        ? meta.years[0] + " — " + meta.years[meta.years.length - 1]
+        : "";
 
     var kpi = [
       { label: t("kpi.subscribers"), value: num(peak.n), unit: t("unit.people") },
@@ -1328,7 +1365,14 @@
     var monthlyTable = "";
 
     return (
-      '<h1 class="sr-only">' + esc(t("page.summary")) + "</h1>" +
+      '<div class="page-head page-head--masthead">' +
+      '<div class="page-head-main">' +
+      pageKicker("00", "UNOFFICIAL ARCHIVE") +
+      '<h1 class="masthead-title"><span class="masthead-name" lang="ja">葛葉</span>' +
+      '<span class="masthead-archive">' + esc(t("site.archive")) + "</span></h1>" +
+      "</div>" +
+      (range ? '<p class="page-meta masthead-range">' + esc(range) + "</p>" : "") +
+      "</div>" +
       '<section class="kpis" aria-label="' + esc(t("page.summary")) + '">' + kpiHtml + "</section>" +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.yearly")) + "</h2></div>" +
       '<div class="chart" id="chart-yearly"></div></section>' +
@@ -1483,7 +1527,9 @@
     );
 
     return (
-      '<div class="page-head"><h1>' + esc(t("partner.title", { name: p.n })) + "</h1>" +
+      '<div class="page-head page-head--detail">' +
+      '<div class="page-head-main">' + pageKicker("04", "COLLABORATOR") +
+      "<h1>" + esc(t("partner.title", { name: p.n })) + "</h1></div>" +
       (y ? '<span class="page-meta">' + esc(t("partner.yearOption", { y: y })) + "</span>" : "") + "</div>" +
       '<div class="stat-line">' +
       "<span>" + esc(t("partner.liveCount")) + " <b>" + num(st.s) + "</b></span>" +
@@ -1626,7 +1672,9 @@
     var maxP = g.p && g.p.length ? g.p[0].h : 1;
 
     return (
-      '<div class="page-head"><h1 lang="ja">' + esc(g.n) + "</h1>" +
+      '<div class="page-head page-head--detail">' +
+      '<div class="page-head-main">' + pageKicker("05", "GAME") +
+      '<h1 lang="ja">' + esc(g.n) + "</h1></div>" +
       (y ? '<span class="page-meta">' + esc(t("partner.yearOption", { y: y })) + "</span>" : "") + "</div>" +
       '<div class="stat-line">' +
       "<span>" + esc(t("game.liveCount")) + " <b>" + num(stat[0]) + "</b></span>" +
@@ -1718,6 +1766,8 @@
   function renderContent() {
     var view = document.getElementById("view");
     if (!view) return;
+    var routeChanged = state.route !== lastRenderedRoute;
+    lastRenderedRoute = state.route;
     var html = "";
     if (state.route === "summary") html = viewSummary();
     else if (state.route === "streams") html = streams ? viewStreams() : viewStreamsSkeleton();
@@ -1726,6 +1776,21 @@
     else if (state.route === "collabs") html = viewCollabs();
     else if (state.route === "games") html = viewGames();
     view.innerHTML = html;
+
+    if (view.classList) {
+      if (routeChanged && !prefersReducedMotion()) {
+        view.classList.remove("is-enter");
+        // 連続遷移でもアニメーションを最初からやり直すためのリフロー
+        if (typeof view.offsetWidth === "number") void view.offsetWidth;
+        view.classList.add("is-enter");
+        if (enterTimer) clearTimeout(enterTimer);
+        enterTimer = setTimeout(function () {
+          view.classList.remove("is-enter");
+        }, 800);
+      } else {
+        view.classList.remove("is-enter");
+      }
+    }
 
     if (state.route === "summary") mountSummaryCharts();
     if (
@@ -1742,10 +1807,15 @@
   }
 
   function mountSummaryCharts() {
+    var animate = false;
+    if (!summaryMotionDone) {
+      summaryMotionDone = true;
+      animate = !prefersReducedMotion();
+    }
     if (Charts) {
       Charts.yearlyBars(document.getElementById("chart-yearly"), stats.yearly || [], latestYear());
-      Charts.trend(document.getElementById("chart-trend"), stats.monthly || []);
-      Charts.subscribers(document.getElementById("chart-subs"), meta.subscribers || []);
+      Charts.trend(document.getElementById("chart-trend"), stats.monthly || [], animate);
+      Charts.subscribers(document.getElementById("chart-subs"), meta.subscribers || [], animate);
     }
     var hy = Number(state.heatYear || latestYear());
     var heat = document.getElementById("chart-heat");
@@ -1960,6 +2030,7 @@
       I18N.applyStatic();
       applyYearRangeText();
       closeMenu();
+      setNav(false);
       render();
     };
 

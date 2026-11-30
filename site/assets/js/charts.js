@@ -7,7 +7,7 @@ window.KZCharts = (function () {
   "use strict";
 
   var W = 820;
-  var ACCENT = "#c0182b";
+  var ACCENT = "#c93150";
 
   /* モバイルでは viewBox を画面幅に寄せて、文字が縮みすぎないようにする。 */
   function viewW(min) {
@@ -49,8 +49,10 @@ window.KZCharts = (function () {
   }
 
   /* ------------------------------------------------------- 月別推移ライン */
-  function trend(el, monthly) {
+  function trend(el, monthly, animate) {
     if (!el) return;
+    if (animate && el.classList) el.classList.add("is-draw");
+    else if (el.classList) el.classList.remove("is-draw");
     var rows = (monthly || []).slice().sort(function (a, b) {
       return a.y * 12 + a.m - (b.y * 12 + b.m);
     });
@@ -124,9 +126,22 @@ window.KZCharts = (function () {
       })
       .join("");
 
-    var yearMarks = Object.keys(years)
-      .sort()
-      .map(function (yy) {
+    var yearKeys = Object.keys(years).sort();
+    /* 手机宽度下 9 个年份标签会互相压住，只保留 4 个均匀分布的年份。 */
+    var yearLabelIndexes = {};
+    if (CW < 560 && yearKeys.length > 4) {
+      for (var li = 0; li < 4; li++) {
+        yearLabelIndexes[Math.round((li * (yearKeys.length - 1)) / 3)] = true;
+      }
+    } else {
+      yearKeys.forEach(function (yy, i) {
+        yearLabelIndexes[i] = true;
+      });
+    }
+
+    var yearMarks = yearKeys
+      .map(function (yy, yearIndex) {
+        if (!yearLabelIndexes[yearIndex]) return "";
         var idx = parseInt(yy, 10) * 12 + 1 - start;
         if (idx < 0) {
           if (parseInt(yy, 10) !== first.y) return "";
@@ -162,7 +177,7 @@ window.KZCharts = (function () {
       gridSvg +
       yearMarks +
       '<path class="series-area" d="' + area + '"/>' +
-      '<path class="series-line" d="' + line + '"/>' +
+      '<path class="series-line" pathLength="1" d="' + line + '"/>' +
       dots +
       "</svg>";
   }
@@ -197,7 +212,7 @@ window.KZCharts = (function () {
         return (
           '<a href="#/streams?y=' + r.y + '" data-act="year" data-y="' + r.y + '" aria-label="' + esc(tip) + '">' +
           '<rect class="' + cls + '" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + w +
-          '" height="' + h.toFixed(1) + '" rx="8" data-tip="' + esc(tip) + '"/>' +
+          '" height="' + h.toFixed(1) + '" data-tip="' + esc(tip) + '"/>' +
           '<text x="' + (bx + w / 2).toFixed(1) + '" y="' + (padT + ih + 20) + '" text-anchor="middle">' + r.y + "</text>" +
           "</a>"
         );
@@ -285,9 +300,9 @@ window.KZCharts = (function () {
 
     el.innerHTML =
       '<div class="heat-months" aria-hidden="true" style="grid-template-columns:repeat(' + weeks +
-      ',16px)">' + monthLabels + "</div>" +
+      ',15px)">' + monthLabels + "</div>" +
       '<div class="heat-grid" role="img" aria-label="' + esc(T("heat.aria", { y: year })) +
-      '" style="grid-template-columns:repeat(' + weeks + ',16px)">' + cols + "</div>" +
+      '" style="grid-template-columns:repeat(' + weeks + ',15px)">' + cols + "</div>" +
       '<div class="heat-legend"><span>' + esc(T("heat.less")) + "</span>" +
       [0, 1, 2, 3, 4, 5]
         .map(function (l) {
@@ -298,8 +313,10 @@ window.KZCharts = (function () {
   }
 
   /* ------------------------------------------------- 登録者数の推移ライン */
-  function subscribers(el, subs) {
+  function subscribers(el, subs, animate) {
     if (!el) return;
+    if (animate && el.classList) el.classList.add("is-draw");
+    else if (el.classList) el.classList.remove("is-draw");
     if (!subs || subs.length < 2) {
       el.innerHTML = '<p class="skeleton">' + esc(T("chart.subsEmpty")) + "</p>";
       return;
@@ -376,7 +393,7 @@ window.KZCharts = (function () {
     el.innerHTML =
       '<svg viewBox="0 0 ' + CW + " " + height + '" role="img" aria-label="' + esc(T("chart.subs.aria")) + '">' +
       ticks +
-      '<path class="series-line" d="' + line + '" style="stroke-width:1.5"/>' +
+      '<path class="series-line" pathLength="1" d="' + line + '" style="stroke-width:1.5"/>' +
       marks +
       '<g class="sub-hover" aria-hidden="true">' +
       '<line class="hover-line" x1="0" x2="0" y1="' + padT + '" y2="' + (padT + ih) + '"/>' +
