@@ -832,7 +832,8 @@ def main(argv=None):
     links = []
     subscribers = []
     official_hours = {}
-    renzoku_hours = {}
+    # 联动时长：按年的「联动20XX」表（{year: {name: hours}}）。2023 年以后的相手时长取这张表。
+    renzoku_by_year = {}
     file_info = []
 
     for year in years:
@@ -881,8 +882,9 @@ def main(argv=None):
                 official_hours[("year", y)] = h
         for name in wb.sheetnames:
             if name.startswith("联动"):
+                bucket = renzoku_by_year.setdefault(year, {})
                 for k, v in parse_renzoku(wb[name]).items():
-                    renzoku_hours[k] = renzoku_hours.get(k, 0.0) + v
+                    bucket[k] = bucket.get(k, 0.0) + v
         file_info.append(
             {
                 "file": (
@@ -1041,6 +1043,15 @@ def main(argv=None):
     for ev in events:
         for name in ev["members"]:
             partner_map[name]["ev"] += 1
+    # 2023 年以后的联动时长直接采用「联动20XX」表的值（表里没有的相手、值为 0 的年份记 0）。
+    # 本数（s）仍按配信记录数（表里没有本数）。
+    for p in partner_map.values():
+        for y in renzoku_by_year:
+            key = str(y)
+            if y < 2023 or key not in p["y"]:
+                continue
+            p["y"][key][1] = renzoku_by_year[y].get(p["n"], 0.0)
+        p["h"] = sum(v[1] for v in p["y"].values())
     partners = sorted(
         (
             {
@@ -1082,13 +1093,22 @@ def main(argv=None):
     }
 
     # 種類フィルタ用の内容グループ（歌ってみた は 歌 にまとめる）
-    song_group = [x for x in streams if x["k"] == "live" and x["c"] in ("歌", "歌ってみた")]
-    liveshow_group = [x for x in streams if x["k"] == "live" and x["c"] == "ライブ"]
-    anken_group = [x for x in streams if x["k"] == "live" and x["c"] == "案件"]
-    # 「公式番組」「番組」「歌」は配信ではないので独立した種類にする
-    bangumi_group = [x for x in streams if x["k"] == "live" and x["c"] in ("公式番組", "番組")]
     SONG_CONTENTS = ("歌", "歌ってみた")
     BANGUMI_CONTENTS = ("公式番組", "番組")
+    # 備考（G 列 = n）に「案件」と書かれた配信も案件として扱う。
+    # 歌・番組・切り抜き・Shorts は元の種類のまま（配信＋案件 の二重計上はしない）。
+    for s in streams:
+        if (
+            s["k"] == "live"
+            and s["c"] not in SONG_CONTENTS + BANGUMI_CONTENTS
+            and (s["c"] == "案件" or "案件" in s["n"])
+        ):
+            s["a"] = 1
+    song_group = [x for x in streams if x["k"] == "live" and x["c"] in SONG_CONTENTS]
+    liveshow_group = [x for x in streams if x["k"] == "live" and x["c"] == "ライブ"]
+    anken_group = [x for x in streams if x.get("a")]
+    # 「公式番組」「番組」「歌」は配信ではないので独立した種類にする
+    bangumi_group = [x for x in streams if x["k"] == "live" and x["c"] in BANGUMI_CONTENTS]
     live_only = [x for x in live if x["c"] not in BANGUMI_CONTENTS and x["c"] not in SONG_CONTENTS]
     meta["counts"]["live"] = len(live_only)
     meta["counts"]["hours"] = round(sum(s["m"] for s in live_only) / 60.0)
@@ -1152,6 +1172,8 @@ def main(argv=None):
     log("  配信总时长: {hours} 小时".format(**meta["counts"]))
     log("  歌: {songs} / 大会企划: {events} / 直播合集: {collections} / グッズ&イベント: {goods}".format(**meta["counts"]))
     log("  共演者(去重): {partners}".format(**meta["counts"]))
+    log("  案件（配信＋案件、備考含「案件」も含む）: {} 条 / {:.1f} h".format(
+        len(anken_group), sum(s["m"] for s in anken_group) / 60.0))
     log("")
     log("== 三、年度校验（与「直播时间」表对比）==")
     for y, v in yearly.items():
@@ -1160,7 +1182,8 @@ def main(argv=None):
         off = official_hours.get(("year", y))
         diff = ""
         if off:
-            d = (v["h"] - off) / off * 100 if off else 0
+            # 「直播时间」は本配信のみの表なので、総時間ではなく配信（lh）と比べる
+            d = (v["lh"] - off) / off * 100 if off else 0
             diff = " | 官方 {:>8.1f} | 差 {:+.1f}%".format(off, d)
         log(
             "  {}: {:>4} 条 (配信 {:>3}) | 总 {:>8.1f} h | 配信 {:>8.1f} h{}".format(
@@ -1168,7 +1191,7 @@ def main(argv=None):
             )
         )
     log("")
-    log("== 四、共演者 Top20（2023-2026 与「联动20XX」合计对比，口径不同仅供参考）==")
+    log("== 四、共演者 Top20（2023-2026 与「联动20XX」对比；站内已采用联动表口径）==")
     recent = defaultdict(float)
     for s in streams:
         if s["k"] != "live" or s["d"] < "2023-01-01":
@@ -1176,14 +1199,17 @@ def main(argv=None):
         for name in s["r"]:
             recent[name] += s["m"] / 60.0
     for p in partners[:20]:
-        rz = renzoku_hours.get(p["n"])
+        rz = sum(renzoku_by_year.get(y, {}).get(p["n"], 0.0) for y in renzoku_by_year if y >= 2023)
         mine = recent.get(p["n"], 0.0)
         note = ""
         if rz:
             d = (mine - rz) / rz * 100 if rz else 0
-            note = " | 2023-now {:>7.1f} h / 联动表 {:>7.1f} h / 差 {:+.0f}%".format(mine, rz, d)
+            note = " | 自算 {:>7.1f} h / 联动表 {:>7.1f} h / 差 {:+.0f}%".format(mine, rz, d)
         log("  {:<22} {:>8.1f} h {:>4} 配信 {:>3} 曲 {:>3} 大会{}".format(
             p["n"], p["h"], p["s"], p["so"], p["ev"], note))
+    zero_partners = [p for p in partners if p["s"] and p["h"] <= 0.05]
+    log("  2023+ 自算合计 {:.1f} h / 联动表合计 {:.1f} h；联动表口径下总时长 0 的相手: {} 人".format(
+        sum(recent.values()), sum(sum(d.values()) for y, d in renzoku_by_year.items() if y >= 2023), len(zero_partners)))
     log("")
     log("== 五、数据质量 ==")
     ids = [s["i"] for s in streams]

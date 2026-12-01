@@ -855,14 +855,15 @@ main {
 }
 
 .page-head--masthead::after {
-  content: "葛葉";
+  content: "KUZUHA";
   position: absolute;
-  right: -8px;
-  bottom: -28px;
+  right: 0;
+  bottom: 0;
   z-index: 0;
   font-family: var(--font-display);
-  font-size: clamp(120px, 18vw, 220px);
+  font-size: clamp(72px, 9vw, 132px);
   line-height: 1;
+  letter-spacing: 0.06em;
   color: var(--ink);
   opacity: 0.035;
   pointer-events: none;
@@ -938,20 +939,6 @@ main {
 
 .spacer {
   flex: 1;
-}
-
-.tool-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  margin-left: var(--s2);
-}
-
-.action-status {
-  min-width: 0;
-  font-size: 12px;
-  color: var(--accent-ink);
-  white-space: nowrap;
 }
 
 .sort {
@@ -1486,14 +1473,15 @@ main {
 
 /* goods rows: date + og:image thumb + content */
 .record.has-thumb {
-  grid-template-columns: 96px 64px minmax(0, 1fr);
+  grid-template-columns: 96px 112px minmax(0, 1fr);
 }
 
 .record-thumb {
   grid-column: 2;
   grid-row: 1;
-  width: 64px;
-  height: 64px;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  height: auto;
   border: 1px solid var(--line-soft);
   border-radius: 0;
   overflow: hidden;
@@ -1522,7 +1510,7 @@ main {
 
 @media (max-width: 767px) {
   .record.has-thumb {
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 80px minmax(0, 1fr);
     column-gap: var(--s3);
     row-gap: var(--s2);
   }
@@ -1535,8 +1523,7 @@ main {
   .record-thumb {
     grid-column: 1;
     grid-row: 2;
-    width: 48px;
-    height: 48px;
+    width: 80px;
   }
 
   .record.has-thumb .record-main {
@@ -2844,9 +2831,10 @@ main {
   }
 
   .page-head--masthead::after {
-    right: -10px;
-    bottom: -20px;
-    font-size: 120px;
+    right: 0;
+    bottom: 0;
+    font-size: clamp(56px, 16vw, 84px);
+    letter-spacing: 0.04em;
     opacity: 0.03;
   }
 
@@ -2890,17 +2878,6 @@ main {
   .toolbar .sort {
     width: 100%;
     justify-content: space-between;
-  }
-
-  .tool-actions {
-    width: 100%;
-    margin-left: 0;
-    justify-content: flex-end;
-  }
-
-  .action-status {
-    flex: 1;
-    text-align: left;
   }
 
   .select-wrap,

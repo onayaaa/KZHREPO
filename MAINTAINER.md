@@ -71,22 +71,25 @@ KZHREPO/
 5. **歌 / 大会企画 / グッズ&イベント / 直播合集 / 概要 / 订阅推移 是累计表**：必须「后写覆盖前写」，取最晚文件（2026 册）。取第一个非空会得到 252 首歌、123 条大会的旧值。
 6. 直播合集 sheet 是双区块：A/B/C＝游戏合集，E 列＝「公式再生リスト」（`t:"game"|"list"`）。
 7. 直播20XX 网格只含本配信、且当月网格可能排除切り抜き，所以站内时长一律**按 type=live 行自算**，不用网格。
+8. **共演時間（コラボ相手の `h` / `y[年][1]`）だけは別口径**：2023 年以降は「联动20XX」表の値をそのまま使い（`parse_renzoku` を年ごとに読む）、表に名前が無い相手・値が 0 の年は 0。本数（`s`）は従来どおり配信記録から数える。2022 年以前は配信全尺の自算のまま。
 
 ### 年度校验（build-report 第三节，差异突变＝解析错）
 
-| 年 | 站内 vs「直播时间」表 |
+| 年 | 站内配信 vs「直播时间」表 |
 | --- | --- |
 | 2018 | +8.1%（官方未计 3–5 月） |
 | 2019 | +1.3% |
 | 2020 | +0.5% |
 | 2021 | +0.0% |
 | 2022 | −0.0% |
-| 2023 | +1.4% |
-| 2024 | +1.0% |
-| 2025 | +3.7% |
-| 2026 | 本配信 1393.5 h vs 官方 1393.4 h（+0.0%） |
+| 2023 | +0.2% |
+| 2024 | +0.0% |
+| 2025 | +0.8% |
+| 2026 | 本配信 1394.0 h vs 官方 1393.9 h（+0.0%） |
 
-共演者校对只比 2023–2026（「联动」表只有 2023+）；联动表与自算口径不同（自算按配信全尺×每位移，偏大），只作参考。
+「直播时间」是本配信表，所以校验比的是 `yearly[y].lh`（配信のみ），不是含番組・歌・切り抜き的总时长。
+
+共演者校对只比 2023–2026（「联动」表只有 2023+）；站内 2023 年以后的共演時間已经直接采用该表，第四节把自算值和表值并列，只作对照。
 
 ### 数据更新
 
@@ -99,7 +102,7 @@ KZHREPO/
 - 同一月份不要同时出现在两本年册（脚本按册子年份解析、跨文件不去重，会双份）；月份 sheet 必须放在同年册。
 - 更新后看三处：命令行计数、`build-report.txt` 第三节（差异突变）、第五节（无时长/无链接/ID 唯一=否）。
 
-当前结果：**5467 streams（3775 配信 / 478 番組 / 986 切り抜き / 102 Shorts）、13679 h（配信のみ）、368 歌（126 唱）、215 大会企画、120 合集、221 グッズ（うち 193 件が og:image 取得済み）、905 コラボ相手**；区间 2018-03-08〜2026-11-28。
+当前结果：**5470 streams（3776 配信 / 480 番組 / 126 歌 / 986 切り抜き / 102 Shorts）、13679 h（配信のみ）、368 歌（其中 126 本「歌」配信）、215 大会企画、120 合集、221 グッズ（うち 193 件が og:image 取得済み）、904 コラボ相手**；区间 2018-03-08〜2026-11-30。
 
 ## 4. 里程碑修正
 
@@ -116,13 +119,12 @@ KZHREPO/
 
 ## 5. 前端结构
 
-- `app.js`：hash 路由（`#/summary|streams|songs|events|collabs|games`，未知路由进入 `notfound`）+ URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`；`ensureStreams()` 懒加载 1.84 MB 的 `streams.js`；所有点击走 document 级 `[data-act]` 委托。
-- **page head / masthead**：`pageHead()` 输出 `page-kicker`（如 `01 STREAMS`，`aria-hidden`）+ 明朝体 `h1`；概要页 `viewSummary()` 用 `page-head--masthead`（大字号 `葛葉` + `site.archive` + `meta.range` 日期范围 + 低透明度装饰字）。这是唯一新增的顶部块，不新增 section。KPI 在 `≥768px` 三列，`≤767px` 两列。
+- `app.js`：hash 路由（`#/summary|streams|songs|events|collabs|games`，未知路由进入 `notfound`）+ URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`；`ensureStreams()` 懒加载 1.80 MB 的 `streams.js`；所有点击走 document 级 `[data-act]` 委托。
+- **page head / masthead**：`pageHead()` 输出 `page-kicker`（如 `01 STREAMS`，`aria-hidden`）+ 明朝体 `h1`；概要页 `viewSummary()` 用 `page-head--masthead`（大字号 `葛葉` + `site.archive` + `meta.range` 日期范围 + 低透明度装饰字）。这是唯一新增的顶部块，不新增 section。KPI 在 `≥768px` 三列，`≤767px` 两列。背景那层装饰字是 `site.css` 里 `.page-head--masthead::after` 的 `content: "KUZUHA"`（明朝体、`right/bottom: 0`、`opacity .035`；≤767px 单独缩小，别改回 `bottom:-28px` 那种出血，拉丁字母会被切底）。
 - **概要页联动条**：`.b-name` 是链接/按钮，默认 `text-decoration: none`，只有 hover / `:focus-visible` 才显示下划线；右侧游戏列表同样无静态下划线，不要再加常显 underline。
-- **指标格式**：`hoursText()` 统一精度（<1000h 一位、≥1000h 取整、去掉 `.0`）；KPI 配信用 `unit.streams`（本/次），歌用 `songGroups(songs).length` 得 246 曲、label 写「歌 / 376 歌唱」。不要再把 376 叫「曲」或把配信叫「件」。
+- **指标格式**：`hoursText()` 统一精度（<1000h 一位、≥1000h 取整、去掉 `.0`）；KPI 配信用 `unit.streams`（本/次），歌用 `songGroups(songs).length` 得 243 曲、label 写「歌 / 368 歌唱」。不要再把 368 叫「曲」或把配信叫「件」。
 - **筛选栏/手机 sheet**：桌面仍是 `.filter` + `.filter-panel` 多级菜单；≤767px 隐藏横向触发器，改成一个 `.filter-open` 按钮 + `#filter-sheet` 全屏 sheet。sheet 由 `renderFilters()` 用 `sheetGroupHtml()` 生成，选年就在 sheet 内展开月；`setFilterSheet()` 负责焦点、Esc、滚动锁和 `body.is-filter-open`。
 - **列头/排序**：联动/游戏列表使用 `.partner-head`，歌曲使用 `.takes-head`；五个列表统一用 `data-act="sortsel"`，`sort` 写入 URL（`parseHash` / `currentHash` / `sameState`）。默认值：collabs/games=`h`，其余=`new`。
-- **导出**：列表 toolbar 的 `.tool-actions` 提供「ビューをコピー」和 CSV；`csvDataForRoute()` 直接读当前过滤结果，`downloadCsvForRoute()` 生成 BOM CSV，不写后端、不改数据源。
 - **KPI**：KPI 是 `<a class="kpi">`，配信/时长→streams，歌→songs，大会→events，联动→collabs，订阅→官方 YouTube。記念日只保留日期与标题，不再跳转。
 - **数据说明/错误**：footer `.data-notes` 由 `applyDataNotes()` 用 meta/counts 动态填充；未知 hash 进入 `viewNotFound()`；`streams.js` 失败显示 `error.streams` + `data-act="retry"`；404 页独立双语。
 - **筛选栏（桌面）**（`#filter-bar`）：每个筛选项是一个 `.filter` 按钮 + `.filter-panel` 菜单，年月为二级菜单（`.filter-sub`）。多级菜单带开启延时 120ms、关闭延时 250ms 与安全三角区（`pointInTriangle`，鼠标从父项移向子菜单时保持打开）。手机端不使用这套 panel，走上面的 sheet。
@@ -132,19 +134,20 @@ KZHREPO/
   & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' tools/build_icons.mjs
   ```
 - `charts.js`：`KZCharts.trend / yearlyBars / heatmap / subscribers / installTooltips`，纯手写 SVG，无第三方库、无渐变（深色细线 + 单一强调色）。概要页首次挂载时给折线加 `.is-draw`（900ms 画线），之后筛选/切语言不重播；reduced motion 直接显示完整线条。
-- 筛选完全在前端内存里做（5465 条量级足够），改样式只动 `site.css`。
+- 筛选完全在前端内存里做（5470 条量级足够），改样式只动 `site.css`。
 - **配色**：炭黑中性（`--bg #1b1b1b`、`--bg-deep #141414` 移动端抽屉、`--ink #f3f1ed`、`--ink-2 #b6b1aa`、`--ink-3 #8c8781`、`--line #3a3937`、`--line-soft #2b2a28`、`--line-strong #4a4946`）+ 单一深红（`--accent #c93150` 图形、`--accent-ink #e56a7d` 小字/激活条、`--accent-deep #90042b` 仅选中文本底色）；年度柱 `--bar #8c8781`；所有横向数据条统一 `--bar-track #3a3937` + `--bar-fill #d8d3cc`（7.75:1）；热力 0 档空心、1–5 档 `#6a6a6a #8c8781 #b6b1aa #d8d3cc #c93150`。全站无渐变、无阴影；`color-scheme: dark`。
 - **外部链接**：梗概页「公式リンク」只显示账号/频道名（`l.text`），不再叠加网站名；周边页商品名有超链接时渲染成 `.record-title a`（`goods` 数据里的 `u` 字段来自 xlsx B 列超链接）。
-- **缩略图（og:image 直连，グッズ与大会共用）**：`tools/build_site.py` 的 `attach_og_images()` 为商品（`goods[].u`）与大会・企画（`events[].announce` → `playlist`）各抓一次页面，取出 `og:image` / `twitter:image` 的绝对 URL 存进 `m` 字段，缓存于 `tools/og-images.json`（键＝页面 URL，值为 `{src, ts, status}`）。**不下载图片**，前端 `thumbHtml()` 直接 `<img src>` 并带 `referrerpolicy="no-referrer"`；失败时 `onerror` 换成灰色占位块。缓存里 `status=fail` 的记录 7 天后重试；全量重抓：
+- **缩略图（og:image 直连，活动・周边与大会共用）**：`tools/build_site.py` 的 `attach_og_images()` 为商品（`goods[].u`）与大会（`events[].announce` → `playlist`）各抓一次页面，取出 `og:image` / `twitter:image` 的绝对 URL 存进 `m` 字段，缓存于 `tools/og-images.json`（键＝页面 URL，值为 `{src, ts, status}`）。**不下载图片**，前端 `thumbHtml()` 直接 `<img src>` 并带 `referrerpolicy="no-referrer"`；行内缩略图固定 **16:9**（桌面 112×63、手机 80×45，`object-fit: cover`，占位灰块同比例），失败时 `onerror` 换成灰色占位块。缓存里 `status=fail` 的记录 7 天后重试；全量重抓：
   ```powershell
   & '<python>' tools/build_site.py --refresh-og-images
   ```
   构建报告的「八、画像（og:image）」会分别给出商品与大会的取得数与失败主机 Top5。图片版权归各权利者，本站为非官方存档，只做缩略图引用。
 - **コラボ相手页 CTA**：`data-act="partner"` 在 `route==="collabs" && state.p===v` 时改为 `navigate("streams",{p:...,其余清空})`，否则会把自己这个筛选 toggle 掉。
+- **共演時間の表示**：构建时已把 2023 年以后的 `partners[].y[年][1]` / `h` 换成「联动20XX」表的值，所以联动页列表、排序、概要页「よく共演する相手」、个人页都直接用 `p.h` / `p.y`；个人页的分年柱状图也读 `p.y`（不要在 `app.js` 里按 stream 再算一遍，否则会和统计口径打架）。表里没有的相手会有「0 時間・N 回」的条目，这是预期结果。
 - **热力图 tooltip**：用 `chart.dayTip`（`{y}年{m}月{d}日 / {h} 時間（{n} 本）`），与趋势图的 `chart.monthTip` 分开。
 - **筛选菜单第一行**：每个菜单的第一项固定为「すべて／全部」（`groupHtml` 里 `{ v: "", label: t("filter.all") }`），不要再留空标签。
 - **页脚仓库链接**：`index.html` 的 `.footer-meta` 内 `.footer-link`，指向 <https://github.com/onayaaa/KZHREPO>（`target="_blank" rel="noopener"`），文案走 `footer.repo`（ja「GitHub リポジトリ」/ zh「GitHub 仓库」），外链箭头图标由 `setStaticIcons()` 注入 `#footer-ext`。
-- **種類的划分**：`stats.types` 里 live / bangumi / song / clip / short 互斥，五者相加 = streams 总数（当前 3774 + 478 + 126 + 985 + 102 = 5465）；ライブ / 案件 是 live 的内容子类，与 live 重叠。`meta.counts.live` 与 `hours` 为**不含番組・歌**的口径，所以「配信の合計」= 13677 h。`公式番組` 与 `番組` 在 `typeLabelOf` 里都归为 `type.bangumi`；`歌` / `歌ってみた` 都归为 `type.song`。
+- **種類的划分**：`stats.types` 里 live / bangumi / song / clip / short 互斥，五者相加 = streams 总数（当前 3776 + 480 + 126 + 986 + 102 = 5470）；ライブ / 案件 是 live 的内容子类，与 live 重叠。案件 = 「内容＝案件」或「備考（`n`）含『案件』」的配信（歌・番組は除外），构建时给这些行写 `a:1`，共 207 本 / 295 h；前端「案件」筛选用 `s.a`，卡片种类仍显示「配信」（内容=案件的行仍显示「案件」）。`meta.counts.live` 与 `hours` 为**不含番組・歌**的口径，所以「配信の合計」= 13679 h。`公式番組` 与 `番組` 在 `typeLabelOf` 里都归为 `type.bangumi`；`歌` / `歌ってみた` 都归为 `type.song`。
 - **大会日期**：`tools/build_site.py` 的 `normalize_date_text()` 把 `2019年11月23日~24日` 统一成 `2019.11.23–24`（`~〜～,，` → `–`，月日补零），前端只显示 `dateText`；改源表写法后重跑构建即可。
 - **大会内容筛选**：events 页侧栏「内容」按 `e.content` 计数生成 chip（act `content` / key `c`），`handleAction` 在 `state.route==="events"` 时只 `setState`，不要 navigate 到 streams。
 - **成绩分类**：`resultRank()` 先判 `主催`（「主催、8位」这类混合写法也归主催），再判準優勝，然后把 `優勝 / チャンピオン / MVP / 勝利 / 1位` 都归为 `champion`；`RESULT_ORDER` 含 `host`（chip 文案 `result.host`，ja 主催 / zh 主办）。冠军计数为 0 时不显示「優勝 N 件」那一截。视觉上冠军是强调色文字 + 左侧竖条，主催则是 `.record-result.is-host` 的细边框标签 + 标题加粗，两者刻意区分。
@@ -155,7 +158,7 @@ KZHREPO/
 - **歌页活动筛选**：`songs[].n`（備考＝唱这首歌的活动）生成 `act:"event" / key:"n"` 的筛选组，URL 为 `#/songs?n=…`；`state.n` 要同时登记进 `parseHash` 默认值、`sameState`、`currentHash`、`hasFilters`、`handleAction`（`event` 分支）和 `clear`。没有備考的行只在不筛选时出现。
 - **移动端抽屉导航**：`#nav-toggle`（≤767px 才显示，Reicon `menu`/`x` 切换）+ `#nav-scrim` + `#site-nav.is-open`；`setNav(open)` 负责 class、`aria-expanded`、`body.is-nav-open`（锁滚动）、焦点进出；抽屉底色为深色 `--bg-deep #141414`，宽度 80vw/320，链接用 Geist 16px，当前页带 2px 白色下划线；底部 `.nav-meta` 放最终更新/年份/GitHub。`bindNav()` 绑定汉堡、遮罩、导航链接、Esc、`resize`（≥768 自动关闭），`hashchange` 与语言切换也会 `setNav(false)`。
 - **封面**：`thumbFor()` 输出 `maxresdefault.jpg`（1280×720），`streamCard` 的 `onerror` 先换成 `hqdefault`、再失败就移除 `<img>` 露出占位层。高分屏清晰度依赖这一步，不要改回 `mqdefault`。
-- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=` 与 `ASSET_V`，当前为 26），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
+- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=` 与 `ASSET_V`，当前为 29），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
 - **ゲーム页**：`tools/build_site.py` 用非游戏桶（`NON_GAME`：雑談・歌・案件・公式番組・未分類 等）和含 `/` 的多标题合写过滤后，按总时长取前 60 生成 `site/assets/data/games.js`（`window.KZ.games`），每条含 `n/s/h/l/f`、`y`（年→[本数, 小时]）、`p`（Top8 共演者）。前端 `viewGames()` 是列表（`.partner-row` 复用），`gameDetail()` 仿コラボ相手个人页；`state.g` 要登记进 `parseHash`/`sameState`/`currentHash`/`hasFilters`/`clear`，CTA 用 `data-act="gamefilter"` → `navigate("streams",{c:g.n})`。
 - **图表自适应与里程碑**：`charts.js` 的 `viewW(min)` 按窗口宽度把 viewBox 收到 `min(820, clientWidth-48)`，窄屏（<560）同时加大左边距并减小柱宽；CSS 在 ≤767px 把 `.chart text` 提到 14px。趋势/订阅折线带 `pathLength="1"`，由 `.chart.is-draw .series-line` 做一次性 900ms 画线。月度折线在窄屏只显示 4 个均匀分布的年份标签（`yearLabelIndexes`），避免 2018–2026 九个标签互相压住；桌面仍显示全部年份。y 轴 tick 不再硬编码 `h`，由 `.axis-unit` 显示 `chart.hoursUnit`。登録者数折线用 `MARKS = [500000,1000000,1500000,2000000]` 找首次到达点，画虚线 + 点 + `50万` + `YYYY-MM`（`.milestone*`，`aria-hidden`），不要给它加交互事件。
 
@@ -216,17 +219,17 @@ git push -u origin main
 
 ### 体积
 
-- 首屏（不含 `streams.js`）≈ 0.5 MB，gzip ≈ 120 KB；`streams.js` 1.84 MB，gzip 369 KB。
+- 首屏（不含 `streams.js`）≈ 0.5 MB，gzip ≈ 120 KB；`streams.js` 1.80 MB，gzip 379 KB。
 - 字体 29 KB + 图标 19 KB；封面直连 `i.ytimg.com`，不占仓库。
-- 仓库：xlsx 4.7 MB + site 2.33 MB。
+- 仓库：xlsx 4.7 MB + site 2.48 MB。
 
 ## 8. 已知限制
 
 - 非官方数据；名字变体未合并（报告第七节列出只出现 1 次的 300 人）。
-- 「联动」表与站内自算时长口径不同，站内数字偏大。
+- 2023 年以后的共演時間用「联动」表的数值，表里没有的相手在那些年就是 0（大会・スト鯖だけの相手はこの形になる）。2022 年以前は配信全尺の自算で、そちらは実際の共演時間より大きめ。
 - 封面取自 YouTube `maxresdefault`（1280×720）；取不到时依次降级 `hqdefault`、占位块。非 YouTube 平台的配信只有占位。
 - 手机端导航是抽屉（`#nav-toggle`）；`html`/`body` 设了 `overflow-x: clip`，新增横向滚动容器时请放在 `.heat-wrap` / `.table-wrap` 这类局部容器里，不要让它撑破页面。
-- 2026 年数据截止 2026-11-28。
+- 2026 年数据截止 2026-11-30。
 
 ## 9. 改完后的自检
 

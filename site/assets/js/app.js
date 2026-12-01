@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "26";
+  var ASSET_V = "29";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -1107,7 +1107,7 @@
         } else if (state.t === "liveshow") {
           if (!(s.k === "live" && s.c === "ライブ")) return false;
         } else if (state.t === "anken") {
-          if (!(s.k === "live" && s.c === "案件")) return false;
+          if (!s.a) return false;
         } else if (state.t === "bangumi") {
           if (!(s.k === "live" && (s.c === "公式番組" || s.c === "番組"))) return false;
         } else if (state.t === "live") {
@@ -1259,7 +1259,7 @@
     summary: { index: "00", label: "UNOFFICIAL ARCHIVE" },
     streams: { index: "01", label: "STREAMS" },
     songs: { index: "02", label: "SONGS" },
-    events: { index: "03", label: "EVENTS & PROJECTS" },
+    events: { index: "03", label: "EVENTS & ACTIVITIES" },
     collabs: { index: "04", label: "COLLABORATORS" },
     games: { index: "05", label: "GAMES" },
   };
@@ -1331,146 +1331,6 @@
         .join("") +
       "</div>"
     );
-  }
-
-  function exportButtons() {
-    return (
-      '<span class="tool-actions">' +
-      '<button type="button" class="btn-text" data-act="copy">' + esc(t("action.copy")) + "</button>" +
-      '<button type="button" class="btn-text" data-act="csv">' + esc(t("action.csv")) + "</button>" +
-      '<span class="action-status" id="action-status" role="status" aria-live="polite"></span>' +
-      "</span>"
-    );
-  }
-
-  function showActionStatus(message) {
-    var el = document.getElementById("action-status");
-    if (!el) return;
-    el.textContent = message;
-    clearTimeout(showActionStatus.timer);
-    showActionStatus.timer = setTimeout(function () {
-      el.textContent = "";
-    }, 3200);
-  }
-
-  function legacyCopy(text) {
-    var ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "readonly");
-    ta.style.position = "fixed";
-    ta.style.left = "-9999px";
-    document.body.appendChild(ta);
-    ta.select();
-    var ok = false;
-    try {
-      ok = document.execCommand("copy");
-    } catch (e) {
-      ok = false;
-    }
-    document.body.removeChild(ta);
-    return ok;
-  }
-
-  function copyCurrentView() {
-    var done = function () { showActionStatus(t("action.copied")); };
-    var fail = function () {
-      if (legacyCopy(location.href)) done();
-      else showActionStatus(t("action.copyFail"));
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(location.href).then(done, fail);
-    } else {
-      fail();
-    }
-  }
-
-  function csvEscape(value) {
-    var s = value == null ? "" : String(value);
-    return '"' + s.replace(/"/g, '""') + '"';
-  }
-
-  function songNotesForCsv(s) {
-    var parts = [];
-    if (s.f && s.f.movie) parts.push(t("flag.movie"));
-    if (s.f && s.f.offline) parts.push(t("flag.offline"));
-    if (s.f && s.f.online) parts.push(t("flag.online"));
-    if (s.f && s.f.cd) parts.push(t("flag.cd"));
-    if (s.n) parts.push(s.n);
-    return parts.join(" / ");
-  }
-
-  function csvDataForRoute() {
-    var route = state.route;
-    if (route === "streams") {
-      return {
-        name: "streams",
-        headers: [t("csv.date"), t("csv.title"), t("csv.type"), t("csv.duration"), t("csv.content"), t("csv.partners"), t("csv.url")],
-        rows: sortStreams(streamsFiltered()).map(function (s) {
-          return [s.d, s.t, typeLabelOf(s), s.m, s.c, (s.r || []).join("、"), s.u];
-        }),
-      };
-    }
-    if (route === "songs") {
-      return {
-        name: "songs",
-        headers: [t("csv.date"), t("csv.title"), t("csv.unit"), t("csv.members"), t("csv.notes"), t("csv.url")],
-        rows: songsFiltered().map(function (s) {
-          return [s.d, s.t, s.e, (s.r || []).join("、"), songNotesForCsv(s), s.u];
-        }),
-      };
-    }
-    if (route === "events" && state.tab === "goods") {
-      return {
-        name: "goods",
-        headers: [t("csv.date"), t("csv.title"), t("filter.kind"), t("csv.notes"), t("csv.url")],
-        rows: goodsFiltered().map(function (g) { return [g.d, g.t, g.k, g.n, g.u]; }),
-      };
-    }
-    if (route === "events") {
-      return {
-        name: "events",
-        headers: [t("csv.date"), t("csv.title"), t("csv.content"), t("csv.team"), t("csv.members"), t("csv.result"), t("csv.notes"), t("csv.url")],
-        rows: eventsFiltered().map(function (e) {
-          return [e.dateText || e.date, e.name, e.content, e.team, (e.members || []).join("、"), e.result, e.note, e.announce];
-        }),
-      };
-    }
-    if (route === "collabs") {
-      return {
-        name: "collabs",
-        headers: [t("csv.name"), t("csv.hours"), t("csv.count"), t("csv.songs"), t("csv.events"), t("csv.first"), t("csv.last")],
-        rows: partnersFiltered().map(function (p) { return [p.n, p.h, p.s, p.so, p.ev, p.l, p.f]; }),
-      };
-    }
-    if (route === "games") {
-      return {
-        name: "games",
-        headers: [t("csv.name"), t("csv.hours"), t("csv.count"), t("csv.first"), t("csv.last")],
-        rows: gamesFiltered().map(function (g) { return [g.n, g.h, g.s, g.l, g.f]; }),
-      };
-    }
-    return null;
-  }
-
-  function downloadCsvForRoute() {
-    var data = csvDataForRoute();
-    if (!data || !data.rows.length) {
-      showActionStatus(t("action.empty"));
-      return;
-    }
-    var lines = [data.headers.map(csvEscape).join(",")].concat(
-      data.rows.map(function (row) { return row.map(csvEscape).join(","); })
-    );
-    var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = "kuzuha-" + data.name + "-" + new Date().toISOString().slice(0, 10) + ".csv";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    showActionStatus(t("action.csvDone", { n: num(data.rows.length) }));
   }
 
   function partnerHead(kind) {
@@ -1590,7 +1450,7 @@
 
   function thumbHtml(src) {
     return src
-      ? '<span class="record-thumb"><img src="' + esc(src) + '" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" onerror="this.parentNode.classList.add(\'is-empty\');this.remove();"></span>'
+      ? '<span class="record-thumb"><img src="' + esc(src) + '" width="112" height="63" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" onerror="this.parentNode.classList.add(\'is-empty\');this.remove();"></span>'
       : '<span class="record-thumb is-empty" aria-hidden="true"></span>';
   }
 
@@ -1891,8 +1751,7 @@
       esc(t("count.streams", { total: num(list.length), shown: num(shown.length) })) + "</span>" +
       '<span class="spacer"></span>' +
       '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
-      selectHtml("sort-streams", "sortsel", sorts, state.sort) + "</span>" +
-      exportButtons() + "</div>" +
+      selectHtml("sort-streams", "sortsel", sorts, state.sort) + "</span></div>" +
       (list.length
         ? '<div class="card-grid">' + shown.map(streamCard).join("") + "</div>" +
           (list.length > shown.length
@@ -1922,8 +1781,7 @@
       esc(t("count.songs", { groups: num(groups.length), list: num(list.length), shown: num(shown.length) })) +
       '</span><span class="spacer"></span>' +
       '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
-      selectHtml("sort-songs", "sortsel", sorts, state.sort) + "</span>" +
-      exportButtons() + "</div>" +
+      selectHtml("sort-songs", "sortsel", sorts, state.sort) + "</span></div>" +
       (list.length
         ? takesHead() + '<ol class="records">' + shown.map(songGroupCard).join("") + "</ol>" +
           (groups.length > shown.length
@@ -1960,8 +1818,7 @@
           esc(t("count.champions", { n: num(champions) })) + "</span>") +
       '</span><span class="spacer"></span>' +
       '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
-      selectHtml("sort-events", "sortsel", sorts, state.sort) + "</span>" +
-      exportButtons() + "</div>" +
+      selectHtml("sort-events", "sortsel", sorts, state.sort) + "</span></div>" +
       (list.length
         ? '<ol class="records">' + shown.map(isGoods ? goodsRow : eventRow).join("") + "</ol>" +
           (list.length > shown.length
@@ -1992,12 +1849,9 @@
     var firstDate = list.length ? list[list.length - 1].d : y ? "" : p.l;
     var lastDate = list.length ? list[0].d : y ? "" : p.f;
 
+    // 分年时长直接用构建时算好的 p.y（2023 年以后是「联动20XX」表的值）
     var yearly = {};
-    allList.forEach(function (s) {
-      if (s.k !== "live") return;
-      var yr = s.d.slice(0, 4);
-      yearly[yr] = (yearly[yr] || 0) + s.m / 60;
-    });
+    Object.keys(p.y || {}).forEach(function (k) { yearly[k] = p.y[k][1]; });
     var yKeys = Object.keys(yearly).sort();
     var maxY = Math.max.apply(null, yKeys.map(function (k) { return yearly[k]; }).concat([1]));
     var miniBars = yKeys
@@ -2100,8 +1954,7 @@
             : t("count.partners", { total: num(list.length), shown: num(shown.length) })) +
       '</span><span class="spacer"></span>' +
       '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
-      selectHtml("sort-collabs", "sortsel", sorts, state.sort) + "</span>" +
-      exportButtons() + "</div>" +
+      selectHtml("sort-collabs", "sortsel", sorts, state.sort) + "</span></div>" +
       (list.length
         ? '<div class="partners">' + partnerHead("collabs") + rows + "</div>" +
           (list.length > shown.length
@@ -2254,8 +2107,7 @@
         { v: "h", label: t("sort.gameHours") },
         { v: "last", label: t("sort.gameRecent") },
         { v: "name", label: t("sort.gameName") },
-      ], state.sort) + "</span>" +
-      exportButtons() + "</div>" +
+      ], state.sort) + "</span></div>" +
       (list.length
         ? '<div class="partners">' + partnerHead("games") + rows + "</div>" +
           (list.length > shown.length
@@ -2388,14 +2240,6 @@
     }
     if (act === "datamodal-close") {
       setDataModal(false);
-      return;
-    }
-    if (act === "copy") {
-      copyCurrentView();
-      return;
-    }
-    if (act === "csv") {
-      downloadCsvForRoute();
       return;
     }
     if (act === "retry") {
