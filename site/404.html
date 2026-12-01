@@ -32,7 +32,7 @@
   .wordmark {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif SC", "Songti SC", serif;
     font-size: 20px;
     font-weight: 600;
@@ -40,7 +40,7 @@
     color: #f3f1ed;
     text-decoration: none;
   }
-  .wordmark::after { content: ""; width: 6px; height: 6px; background: #c93150; }
+  .wordmark-bat { width: 18px; height: 12px; flex: none; display: block; fill: #c93150; }
   .lang {
     min-height: 44px;
     padding: 0 12px;
@@ -90,7 +90,7 @@
 <body>
 <div class="shell">
   <header class="top">
-    <a class="wordmark" href="./">葛葉</a>
+    <a class="wordmark" href="./">葛葉<svg class="wordmark-bat" viewBox="0 0 24 16" aria-hidden="true" focusable="false"><path d="M12 4.2C11.5 3.2 10.9 2.1 10.2 1.1L10.9 4.6 8.6 6.2 1.2 3.2Q3.4 7.4 6.2 10.2Q7.6 8.9 8.8 8.2Q9.4 10.4 10.4 12.4Q11.1 13.4 12 15.2Q12.9 13.4 13.6 12.4Q14.6 10.4 15.2 8.2Q16.4 8.9 17.8 10.2Q20.6 7.4 22.8 3.2L15.4 6.2 13.1 4.6 13.8 1.1C13.1 2.1 12.5 3.2 12 4.2Z"/></svg></a>
     <button type="button" class="lang" id="lang-toggle" aria-label="表示言語 / 界面语言">日本語 / 中文</button>
   </header>
   <main>

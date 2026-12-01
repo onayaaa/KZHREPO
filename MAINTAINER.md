@@ -121,6 +121,7 @@ KZHREPO/
 
 - `app.js`：hash 路由（`#/summary|streams|songs|events|collabs|games`，未知路由进入 `notfound`）+ URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`；`ensureStreams()` 懒加载 1.80 MB 的 `streams.js`；所有点击走 document 级 `[data-act]` 委托。
 - **page head / masthead**：`pageHead()` 输出 `page-kicker`（如 `01 STREAMS`，`aria-hidden`）+ 明朝体 `h1`；概要页 `viewSummary()` 用 `page-head--masthead`（大字号 `葛葉` + `site.archive` + `meta.range` 日期范围 + 低透明度装饰字）。这是唯一新增的顶部块，不新增 section。KPI 在 `≥768px` 三列，`≤767px` 两列。背景那层装饰字是 `site.css` 里 `.page-head--masthead::after` 的 `content: "KUZUHA"`（明朝体、`right/bottom: 0`、`opacity .035`；≤767px 单独缩小，别改回 `bottom:-28px` 那种出血，拉丁字母会被切底）。
+- **顶栏标记**：`index.html` 的 `.wordmark` 里是「葛葉」+ 内联 SVG `.wordmark-bat`（viewBox 24×16、显示 18×12、`fill: var(--accent)`），`site.css` 只管尺寸与 8px 间距；`site/404.html` 是独立内联样式（`#c93150`），改标记时两处一起改。
 - **概要页联动条**：`.b-name` 是链接/按钮，默认 `text-decoration: none`，只有 hover / `:focus-visible` 才显示下划线；右侧游戏列表同样无静态下划线，不要再加常显 underline。
 - **指标格式**：`hoursText()` 统一精度（<1000h 一位、≥1000h 取整、去掉 `.0`）；KPI 配信用 `unit.streams`（本/次），歌用 `songGroups(songs).length` 得 243 曲、label 写「歌 / 368 歌唱」。不要再把 368 叫「曲」或把配信叫「件」。
 - **筛选栏/手机 sheet**：桌面仍是 `.filter` + `.filter-panel` 多级菜单；≤767px 隐藏横向触发器，改成一个 `.filter-open` 按钮 + `#filter-sheet` 全屏 sheet。sheet 由 `renderFilters()` 用 `sheetGroupHtml()` 生成，选年就在 sheet 内展开月；`setFilterSheet()` 负责焦点、Esc、滚动锁和 `body.is-filter-open`。
@@ -158,7 +159,7 @@ KZHREPO/
 - **歌页活动筛选**：`songs[].n`（備考＝唱这首歌的活动）生成 `act:"event" / key:"n"` 的筛选组，URL 为 `#/songs?n=…`；`state.n` 要同时登记进 `parseHash` 默认值、`sameState`、`currentHash`、`hasFilters`、`handleAction`（`event` 分支）和 `clear`。没有備考的行只在不筛选时出现。
 - **移动端抽屉导航**：`#nav-toggle`（≤767px 才显示，Reicon `menu`/`x` 切换）+ `#nav-scrim` + `#site-nav.is-open`；`setNav(open)` 负责 class、`aria-expanded`、`body.is-nav-open`（锁滚动）、焦点进出；抽屉底色为深色 `--bg-deep #141414`，宽度 80vw/320，链接用 Geist 16px，当前页带 2px 白色下划线；底部 `.nav-meta` 放最终更新/年份/GitHub。`bindNav()` 绑定汉堡、遮罩、导航链接、Esc、`resize`（≥768 自动关闭），`hashchange` 与语言切换也会 `setNav(false)`。
 - **封面**：`thumbFor()` 输出 `maxresdefault.jpg`（1280×720），`streamCard` 的 `onerror` 先换成 `hqdefault`、再失败就移除 `<img>` 露出占位层。高分屏清晰度依赖这一步，不要改回 `mqdefault`。
-- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=` 与 `ASSET_V`，当前为 29），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
+- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=` 与 `ASSET_V`，当前为 31），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
 - **ゲーム页**：`tools/build_site.py` 用非游戏桶（`NON_GAME`：雑談・歌・案件・公式番組・未分類 等）和含 `/` 的多标题合写过滤后，按总时长取前 60 生成 `site/assets/data/games.js`（`window.KZ.games`），每条含 `n/s/h/l/f`、`y`（年→[本数, 小时]）、`p`（Top8 共演者）。前端 `viewGames()` 是列表（`.partner-row` 复用），`gameDetail()` 仿コラボ相手个人页；`state.g` 要登记进 `parseHash`/`sameState`/`currentHash`/`hasFilters`/`clear`，CTA 用 `data-act="gamefilter"` → `navigate("streams",{c:g.n})`。
 - **图表自适应与里程碑**：`charts.js` 的 `viewW(min)` 按窗口宽度把 viewBox 收到 `min(820, clientWidth-48)`，窄屏（<560）同时加大左边距并减小柱宽；CSS 在 ≤767px 把 `.chart text` 提到 14px。趋势/订阅折线带 `pathLength="1"`，由 `.chart.is-draw .series-line` 做一次性 900ms 画线。月度折线在窄屏只显示 4 个均匀分布的年份标签（`yearLabelIndexes`），避免 2018–2026 九个标签互相压住；桌面仍显示全部年份。y 轴 tick 不再硬编码 `h`，由 `.axis-unit` 显示 `chart.hoursUnit`。登録者数折线用 `MARKS = [500000,1000000,1500000,2000000]` 找首次到达点，画虚线 + 点 + `50万` + `YYYY-MM`（`.milestone*`，`aria-hidden`），不要给它加交互事件。
 

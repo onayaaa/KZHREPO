@@ -83,7 +83,7 @@ window.KZI18N = (function () {
       "col.songMembers": "メンバー",
       "col.songNote": "備考",
 
-      "tab.events": "大会・イベント",
+      "tab.events": "大会・企画",
       "tab.goods": "イベント・グッズ",
 
       "sort.label": "並び順",
@@ -332,7 +332,7 @@ window.KZI18N = (function () {
       "col.songMembers": "成员",
       "col.songNote": "备注",
 
-      "tab.events": "大会·活动",
+      "tab.events": "大会·企划",
       "tab.goods": "活动·周边",
 
       "sort.label": "排序",
