@@ -815,6 +815,17 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+/* 各データページの注記（個人集計・口径） */
+.page-note {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-3);
+  max-width: 64ch;
+}
+
 .page-head--masthead {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

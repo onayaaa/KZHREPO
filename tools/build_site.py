@@ -1147,6 +1147,26 @@ def main(argv=None):
         ],
     }
 
+    # README の件数表（<!-- kz:stats:start --> 〜 end）を今回のビルド結果に合わせる
+    readme_updated = update_readme_stats(
+        {
+            "streams": len(streams),
+            "live": len(live_only),
+            "bangumi": len(bangumi_group),
+            "song": len(song_group),
+            "clip": len(clips),
+            "short": len(shorts),
+            "hours": meta["counts"]["hours"],
+            "singing": len(songs),
+            "songgroups": len({re.sub(r"\s+", " ", str(s.get("t") or "")).strip() or "(無題)" for s in songs}),
+            "events": len(events),
+            "goods": len(goods),
+            "partners": len(partners),
+            "start": meta["range"][0],
+            "end": meta["range"][1],
+        }
+    )
+
     # ------------------------------------------------------------------ write
     write_js("meta.js", "meta", meta)
     write_js("stats.js", "stats", stats)
@@ -1263,6 +1283,7 @@ def main(argv=None):
     for name in ("meta.js", "stats.js", "partners.js", "songs.js", "events.js", "goods.js", "streams.js"):
         p = os.path.join(OUT_DIR, name)
         log("  {:<12} {:>8} KB".format(name, round(os.path.getsize(p) / 1024.0, 1)))
+    log("  README: {}".format("、".join(readme_updated) + " の件数表を更新" if readme_updated else "変更なし"))
 
     with open(os.path.join(OUT_DIR, "build-report.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(REPORT))
@@ -1278,6 +1299,59 @@ def write_js(filename, var, data):
         fh.write("window.KZ.{} = ".format(var))
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write(";\n")
+
+
+# ------------------------------------------------- README の件数表（自動更新）
+# README.md（日本語・既定）と README.zh.md（中文）の
+# <!-- kz:stats:start --> 〜 <!-- kz:stats:end --> の間だけを毎回書き換える。
+# 手書き部分（説明文など）には触らない。CI はビルド後に差分があれば自動コミットする。
+
+README_STATS_RE = re.compile(r"(<!-- kz:stats:start -->\r?\n)(.*?)(<!-- kz:stats:end -->)", re.S)
+
+README_STATS_JA = """| 収録 | 件数 |
+| --- | --- |
+| 配信記録 | {streams:,} 件（配信 {live:,} / 番組 {bangumi:,} / 歌 {song:,} / 切り抜き {clip:,} / Shorts {short:,}） |
+| 配信の合計時間 | {hours:,} 時間 |
+| 歌（歌ってみた・オリジナル） | {singing:,} 回の歌唱、曲名でまとめて {songgroups:,} 曲 |
+| 大会・イベント | {events:,} 件 |
+| グッズ・イベント | {goods:,} 件 |
+| コラボ相手 | {partners:,} 人 |
+
+データ範囲：{start} 〜 {end}。
+"""
+
+README_STATS_ZH = """| 收录 | 数量 |
+| --- | --- |
+| 配信记录 | {streams:,} 条（配信 {live:,} / 番組 {bangumi:,} / 歌 {song:,} / 切り抜き {clip:,} / Shorts {short:,}） |
+| 配信总时长 | {hours:,} 小时 |
+| 翻唱与原创曲 | {singing:,} 次演唱，按曲名合并为 {songgroups:,} 首 |
+| 大会·活动 | {events:,} 件 |
+| 周边・活动 | {goods:,} 件 |
+| コラボ相手（联动对象） | {partners:,} 人 |
+
+数据范围：{start} 〜 {end}。
+"""
+
+
+def update_readme_stats(counts):
+    updated = []
+    for fname, template in (("README.md", README_STATS_JA), ("README.zh.md", README_STATS_ZH)):
+        path = os.path.join(ROOT, fname)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8", newline="") as fh:
+            text = fh.read()
+        if "<!-- kz:stats:start -->" not in text:
+            continue
+        block = template.format(**counts)
+        new_text, n = README_STATS_RE.subn(lambda m: m.group(1) + block + m.group(3), text)
+        if not n or new_text == text:
+            continue
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(new_text)
+        updated.append(fname)
+    return updated
+
 
 
 if __name__ == "__main__":

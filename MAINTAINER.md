@@ -1,7 +1,7 @@
 # 维护者说明（中文）
 
-面向站点维护者：数据怎么来、怎么重建、怎么发布。读者版说明见 [README.md](README.md)（中文）
-和 [README.ja.md](README.ja.md)（日文）。
+面向站点维护者：数据怎么来、怎么重建、怎么发布。读者版说明见 [README.md](README.md)（日文，仓库默认）
+和 [README.zh.md](README.zh.md)（中文）。语言切换链接放在两份 README 的标题下方。
 
 ---
 
@@ -26,7 +26,7 @@ KZHREPO/
 ├─ tools/build_icons.mjs             从 npm reicon 生成 icons.js（node）
 ├─ .github/workflows/pages.yml       push 到 main/master 时重建并发布
 ├─ design-system/kuzuha-archive/     ui-ux-pro-max 产物（MASTER.md / tokens.css / tokens.json）
-└─ README.md / README.ja.md / MAINTAINER.md
+└─ README.md / README.zh.md / README.ja.md / MAINTAINER.md
 ```
 
 本地预览（不要直接双击，字体在 `file://` 下会被 CORS 拦掉）：
@@ -46,6 +46,7 @@ KZHREPO/
 - 需要 `openpyxl`（DSH 捆绑 Python 已带；CI 里 `pip install openpyxl`）。
 - 失败时写 `site/assets/data/build-error.txt`（含 traceback）。
 - 每次都会重写 `build-report.txt`：解析情况、年度校验、共演者校对、数据质量、里程碑、输出文件。
+- 同时重写两份 README 里 `<!-- kz:stats:start -->` 与 `<!-- kz:stats:end -->` 之间的「收录件数」表（日文 `README.md`、中文 `README.zh.md`）。只动标记区间，说明文字和语言切换链接不受影响；CI 构建后若有差异会自动提交（见第 7 节）。
 
 ### 从 Google 表格构建（线上年册，年份自动识别）
 
@@ -121,6 +122,7 @@ KZHREPO/
 
 - `app.js`：hash 路由（`#/summary|streams|songs|events|collabs|games`，未知路由进入 `notfound`）+ URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`；`ensureStreams()` 懒加载 1.80 MB 的 `streams.js`；所有点击走 document 级 `[data-act]` 委托。
 - **page head / masthead**：`pageHead()` 输出 `page-kicker`（如 `01 STREAMS`，`aria-hidden`）+ 明朝体 `h1`；概要页 `viewSummary()` 用 `page-head--masthead`（大字号 `葛葉` + `site.archive` + `meta.range` 日期范围 + 低透明度装饰字）。这是唯一新增的顶部块，不新增 section。KPI 在 `≥768px` 三列，`≤767px` 两列。背景那层装饰字是 `site.css` 里 `.page-head--masthead::after` 的 `content: "KUZUHA"`（明朝体、`right/bottom: 0`、`opacity .035`；≤767px 单独缩小，别改回 `bottom:-28px` 那种出血，拉丁字母会被切底）。
+- **页面注释**：`pageNote(extraKey)` 生成 `.page-note`（标题下方 13px 弱化小字）；`pageHead()` 默认附带 `notes.page`「个人统计，可能有偏差」，概要 masthead、联动/游戏详情页手动插入 `pageNote()`。联动列表页与个人页额外传 `notes.partnersOld`（2018–2022 时长按配信长度算、偏大）。
 - **顶栏标记**：`index.html` 的 `.wordmark` 里是「葛葉」+ 内联 SVG `.wordmark-bat`（viewBox 24×16、显示 18×12、`fill: var(--accent)`），`site.css` 只管尺寸与 8px 间距；`site/404.html` 是独立内联样式（`#c93150`），改标记时两处一起改。
 - **概要页联动条**：`.b-name` 是链接/按钮，默认 `text-decoration: none`，只有 hover / `:focus-visible` 才显示下划线；右侧游戏列表同样无静态下划线，不要再加常显 underline。
 - **指标格式**：`hoursText()` 统一精度（<1000h 一位、≥1000h 取整、去掉 `.0`）；KPI 配信用 `unit.streams`（本/次），歌用 `songGroups(songs).length` 得 243 曲、label 写「歌 / 368 歌唱」。不要再把 368 叫「曲」或把配信叫「件」。
@@ -175,7 +177,7 @@ KZHREPO/
 
 | 文件 | 作用 |
 | --- | --- |
-| `.github/workflows/pages.yml` | push 到 main/master **或每小时定时**：装 openpyxl → 恢复 og:image 缓存 → `tools/build_site.py --google-sheet`（线上册从 Google 表格下载，年份按月份表自动识别）→ 发布 `site/` |
+| `.github/workflows/pages.yml` | push 到 main/master **或每小时定时**：装 openpyxl → 恢复 og:image 缓存 → `tools/build_site.py --google-sheet`（线上册从 Google 表格下载，年份按月份表自动识别）→ README 件数有变化就自动提交 → 发布 `site/` |
 | `site/.nojekyll` | 跳过 Jekyll |
 | `site/404.html` / `site/robots.txt` | 404 页 / 抓取允许 |
 
@@ -209,6 +211,7 @@ git push -u origin main
 - **公开仓库的 schedule 在 60 天没有新提交时会被 GitHub 自动停用**（会收到 "scheduled workflow disabled" 邮件）：到 Actions 里 Enable，或 `gh workflow enable pages.yml`，或随便 push 一次。
 - **刚给 workflow 加上或修改 `schedule` 后**，GitHub 需要时间注册新的 cron，第一次 `Scheduled` 运行可能延迟数小时（新账户/新仓库更明显）；期间想要立刻构建就 push 一次或 Actions → Run workflow。确认定时已生效：Actions 运行列表里出现触发方式为 `schedule` 的运行。
 - `tools/og-images.json` 通过 actions/cache 在每次运行间传递，避免每小时重抓那 44 个失败的 og:image 链接。
+- README 件数表由 CI 构建后自动提交（workflow 需要 `permissions: contents: write`；GITHUB_TOKEN 的 push 不会再触发新的 workflow）。如果仓库把 Actions 权限设成只读，需要到 Settings → Actions → General → Workflow permissions 改成 Read and write，否则提交步骤会失败（失败也只影响 README 提交，页面仍会照常发布）。
 
 **改了 css / js 时**：把 `site/index.html` 里所有 `?v=N` 与 `app.js` 顶部的 `ASSET_V` 同时 +1，再提交。否则 CDN/浏览器可能继续用旧文件，出现「HTML 是新的、样式还是旧的」这种半更新状态。
 

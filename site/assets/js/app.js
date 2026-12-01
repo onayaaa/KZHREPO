@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "31";
+  var ASSET_V = "32";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -1271,12 +1271,22 @@
     );
   }
 
-  function pageHead(titleKey, metaText) {
+  function pageNote(extraKey) {
+    return (
+      '<p class="page-note">' +
+      "<span>" + esc(t("notes.page")) + "</span>" +
+      (extraKey ? "<span>" + esc(t(extraKey)) + "</span>" : "") +
+      "</p>"
+    );
+  }
+
+  function pageHead(titleKey, metaText, noteExtra) {
     var pm = PAGE_META[state.route] || PAGE_META.summary;
     return (
       '<div class="page-head">' +
       '<div class="page-head-main">' + pageKicker(pm.index, pm.label) +
-      "<h1>" + esc(t(titleKey)) + "</h1></div>" +
+      "<h1>" + esc(t(titleKey)) + "</h1>" + pageNote(noteExtra) +
+      "</div>" +
       (metaText ? '<span class="page-meta">' + esc(metaText) + "</span>" : "") +
       "</div>"
     );
@@ -1689,6 +1699,7 @@
       pageKicker("00", "UNOFFICIAL ARCHIVE") +
       '<h1 class="masthead-title"><span class="masthead-name" lang="ja">葛葉</span>' +
       '<span class="masthead-archive">' + esc(t("site.archive")) + "</span></h1>" +
+      pageNote() +
       "</div>" +
       (range ? '<p class="page-meta masthead-range">' + esc(range) + "</p>" : "") +
       "</div>" +
@@ -1875,7 +1886,7 @@
     return (
       '<div class="page-head page-head--detail">' +
       '<div class="page-head-main">' + pageKicker("04", "COLLABORATOR") +
-      "<h1>" + esc(t("partner.title", { name: p.n })) + "</h1></div>" +
+      "<h1>" + esc(t("partner.title", { name: p.n })) + "</h1>" + pageNote("notes.partnersOld") + "</div>" +
       (y ? '<span class="page-meta">' + esc(t("partner.yearOption", { y: y })) + "</span>" : "") + "</div>" +
       '<div class="stat-line">' +
       "<span>" + esc(t("partner.liveCount")) + " <b>" + num(st.s) + "</b></span>" +
@@ -1947,7 +1958,7 @@
     ];
 
     return (
-      pageHead("page.collabs") +
+      pageHead("page.collabs", "", "notes.partnersOld") +
       '<div class="toolbar">' + searchField(searchPlaceholder()) +
       '<span class="count-line" aria-live="polite">' +
       esc(y ? t("count.yearPartners", { y: y, total: num(list.length), shown: num(shown.length) })
@@ -2022,7 +2033,7 @@
     return (
       '<div class="page-head page-head--detail">' +
       '<div class="page-head-main">' + pageKicker("05", "GAME") +
-      '<h1 lang="ja">' + esc(g.n) + "</h1></div>" +
+      '<h1 lang="ja">' + esc(g.n) + "</h1>" + pageNote() + "</div>" +
       (y ? '<span class="page-meta">' + esc(t("partner.yearOption", { y: y })) + "</span>" : "") + "</div>" +
       '<div class="stat-line">' +
       "<span>" + esc(t("game.liveCount")) + " <b>" + num(stat[0]) + "</b></span>" +
