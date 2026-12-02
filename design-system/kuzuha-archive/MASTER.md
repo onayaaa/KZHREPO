@@ -1,258 +1,87 @@
 # Design System Master File
 
-> **2026-11-30 UI refresh（当前有效）**：站点已改为参考 <https://alexsandll.com/> 的深色编辑部档案风。
-> 当前 token 以 `site/assets/css/site.css :root` 与 `tokens.css` / `tokens.json` 为准：
-> `--bg #1B1B1B`、`--ink #F3F1ED`、`--line #3A3937`、`--accent #C93150`、`--accent-ink #E56A7D`、`--accent-deep #90042B`；
-> 标题用系统明朝体（Shippori Mincho 优先栈），数据正文用 Geist；圆角 0–2px；无渐变、无阴影。
-> 下面由 `ui-ux-pro-max` 生成的 Gaming 紫色/霓虹/Russo One 部分仅作历史记录，**不要再用于站点**。
+> 葛葉 データアーカイブ / Kuzuha Archive
+> 2026-12-02 · Hallmark restyle · runtime source of truth: `site/assets/css/site.css` `:root`
 
-> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
-> If that file exists, its rules **override** this Master file.
-> If not, strictly follow the rules below.
+## 0. 一句话
 
----
+墨色纸面上的档案：暖墨底、纸白字、一条朱红索引线、明朝体标题、全直角、只有一种细线。
+布局与信息密度不妥协；不做营销站的 hero、不用渐变和阴影。
 
-**Project:** Kuzuha Archive
-**Generated:** 2026-11-26 20:39:16
-**Category:** Gaming
-**Token files:** `tokens.json` (W3C Design Tokens Community Group JSON).
-**CSS variables:** `tokens.css` (`:root` custom properties).
-Token files are master-level only; `--page` overrides do not emit tokens.
-**Design Dials:** Variance 8/10 (Bold / Asymmetric) | Motion 6/10 (Standard) | Density 7/10 (Standard)
+## 1. Identity
 
----
+| 项 | 值 |
+| --- | --- |
+| 基调 | 暖墨（hue ≈ 42°，彩度 < 6%） |
+| 强调 | 单一朱红 `--accent #C93150`，一页一记 |
+| 标题 | 明朝体，**400 字重**（不使用合成 600） |
+| 正文 | Geist（拉丁）/ 系统日文黑体 / 系统中文黑体 |
+| 几何 | 全直角，1px 细线，4px 栅格 |
+| 记忆点 | 每页标题下的 1px 朱红索引线 + 顶部「葛葉」蝙蝠标记 |
 
-## Global Rules
+## 2. Color
 
-### Color Palette
+| Role | Token | Value | 对比度 |
+| --- | --- | --- | --- |
+| Background | `--bg` | `#17150F` | — |
+| Panel / soft | `--bg-soft` | `#1E1C16` | — |
+| Panel / strong | `--bg-strong` | `#26231B` | — |
+| Deep (drawer) | `--bg-deep` | `#0E0D0A` | — |
+| Ink | `--ink` | `#F2EDE3` | 15.6:1 |
+| Ink 2 | `--ink-2` | `#BBB4A6` | 8.9:1 |
+| Ink 3 | `--ink-3` | `#8F887A` | 5.2:1 |
+| Line | `--line` | `#33302A` | — |
+| Line soft | `--line-soft` | `#24221C` | — |
+| Line strong | `--line-strong` | `#4A463C` | — |
+| Field edge | `--line-field` | `#6E675C` | 3.27:1 |
+| Accent | `--accent` | `#C93150` | 3.5:1（图形） |
+| Accent ink | `--accent-ink` | `#E87586` | 6.4:1（小字） |
+| Accent deep | `--accent-deep` | `#7C0F26` | 选中文本底色 |
+| Data fill | `--bar-fill` | `#DAD3C4` | 12.2:1 |
+| Data track | `--bar-track` | `#33302A` | — |
+| Heat 0–5 | `--heat-0…5` | `#26231B #6E675C #8F887A #BBB4A6 #DAD3C4 #C93150` | — |
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#7C3AED` | `--color-primary` |
-| On Primary | `#FFFFFF` | `--color-on-primary` |
-| Secondary | `#A78BFA` | `--color-secondary` |
-| On Secondary | `#0F172A` | `--color-on-secondary` |
-| Accent/CTA | `#F43F5E` | `--color-accent` |
-| On Accent/CTA | `#000000` | `--color-on-accent` |
-| Background | `#0F0F23` | `--color-background` |
-| Foreground | `#E2E8F0` | `--color-foreground` |
-| Card | `#1E1C35` | `--color-card` |
-| Card Foreground | `#E2E8F0` | `--color-card-foreground` |
-| Muted | `#27273B` | `--color-muted` |
-| Muted Foreground | `#94A3B8` | `--color-muted-foreground` |
-| Border | `#4C1D95` | `--color-border` |
-| Destructive | `#EF4444` | `--color-destructive` |
-| On Destructive | `#000000` | `--color-on-destructive` |
-| Ring | `#7C3AED` | `--color-ring` |
+规则：任何规则里不写 `#hex` / `rgba()` / `#fff` / `#000`；surface 与文字色成对出现；深色面板必须显式 `color`。
 
-**Color Notes:** Neon purple + rose action
+## 3. Typography
 
-### Typography
+- `--font-display`：Shippori Mincho → ヒラギノ明朝 → 游明朝 → Noto Serif JP/CJK → Noto Serif SC → serif。不加载 Web 字体。
+- `--font`：Geist（自托管 woff2）→ 系统日文/中文黑体。
+- 标题 400；正文 400；数据标题 500；强调数字 600（仅 Geist）。
+- 标签、表头、导航、按钮：Geist、12–13px、句首大写或原样、字距 0（wordmark 例外，0.04em）。
+- 字号：masthead `clamp(48px, 7vw, 76px)`；页标题 `clamp(30px, 4vw, 42px)`；节标题 21px；正文 16px；meta 13px；表头 12px。
+- 所有数字 `font-variant-numeric: tabular-nums`。
 
-- **Heading Font:** Russo One
-- **Body Font:** Chakra Petch
-- **Mood:** gaming, bold, action, esports, competitive, energetic
-- **Google Fonts:** [Russo One + Chakra Petch](https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=Russo+One&display=swap)
+## 4. Space · Radius · Motion
 
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=Russo+One&display=swap');
-```
+- 4px 栅格：4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 / 128。
+- 页面上留白 80（手机 64）；节间距 96（手机 64）；卡片间距 48/32；标题下细线 12。
+- 圆角全部 0：`--r-sm/md/lg: 0`，图片 0。
+- 动效：`--dur-micro 140ms`（hover/press）、`--dur-short 200ms`（卡片、抽屉）、`--dur-enter 460ms`（页面进入 8px 上移）、`--dur-draw 900ms`（图表画线）。
+- 只动 `transform` / `opacity`；`prefers-reduced-motion` 全静止；禁止 `transition: all`。
 
-### Spacing Variables
+## 5. Components
 
-*Density: 7/10 — Standard*
+- **Button**：44px、1px 边、直角、13px、字距 0；primary 纸白底墨字；ghost 使用 `--line-field`；`:active` 仅 1px 位移；`:disabled` 透明度 + `not-allowed`。
+- **Input / Select**：44px、`--line-field` 边、聚焦 1px 朱红 outline（无 box-shadow 光晕）；`caret-color: --accent`。
+- **Chip / Tab**：44px；选中反白；tab 当前项 2px 纸白下划线。
+- **Card**：16:9 封面（1px `--line-soft`）、标题 2 行截断；hover 仅容器上移 2px + 描边加深，图片不动。
+- **Row**：日期 13px `--ink-3`，标题 16px，行底线 `--line-soft`，hover 用 `--veil`。
+- **KPI**：外层 1px + 内层 8px 双线框是唯一的 framed block；数字 500 / tabular。
+- **Chart**：网格虚线 `2 4`；折线 1.5px `--accent`；柱状直角；热力 15×15 / gap 2。
+- **Meta 分隔**：全角「／」或「、」；专名内部保留「・」；不在链接文字后粘箭头。
+- **Footer**：非公式注记 + 最终更新 + 仓库链接 + 「データについて」details。
+- **Drawer（≤767）**：`--bg-deep`，80vw/320，16px 链接，当前页 2px 下划线；隐藏规则挂在 `html.js` 下。
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
+## 6. Do / Don't
 
-### Shadow Depths
+- 不要新增第二种卡片风格或第二种细线。
+- 不要用朱红填满一个区域；一页只有一个结构性朱红位置。
+- 不要给明朝体写 600/500；不要给标签加大写字距。
+- 不要用「・」拼元信息，不要在链接后加箭头图标，不要用装饰性状态点。
+- 不要加渐变、投影、霓虹、紫色、圆角大图。
 
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+## 7. Changelog
 
----
-
-## Component Specs
-
-### Buttons
-
-```css
-/* Primary Button */
-.btn-primary {
-  background: #F43F5E;
-  color: #000000;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #E2E8F0;
-  border: 2px solid #7C3AED;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-```
-
-### Cards
-
-```css
-.card {
-  background: #0F0F23;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
-```
-
-### Inputs
-
-```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
-}
-
-.input:focus {
-  border-color: #7C3AED;
-  outline: none;
-  box-shadow: 0 0 0 3px #7C3AED20;
-}
-```
-
-### Modals
-
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
-}
-```
-
----
-
-## Style Guidelines
-
-**Style:** Brutalism
-
-**Keywords:** Raw, unpolished, stark, high contrast, plain text, default fonts, visible borders, asymmetric, anti-design
-
-**Best For:** Design portfolios, artistic projects, counter-culture brands, editorial/media sites, tech blogs
-
-**Key Effects:** No smooth transitions (instant), sharp corners (0px), bold typography (700+), visible grid, large blocks
-
-### Page Pattern
-
-**Pattern Name:** Feature-Rich Showcase
-
-- **Conversion Strategy:** Clear feature hierarchy. One key message per card. Strong CTA repetition.
-- **CTA Placement:** Hero (sticky) + After features + Bottom
-- **Section Order:** Hero (value prop) > Feature grid/cards (4-6) > Use cases or benefits > Social proof or logos > CTA
-
----
-
-## Motion
-
-**Stagger List** (Standard) — Trigger: load or scroll | Duration: 300-450ms | Easing: `back.out(1.4)`
-
-```js
-gsap.from('.grid-item', { opacity: 0, scale: 0.92, y: 16, duration: 0.4, stagger: { each: 0.06, from: 'start', grid: 'auto' }, ease: 'back.out(1.4)' });
-```
-
-**Framework notes:** grid: 'auto' lets GSAP infer rows/columns from a CSS grid layout for a natural wave stagger; Use matchMedia('(prefers-reduced-motion: reduce)') to skip non-essential motion and render the final state immediately
-
-- ✅ Combine with from: 'center' for a bento-grid layout to draw the eye inward first
-- ❌ Don't use back.out on dense data tables; the overshoot reads as sloppy on informational UI
-- ⚡ Group DOM writes; avoid interleaving layout reads (getBoundingClientRect) between staggered tweens
-
----
-
-## Anti-Patterns (Do NOT Use)
-
-- ❌ Minimalist design
-- ❌ Static assets
-
-### Additional Forbidden Patterns
-
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
-
----
-
-## Pre-Delivery Checklist
-
-Before delivering any UI code, verify:
-
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
-
----
-
-## 実装メモ（このサイトでの適用 / 2026-11-26）
-
-このファイルは `ui-ux-pro-max` の生成結果。実装では次の点だけ意図的に調整した（配色・書体・モーション方針は正本どおり）。
-
-1. **書体を追加**: Chakra Petch は仮名を持たないため、日文は `Noto Sans JP`、ラテン見出しは `Russo One`、ラテン本文は `Chakra Petch` の 3 系統にした（`--font-ja` / `--font-display` / `--font-body`）。
-2. **Brutalism の一部を不採用**: 0px 角丸・無遷移・過剰なオーバーシュートは情報型 UI で読みにくいため、8–14px の角丸と 150–250ms の遷移に留めた。`back.out(1.4)` のスタッガーはカードの初期表示のみで、表・チャートには使っていない。
-3. **ヒートマップ用に heat-0..5 を追加**: `#171215 → #2c1119 → #4e1220 → #7c1229 → #b01235 → #ff3b5c`（黒 + 赤テーマに合わせて改訂）。数値は「表で見る」で必ず併記（色だけに依存しない）。
-4. **実装トークン**: `site/assets/css/site.css` の `:root`。`--line: rgba(225,29,72,.30)` は card 上の分割線用に Border `#7A1229` を透過させたもの。
-5. **配色を黒 + 赤へ変更（ユーザー指定 / 2026-11-26）**: Gaming パレットの紫 `#7C3AED` 系を廃止し、`primary #E11D48` / `secondary #FB7185` / `accent #FF3B5C` / `background #08070A` / `card #141114` / `border #7A1229` に置換した。トークンは `tokens.css` / `tokens.json` にも反映済み。バッジは「本配信 = 実心の赤」「切り抜き / Shorts = 中性色」で区別する。
-6. **DESIGN.md に沿って全面改訂（2026-11-27）**: 書体は Geist（`site/assets/fonts/geist-latin.woff2`）に統一し、この MASTER.md の Gaming 配色は**サイト本体では使っていない**。グラデーション・影・ネオンは全廃、強調色は 1 色のみ、余白は 4px の倍数、アイコンは Reicon（24 枠 / 1.5px）。
-7. **参考官网 UI 刷新（2026-11-30）**: <https://alexsandll.com/> の明朝体・細線・直角・深紅の言語を、既存のデータレイアウトに合わせて移植した。最終トークンは `site/assets/css/site.css` の `:root`：`--bg #1b1b1b` / `--bg-soft #212121` / `--ink #f3f1ed` / `--ink-2 #b6b1aa` / `--ink-3 #8c8781` / `--line #3a3937` / `--line-strong #4a4946` / `--bar #8c8781` / `--accent #c93150` / `--accent-ink #e56a7d` / `--accent-deep #90042b`。タイトルはシステム明朝体、データ本文は Geist、角丸 0–2px。熱力は 0 档を空心、1–5 档を `#6a6a6a → #8c8781 → #b6b1aa → #d8d3cc → #c93150`。概要页 masthead / KPI 3 列 / 深色移动端抽屉 / 手机筛选 sheet / 列表列头与排序 / 复制与 CSV / 404 もこの改訂に含む。
-8. **Impeccable 修复（version 26）**: 指标单位统一（本/曲/歌唱、4,015 時間 不再出现 4,015.0）、年度柱与热力对比度提升、所有横向数据条统一 `#3a3937` 轨道 + `#d8d3cc` 填充（7.75:1）、详情页年份条 `bar-list--detail`、移动端筛选 sheet、深色抽屉、KPI 可点、数据说明、图表数值按需弹窗、未知路由/404/加载重试。記念日恢复为静态时间线，不再跳转。
-
+- 2026-12-02 · Hallmark restyle：暖墨色板、朱红索引线、明朝体 400、标签去字距、全直角、动效 token 化、404 重做、`noscript` 兜底。布局与数据未变。
+- 2026-11-30 · UI refresh：深色档案主题、单一深红、Geist 自托管。

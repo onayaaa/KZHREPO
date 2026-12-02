@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "32";
+  var ASSET_V = "35";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -119,6 +119,15 @@
     return s + " " + t("unit.hours");
   }
 
+  /* 播放量：1万以上は「1.2万回再生」、未満は「9,999 回再生」。数値は原値で並べ替える。 */
+  function viewsText(n) {
+    var v = Number(n);
+    if (n == null || !isFinite(v) || v < 0) return "";
+    var unit = t("unit.views");
+    if (v < 10000) return num(v) + " " + unit;
+    return (v / 10000).toFixed(1).replace(/\.0$/, "") + "万" + unit;
+  }
+
   function thumbFor(s) {
     if (s.p === "youtube" && s.v) return "https://i.ytimg.com/vi/" + s.v + "/maxresdefault.jpg";
     return "";
@@ -159,7 +168,7 @@
   }
 
   var SORT_OPTIONS = {
-    streams: ["new", "old", "dur"],
+    streams: ["new", "old", "dur", "views"],
     songs: ["new", "title"],
     events: ["new", "old"],
     collabs: ["h", "s", "so", "recent"],
@@ -231,7 +240,7 @@
 
   function yearRangeText() {
     var ys = (meta.years || []).slice().sort(function (a, b) { return a - b; });
-    return ys.length ? ys[0] + "–" + ys[ys.length - 1] : "";
+    return ys.length ? ys[0] + "-" + ys[ys.length - 1] : "";
   }
 
   /* 页脚年份区间跟随数据年份，换册/跨年时无需手改文案 */
@@ -1089,8 +1098,30 @@
     var out = list.slice();
     if (state.sort === "old") out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
     else if (state.sort === "dur") out.sort(function (a, b) { return (b.m || 0) - (a.m || 0); });
-    else out.sort(function (a, b) { return a.d > b.d ? -1 : a.d < b.d ? 1 : 0; });
+    else if (state.sort === "views") {
+      out.sort(function (a, b) {
+        var av = typeof a.vw === "number" ? a.vw : -1;
+        var bv = typeof b.vw === "number" ? b.vw : -1;
+        if (av !== bv) return bv - av;
+        if (a.d !== b.d) return a.d > b.d ? -1 : 1;
+        return a.i < b.i ? -1 : a.i > b.i ? 1 : 0;
+      });
+    } else out.sort(function (a, b) { return a.d > b.d ? -1 : a.d < b.d ? 1 : 0; });
     return out;
+  }
+
+  /* 再生数があるか（無ければページ注記を出さない）。streams は読み込み後に不変。 */
+  var viewCountsFlag = null;
+  function hasViewCounts() {
+    if (viewCountsFlag !== null) return viewCountsFlag;
+    viewCountsFlag = false;
+    for (var i = 0; i < (streams || []).length; i++) {
+      if (typeof streams[i].vw === "number") {
+        viewCountsFlag = true;
+        break;
+      }
+    }
+    return viewCountsFlag;
   }
 
   function streamsFiltered() {
@@ -1255,22 +1286,6 @@
   }
 
   /* --------------------------------------------------------- markup helpers */
-  var PAGE_META = {
-    summary: { index: "00", label: "UNOFFICIAL ARCHIVE" },
-    streams: { index: "01", label: "STREAMS" },
-    songs: { index: "02", label: "SONGS" },
-    events: { index: "03", label: "EVENTS & ACTIVITIES" },
-    collabs: { index: "04", label: "COLLABORATORS" },
-    games: { index: "05", label: "GAMES" },
-  };
-
-  function pageKicker(index, label) {
-    return (
-      '<p class="page-kicker" aria-hidden="true"><span class="page-index">' + esc(index) + "</span>" +
-      esc(label) + "</p>"
-    );
-  }
-
   function pageNote(extraKey) {
     return (
       '<p class="page-note">' +
@@ -1281,10 +1296,9 @@
   }
 
   function pageHead(titleKey, metaText, noteExtra) {
-    var pm = PAGE_META[state.route] || PAGE_META.summary;
     return (
       '<div class="page-head">' +
-      '<div class="page-head-main">' + pageKicker(pm.index, pm.label) +
+      '<div class="page-head-main">' +
       "<h1>" + esc(t(titleKey)) + "</h1>" + pageNote(noteExtra) +
       "</div>" +
       (metaText ? '<span class="page-meta">' + esc(metaText) + "</span>" : "") +
@@ -1377,7 +1391,7 @@
         esc(open ? t("more.tagsClose") : t("more.tags", { n: num(s.r.length - 3) })) + "</button>"
       );
     }
-    return parts.join('<span class="sep" aria-hidden="true">・</span>');
+    return parts.join("");
   }
 
   function streamCard(s) {
@@ -1390,7 +1404,6 @@
         '<a class="card-media" href="' + esc(url || "#") + '" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">' +
         '<span class="card-placeholder">' + ICON("play") + "<span>" + esc(typeLabel) + "</span></span>" +
         '<img src="' + thumb + '" width="640" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt=""' +
-        ' onload="this.classList.add(\'is-loaded\')"' +
         ' onerror="this.onerror=null;this.src=this.src.replace(\'/maxresdefault.jpg\',\'/hqdefault.jpg\');this.onerror=function(){this.remove();};"' +
         ">" + '<span class="card-touch-play" aria-hidden="true">' + ICON("play") + "</span></a>";
     } else {
@@ -1402,33 +1415,36 @@
     var meta = [esc(fdate(s.d))];
     if (s.m) meta.push(esc(dur(s.m)));
     meta.push(esc(typeLabel));
+    var views = viewsText(s.vw);
+    if (views) meta.push(esc(views));
 
     return (
       '<article class="card' + (url ? " is-linked" : "") + '">' + media +
       '<div class="card-body">' +
-      "<h3 class=\"card-title\" lang=\"ja\">" +
+      "<h2 class=\"card-title\" lang=\"ja\">" +
       (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.t) + "</a>" : esc(s.t)) +
       "</h3>" +
       '<p class="card-meta">' + meta.map(function (x) { return "<span>" + x + "</span>"; }).join("") + "</p>" +
       '<p class="card-partners">' + streamTagsHtml(s) + "</p>" +
       (url
         ? '<div class="card-actions"><a class="card-watch" href="' + esc(url) +
-          '" target="_blank" rel="noopener noreferrer">' + esc(t("video.watch")) + ICON("arrow-up-right") + "</a></div>"
+          '" target="_blank" rel="noopener noreferrer">' + esc(t("video.watch")) + "</a></div>"
         : "") +
       "</div></article>"
     );
   }
 
-  function songRow(s) {
+  function songRow(s, withTitle) {
     var parts = [];
     if (s.f && s.f.movie) parts.push(t("flag.movie"));
     if (s.f && s.f.offline) parts.push(t("flag.offline"));
     if (s.f && s.f.online) parts.push(t("flag.online"));
     if (s.f && s.f.cd) parts.push(t("flag.cd"));
     var notes = parts.join(" / ");
-    if (s.n) notes = notes ? notes + " ・ " + s.n : s.n;
+    if (s.n) notes = notes ? notes + " ／ " + s.n : s.n;
     return (
       '<li class="take">' +
+      (withTitle ? '<span class="take-song" lang="ja">' + esc(s.t) + "</span>" : "") +
       '<span class="take-date">' + esc(fdate(s.d)) + "</span>" +
       '<span class="take-unit" lang="ja">' + esc(s.e && s.e !== "ソロ" ? s.e : "") + "</span>" +
       '<span class="take-members" lang="ja">' + esc(s.r.length ? s.r.join("、") : "") + "</span>" +
@@ -1447,21 +1463,22 @@
     var span =
       g.first.slice(0, 4) === g.last.slice(0, 4)
         ? g.first.slice(0, 4)
-        : g.first.slice(0, 4) + "–" + g.last.slice(0, 4);
+        : g.first.slice(0, 4) + "-" + g.last.slice(0, 4);
     facts.push(span);
     facts.push(num(g.rows.length) + " " + t("unit.times"));
     return (
       '<li class="song">' +
       '<div class="song-head"><h2 class="song-title" lang="ja">' + esc(g.title) + "</h2>" +
-      '<span class="song-facts">' + esc(facts.join(" ・ ")) + "</span></div>" +
-      '<ol class="takes">' + g.rows.map(songRow).join("") + "</ol></li>"
+      '<span class="song-facts">' + esc(facts.join(" ／ ")) + "</span></div>" +
+      '<ol class="takes">' + g.rows.map(function (s) { return songRow(s); }).join("") + "</ol></li>"
     );
   }
 
-  function thumbHtml(src) {
+  function thumbHtml(src, fallback) {
+    var fb = ' data-fallback="' + esc(fallback || "") + '"';
     return src
-      ? '<span class="record-thumb"><img src="' + esc(src) + '" width="112" height="63" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" onerror="this.parentNode.classList.add(\'is-empty\');this.remove();"></span>'
-      : '<span class="record-thumb is-empty" aria-hidden="true"></span>';
+      ? '<span class="record-thumb"' + fb + '><img src="' + esc(src) + '" width="112" height="63" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" onerror="this.parentNode.classList.add(\'is-empty\');this.remove();"></span>'
+      : '<span class="record-thumb is-empty" aria-hidden="true"' + fb + "></span>";
   }
 
   function eventRow(e) {
@@ -1475,7 +1492,7 @@
     return (
       '<li class="record has-thumb' + (rk === "champion" ? " is-champion" : rk === "host" ? " is-host" : "") + '">' +
       '<span class="record-date">' + esc(e.dateText || fdate(e.date)) + "</span>" +
-      thumbHtml(e.m) +
+      thumbHtml(e.m, e.content || e.result) +
       '<div class="record-main">' +
       '<h3 class="record-title" lang="ja">' +
       (e.announce ? '<a href="' + esc(e.announce) + '" target="_blank" rel="noopener noreferrer">' + esc(e.name) + "</a>" : esc(e.name)) +
@@ -1499,7 +1516,7 @@
     return (
       '<li class="record has-thumb">' +
       '<span class="record-date">' + esc(fdate(g.d)) + "</span>" +
-      thumbHtml(g.m) +
+      thumbHtml(g.m, g.k) +
       '<div class="record-main"><h3 class="record-title" lang="ja">' +
       (g.u
         ? '<a href="' + esc(g.u) + '" target="_blank" rel="noopener noreferrer">' + esc(g.t) + "</a>"
@@ -1572,9 +1589,9 @@
     var c = meta.counts || {};
     var peak = (meta.subscribers || []).slice().sort(function (a, b) { return b.n - a.n; })[0] || { n: 0 };
     var range = meta.range && meta.range.length === 2
-      ? fdate(meta.range[0]) + " — " + fdate(meta.range[1])
+      ? fdate(meta.range[0]) + "〜" + fdate(meta.range[1])
       : meta.years && meta.years.length
-        ? meta.years[0] + " — " + meta.years[meta.years.length - 1]
+        ? meta.years[0] + "〜" + meta.years[meta.years.length - 1]
         : "";
 
     var songCount = songs && songs.length ? songGroups(songs).length : 0;
@@ -1584,7 +1601,7 @@
       { label: t("kpi.streams"), value: num(c.streams), unit: t("unit.streams"), href: "#/streams" },
       { label: t("kpi.hours"), value: num(c.hours), unit: t("unit.hours"), href: "#/streams" },
       {
-        label: t("kpi.songs") + " / " + num(c.songs) + " " + t("unit.singing"),
+        label: t("kpi.songs") + " ／ " + num(c.songs) + " " + t("unit.singing"),
         value: num(songCount || c.songs),
         unit: t("unit.songs"),
         href: "#/songs",
@@ -1696,7 +1713,6 @@
     return (
       '<div class="page-head page-head--masthead">' +
       '<div class="page-head-main">' +
-      pageKicker("00", "UNOFFICIAL ARCHIVE") +
       '<h1 class="masthead-title"><span class="masthead-name" lang="ja">葛葉</span>' +
       '<span class="masthead-archive">' + esc(t("site.archive")) + "</span></h1>" +
       pageNote() +
@@ -1739,7 +1755,7 @@
   function viewNotFound() {
     return (
       '<div class="page-head">' +
-      '<div class="page-head-main">' + pageKicker("404", "NOT FOUND") +
+      '<div class="page-head-main">' +
       "<h1>" + esc(t("page.notfound")) + "</h1></div></div>" +
       '<div class="empty"><p>' + esc(t("error.notfound")) + "</p>" +
       '<a class="btn btn-primary" href="#/summary">' + esc(t("error.home")) + "</a></div>"
@@ -1753,10 +1769,11 @@
       { v: "new", label: t("sort.new") },
       { v: "old", label: t("sort.old") },
       { v: "dur", label: t("sort.dur") },
+      { v: "views", label: t("sort.views") },
     ];
 
     return (
-      pageHead("page.streams") +
+      pageHead("page.streams", "", hasViewCounts() ? "notes.views" : "") +
       '<div class="toolbar">' + searchField(searchPlaceholder()) +
       '<span class="count-line" aria-live="polite">' +
       esc(t("count.streams", { total: num(list.length), shown: num(shown.length) })) + "</span>" +
@@ -1825,7 +1842,7 @@
       esc(t(isGoods ? "count.goods" : "count.events", { total: num(list.length), shown: num(shown.length) })) +
       (isGoods || !champions
         ? ""
-        : '<span class="sep">·</span><span class="count-accent">' +
+        : '<span class="sep" aria-hidden="true">／</span><span class="count-accent">' +
           esc(t("count.champions", { n: num(champions) })) + "</span>") +
       '</span><span class="spacer"></span>' +
       '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
@@ -1885,7 +1902,7 @@
 
     return (
       '<div class="page-head page-head--detail">' +
-      '<div class="page-head-main">' + pageKicker("04", "COLLABORATOR") +
+      '<div class="page-head-main">' +
       "<h1>" + esc(t("partner.title", { name: p.n })) + "</h1>" + pageNote("notes.partnersOld") + "</div>" +
       (y ? '<span class="page-meta">' + esc(t("partner.yearOption", { y: y })) + "</span>" : "") + "</div>" +
       '<div class="stat-line">' +
@@ -1909,7 +1926,8 @@
         ? '<section class="section"><div class="section-head"><h2>' + esc(t("partner.songsTitle")) +
           '</h2><span class="section-link">' +
           esc(t("partner.newest", { total: num(songsWithAll.length), shown: num(songsWith.length) })) +
-          '</span></div><ol class="takes">' + songsWith.map(songRow).join("") + "</ol></section>"
+          '</span></div><ol class="takes takes--titled">' +
+          songsWith.map(function (s) { return songRow(s, true); }).join("") + "</ol></section>"
         : "") +
       (eventsWith.length
         ? '<section class="section"><div class="section-head"><h2>' + esc(t("partner.eventsTitle")) +
@@ -1942,9 +1960,9 @@
         return (
           '<a class="partner-row" href="#/collabs?p=' + encodeURIComponent(p.n) + (y ? "&y=" + y : "") + '">' +
           '<span class="p-name" lang="ja">' + esc(p.n) + "</span>" +
-          '<span class="p-metrics">' + esc(hoursText(st.h)) + " ・ " + num(st.s) + " " + esc(t("unit.times")) + "</span>" +
-          '<span class="p-more">' + esc(t("partner.songs")) + " " + num(st.so) + " ・ " + esc(t("partner.events")) + " " +
-          num(st.ev) + " ・ " + esc(fdate(p.f)) + "</span>" +
+          '<span class="p-metrics">' + esc(hoursText(st.h)) + " ／ " + num(st.s) + " " + esc(t("unit.times")) + "</span>" +
+          '<span class="p-more"><span class="k">' + esc(t("partner.songs")) + "</span> " + num(st.so) +
+          ' ／ <span class="k">' + esc(t("partner.events")) + "</span> " + num(st.ev) + " ／ " + esc(fdate(p.f)) + "</span>" +
           '<span class="p-bar"><i style="width:' + Math.max(2, (st.h / maxH) * 100).toFixed(1) + '%"></i></span></a>'
         );
       })
@@ -2032,7 +2050,7 @@
 
     return (
       '<div class="page-head page-head--detail">' +
-      '<div class="page-head-main">' + pageKicker("05", "GAME") +
+      '<div class="page-head-main">' +
       '<h1 lang="ja">' + esc(g.n) + "</h1>" + pageNote() + "</div>" +
       (y ? '<span class="page-meta">' + esc(t("partner.yearOption", { y: y })) + "</span>" : "") + "</div>" +
       '<div class="stat-line">' +
@@ -2055,7 +2073,7 @@
               return (
                 '<a class="partner-row" href="' + partnerLink(p.n) + '">' +
                 '<span class="p-name" lang="ja">' + esc(p.n) + "</span>" +
-                '<span class="p-metrics">' + esc(hoursText(p.h)) + " ・ " + num(p.s) + " " +
+                '<span class="p-metrics">' + esc(hoursText(p.h)) + " ／ " + num(p.s) + " " +
                 esc(t("unit.times")) + "</span>" +
                 '<span class="p-more"></span><span class="p-bar"><i style="width:' +
                 Math.max(2, (p.h / (maxP || 1)) * 100).toFixed(1) + '%"></i></span></a>'
@@ -2094,8 +2112,8 @@
         return (
           '<a class="partner-row" href="#/games?g=' + encodeURIComponent(g.n) + (state.y ? "&y=" + state.y : "") + '">' +
           '<span class="p-name" lang="ja">' + esc(g.n) + "</span>" +
-          '<span class="p-metrics">' + esc(hoursText(h)) + " ・ " + num(s) + " " + esc(t("unit.times")) + "</span>" +
-          '<span class="p-more">' + esc(t("game.last")) + " " + esc(fdate(g.f)) + "</span>" +
+          '<span class="p-metrics">' + esc(hoursText(h)) + " ／ " + num(s) + " " + esc(t("unit.times")) + "</span>" +
+          '<span class="p-more"><span class="k">' + esc(t("game.last")) + "</span> " + esc(fdate(g.f)) + "</span>" +
           '<span class="p-bar"><i style="width:' + Math.max(2, (h / maxH) * 100).toFixed(1) + '%"></i></span></a>'
         );
       })
@@ -2468,8 +2486,6 @@
     if (fc) fc.innerHTML = ICON("x");
     var dmc = document.getElementById("data-modal-close");
     if (dmc) dmc.innerHTML = ICON("x");
-    var fe = document.getElementById("footer-ext");
-    if (fe) fe.innerHTML = ICON("arrow-up-right");
   }
 
   function boot() {

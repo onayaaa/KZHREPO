@@ -1,8 +1,8 @@
-/* ==========================================================================
-   葛葉 データアーカイブ — site.css
-   設計基準: DESIGN.md（黒基調の中性・90% 中性 + 10% 単一強調・Geist / Reicon）
-   間隔はすべて 4px の倍数。円角は 8 / 12 / 16 / 20 / 40 のみ。
-   ========================================================================== */
+/* Hallmark · built: the project · redesign: restyle · genre: editorial (inferred) · theme: the project's own (DESIGN.md) · shape: index archive · hero: index · nav: edge-aligned wordmark, six links, JA/ZH toggle · footer: note and repo line over a data-notes disclosure · posture: restrained
+ * pre-emit critique: P5 H4 E4 S4 R4 V3 · weakest: V, the shape is kept by request, so the delta is the system: warm sumi paper, one vermilion index rule under every page head, section heads as annotations at the weight the archive needs, labels untracked
+ * floor: 0 FAIL · notes: 6b 8 9 32 42 44a 44c 58 77 79 report as layout notes by depth · v2.0.0 */
+
+/* Hallmark · dropped footer-ext · 63 names the arrow glued to link text, and the repo link keeps its own underline */
 
 @font-face {
   font-family: "Geist";
@@ -17,30 +17,51 @@
 
 :root {
   color-scheme: dark;
-  --bg: #1b1b1b;
-  --bg-soft: #212121;
-  --bg-strong: #292929;
-  --bg-deep: #141414;
-  --ink: #f3f1ed;
-  --ink-2: #b6b1aa;
-  --ink-3: #8c8781;
-  --line: #3a3937;
-  --line-soft: #2b2a28;
-  --line-strong: #4a4946;
-  --bar: #8c8781;
-  --bar-track: #3a3937;
-  --bar-fill: #d8d3cc;
-  --accent: #c93150;
-  --accent-ink: #e56a7d;
-  --accent-deep: #90042b;
-  --accent-soft: rgba(201, 49, 80, 0.16);
-  --ring: rgba(229, 106, 125, 0.72);
+  /* 墨（面）: 暖色寄りの炭。強調色は朱の一色だけ */
+  --bg: #17150f;
+  --bg-soft: #1e1c16;
+  --bg-strong: #26231b;
+  --bg-deep: #0e0d0a;
 
-  --heat-0: #2a2a2a;
-  --heat-1: #6a6a6a;
-  --heat-2: #8c8781;
-  --heat-3: #b6b1aa;
-  --heat-4: #d8d3cc;
+  /* 紙（字） */
+  --ink: #f2ede3;
+  --ink-2: #bbb4a6;
+  --ink-3: #8f887a;
+
+  /* 罫線: 区切りは --line、入力と ghost ボタンの輪郭は --line-field（背景比 3.27:1） */
+  --line: #33302a;
+  --line-soft: #24221c;
+  --line-strong: #4a463c;
+  --line-field: #6e675c;
+
+  /* データバー */
+  --bar: #8f887a;
+  --bar-track: #33302a;
+  --bar-fill: #dad3c4;
+
+  /* 朱: 罫線・折れ線・優勝・ホバーの一箇所だけ */
+  --accent: #c93150;
+  --accent-ink: #e87586;
+  --accent-deep: #7c0f26;
+  --on-accent: #fdf7f2;
+  --paper-hover: #dfd9cc;
+  --accent-soft: rgba(201, 49, 80, 0.16);
+  --ring: rgba(232, 117, 134, 0.75);
+
+  /* 面の重なりと覆い（文字色は必ず対で指定する） */
+  --veil: rgba(242, 237, 227, 0.04);
+  --scrim: rgba(10, 9, 7, 0.72);
+  --on-deep: #f2ede3;
+  --line-deep: rgba(242, 237, 227, 0.16);
+  --line-deep-strong: rgba(242, 237, 227, 0.22);
+  --ink-deep-soft: rgba(242, 237, 227, 0.74);
+  --wash-deep: rgba(10, 9, 7, 0.58);
+
+  --heat-0: #26231b;
+  --heat-1: #6e675c;
+  --heat-2: #8f887a;
+  --heat-3: #bbb4a6;
+  --heat-4: #dad3c4;
   --heat-5: #c93150;
 
   --s1: 4px;
@@ -54,9 +75,10 @@
   --s9: 96px;
   --s10: 128px;
 
-  --r-sm: 2px;
-  --r-md: 2px;
-  --r-lg: 2px;
+  /* 角は全站ゼロ。画像・カード・コントロールとも直角 */
+  --r-sm: 0;
+  --r-md: 0;
+  --r-lg: 0;
   --r-xl: 0;
   --r-2xl: 0;
 
@@ -77,11 +99,14 @@
     "STSong", "SimSun", "MS PMincho", serif;
   --font-display-zh: "Shippori Mincho", "Noto Serif SC", "Source Han Serif SC",
     "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
-  --font-label: "Montserrat", "Geist", "Inter", "Noto Sans JP", "Hiragino Sans",
-    "Yu Gothic UI", system-ui, sans-serif;
 
+  --container: 1200px;
   --header-h: 64px;
   --filter-h: 56px;
+  --dur-micro: 140ms;
+  --dur-short: 200ms;
+  --dur-enter: 460ms;
+  --dur-draw: 900ms;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -124,11 +149,12 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  caret-color: var(--accent);
 }
 
 ::selection {
   background: var(--accent-deep);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 ::-webkit-scrollbar {
@@ -149,9 +175,13 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 600;
+  /* 明朝体は 400 が本来のウェイト。600 は合成太字になるので使わない。 */
+  font-weight: 400;
   line-height: 1.3;
   letter-spacing: 0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 h1 {
@@ -175,8 +205,9 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-ink);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
+  transition: none;
 }
 
 .icon {
@@ -189,7 +220,7 @@ button {
 .skip-link {
   position: absolute;
   left: -9999px;
-  top: 16px;
+  top: var(--s4);
   z-index: 100;
   background: var(--ink);
   color: var(--bg);
@@ -200,7 +231,7 @@ button {
 }
 
 .skip-link:focus {
-  left: 16px;
+  left: var(--s4);
 }
 
 /* ------------------------------------------------------------------ header */
@@ -214,7 +245,7 @@ button {
 }
 
 .header-inner {
-  max-width: 1280px;
+  max-width: var(--container);
   margin: 0 auto;
   height: var(--header-h);
   padding: 0 var(--s5);
@@ -229,8 +260,8 @@ button {
   flex: none;
   font-family: var(--font-display);
   font-size: 21px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   color: var(--ink);
   text-decoration: none;
   margin-right: var(--s1);
@@ -240,7 +271,7 @@ button {
 .wordmark-bat {
   width: 18px;
   height: 12px;
-  margin-left: 8px;
+  margin-left: var(--s2);
   flex: none;
   display: block;
   fill: var(--accent);
@@ -256,13 +287,16 @@ button {
 
 .nav a {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-2);
   text-decoration: none;
-  padding: 6px 0;
-  transition: color 0.15s var(--ease);
+  padding: 0;
+  transition: color var(--dur-micro) var(--ease);
   white-space: nowrap;
 }
 
@@ -271,12 +305,12 @@ button {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 10px;
   height: 1px;
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.15s var(--ease);
+  transition: transform var(--dur-micro) var(--ease);
 }
 
 .nav a:hover {
@@ -306,23 +340,23 @@ button {
 .lang-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--s1);
   min-height: 44px;
   border: 0;
   background: none;
   padding: 0 var(--s1);
-  font-family: var(--font-label);
+  font-family: var(--font);
   font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   color: var(--ink-3);
   cursor: pointer;
 }
 
 .lang-opt {
-  padding: 2px var(--s1);
+  padding: var(--s1);
   border-bottom: 1px solid transparent;
-  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+  transition: color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
 }
 
 .lang-opt:hover {
@@ -331,7 +365,7 @@ button {
 
 .lang-opt.is-on {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
   border-bottom-color: var(--accent-ink);
 }
 
@@ -350,11 +384,15 @@ button {
   background: none;
   color: var(--ink);
   cursor: pointer;
-  transition: background 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease);
 }
 
 .icon-btn:hover {
   background: var(--bg-soft);
+}
+
+.icon-btn:active {
+  background: var(--bg-strong);
 }
 
 /* モバイル用ハンバーガー。デスクトップでは出さない。 */
@@ -366,10 +404,10 @@ button {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--scrim);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.18s var(--ease);
+  transition: opacity var(--dur-short) var(--ease);
 }
 
 .nav-scrim.is-open {
@@ -387,7 +425,7 @@ body.is-nav-open {
   display: flex;
   align-items: center;
   gap: var(--s1);
-  max-width: 1280px;
+  max-width: var(--container);
   margin: 0 auto;
   height: var(--filter-h);
   padding: 0 var(--s5);
@@ -426,7 +464,7 @@ body.is-nav-open {
 .filter-sheet-head h2 {
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .filter-sheet-body {
@@ -447,10 +485,10 @@ body.is-nav-open {
 
 .filter-sheet-label {
   margin-bottom: var(--s3);
-  font-family: var(--font-label);
+  font-family: var(--font);
   font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -464,7 +502,7 @@ body.is-nav-open {
   width: auto;
   max-width: 100%;
   height: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-field);
   flex: 0 0 auto;
 }
 
@@ -520,7 +558,7 @@ body.is-filter-open {
 .data-modal-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--scrim);
 }
 
 .data-modal-panel {
@@ -532,6 +570,7 @@ body.is-filter-open {
   max-height: 82vh;
   border: 1px solid var(--line-strong);
   background: var(--bg);
+  color: var(--ink);
 }
 
 .data-modal-head {
@@ -548,18 +587,20 @@ body.is-filter-open {
 .data-modal-head h2 {
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .data-modal-body {
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0 var(--s5) var(--s5);
+  /* モーダル内で独立にスクロールするため、sticky の基準はこの箱の中 */
+  --modal-sticky: 0px;
 }
 
 .data-modal-body .table thead th {
   position: sticky;
-  top: 0;
+  top: var(--modal-sticky);
   z-index: 1;
   background: var(--bg);
 }
@@ -608,18 +649,21 @@ body.is-data-open {
   border-radius: var(--r-sm);
   background: none;
   font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.03em;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-2);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s var(--ease), color 0.15s var(--ease),
-    box-shadow 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
 }
 
 .filter-btn:hover {
   background: var(--bg-soft);
   color: var(--ink);
+}
+
+.filter-btn:active {
+  background: var(--bg-strong);
 }
 
 .filter-btn[aria-expanded="true"] {
@@ -639,7 +683,7 @@ body.is-data-open {
 
 .filter-btn .chev {
   color: var(--ink-3);
-  transition: transform 0.15s var(--ease);
+  transition: transform var(--dur-micro) var(--ease);
 }
 
 .filter-btn[aria-expanded="true"] .chev {
@@ -659,6 +703,7 @@ body.is-data-open {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-lg);
   background: var(--bg-soft);
+  color: var(--ink);
   box-shadow: none;
 }
 
@@ -687,7 +732,7 @@ body.is-data-open {
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease);
 }
 
 .fopt:hover {
@@ -725,7 +770,8 @@ body.is-data-open {
   border-bottom: 1px solid transparent;
   background: none;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-2);
   cursor: pointer;
 }
@@ -743,7 +789,7 @@ main {
 }
 
 .container {
-  max-width: 1200px;
+  max-width: var(--container);
   margin: 0 auto;
   padding: 0 var(--s5);
 }
@@ -756,61 +802,38 @@ main {
   max-width: 100%;
 }
 
+/* 朱の罫線: 一頁に一本だけ。題の下に敷いて、この頁の索引線にする。 */
 .page-head {
   position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--s5);
-  margin-bottom: 40px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--s7);
+  padding-bottom: var(--s5);
+  border-bottom: 1px solid var(--accent);
 }
 
 .page-head-main {
   min-width: 0;
 }
 
-.page-kicker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
-  font-family: var(--font-label);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  line-height: 1.2;
-  color: var(--ink-3);
-  text-transform: uppercase;
-}
-
-.page-kicker::after {
-  content: "";
-  width: 32px;
-  height: 1px;
-  background: var(--line-strong);
-}
-
-.page-index {
-  color: var(--accent-ink);
-  font-variant-numeric: tabular-nums;
-}
-
 .page-head h1 {
   font-family: var(--font-display);
   font-size: clamp(30px, 4vw, 42px);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.2;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .page-head .page-meta {
   flex: none;
-  font-family: var(--font-label);
+  font-family: var(--font);
   font-size: 13px;
-  letter-spacing: 0.06em;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -818,8 +841,8 @@ main {
 /* 各データページの注記（個人集計・口径） */
 .page-note {
   display: grid;
-  gap: 2px;
-  margin: 10px 0 0;
+  gap: var(--s1);
+  margin: var(--s3) 0 0;
   font-size: 13px;
   line-height: 1.6;
   color: var(--ink-3);
@@ -831,58 +854,38 @@ main {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--s5);
-  padding-bottom: 32px;
-  overflow: clip;
+  padding-bottom: var(--s6);
 }
 
 .masthead-title {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: var(--s1) var(--s5);
   font-size: inherit;
 }
 
 .masthead-name {
   font-family: var(--font-display);
   font-size: clamp(48px, 7vw, 76px);
-  font-weight: 600;
-  line-height: 0.95;
-  letter-spacing: 0.06em;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  overflow-wrap: break-word;
 }
 
 .masthead-archive {
-  padding-left: 20px;
+  padding-left: var(--s5);
   border-left: 1px solid var(--line-strong);
   font-family: var(--font);
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   color: var(--ink-2);
 }
 
 .masthead-range {
   white-space: nowrap;
-}
-
-.page-head--masthead::after {
-  content: "KUZUHA";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 0;
-  font-family: var(--font-display);
-  font-size: clamp(72px, 9vw, 132px);
-  line-height: 1;
-  letter-spacing: 0.06em;
-  color: var(--ink);
-  opacity: 0.035;
-  pointer-events: none;
-}
-
-.page-head--masthead > * {
-  position: relative;
-  z-index: 1;
 }
 
 /* ---------------------------------------------------------------- toolbar */
@@ -902,15 +905,16 @@ main {
   min-width: 300px;
   height: 44px;
   padding: 0 var(--s3);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-field);
   border-radius: var(--r-md);
   color: var(--ink-3);
-  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+  transition: border-color var(--dur-micro) var(--ease);
 }
 
 .search-field:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .search-field input {
@@ -970,15 +974,15 @@ main {
   appearance: none;
   height: 44px;
   padding: 0 var(--s6) 0 var(--s3);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line-field);
   border-radius: var(--r-md);
   background: var(--bg);
   font-family: var(--font);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--ink);
   cursor: pointer;
-  transition: border-color 0.15s var(--ease);
+  transition: border-color var(--dur-micro) var(--ease);
 }
 
 .select:hover {
@@ -987,6 +991,11 @@ main {
 
 .select:focus {
   border-color: var(--accent);
+}
+
+.select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .select-wrap .chev {
@@ -1003,7 +1012,7 @@ main {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s6) var(--s5);
-  margin-bottom: 80px;
+  margin-bottom: var(--s9);
   padding: 40px;
   border: 1px solid var(--line-strong);
 }
@@ -1011,7 +1020,7 @@ main {
 .kpis::before {
   content: "";
   position: absolute;
-  inset: 8px;
+  inset: var(--s2);
   border: 1px solid var(--line-soft);
   pointer-events: none;
 }
@@ -1059,7 +1068,7 @@ main {
 .kpi-label {
   font-size: 13px;
   color: var(--ink-3);
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
 }
 
 /* ---------------------------------------------------------------- section */
@@ -1085,9 +1094,9 @@ main {
 .section-head h2 {
   font-family: var(--font-display);
   font-size: 21px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.3;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 .section-link {
@@ -1095,7 +1104,7 @@ main {
   color: var(--ink-2);
   text-decoration: none;
   border-bottom: 1px solid transparent;
-  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+  transition: color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
 }
 
 .section-link:hover {
@@ -1115,7 +1124,7 @@ main {
   font-weight: 500;
   color: var(--ink-2);
   cursor: pointer;
-  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+  transition: color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
 }
 
 .section-action:hover,
@@ -1146,7 +1155,7 @@ main {
 .chart .axis-unit {
   fill: var(--ink-3);
   font-size: 10px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
 }
 
 .chart .grid-line {
@@ -1171,7 +1180,7 @@ main {
 }
 
 .chart.is-draw .series-line {
-  animation: chart-draw 900ms var(--ease-enter) both;
+  animation: chart-draw var(--dur-draw) var(--ease-enter) both;
 }
 
 @keyframes chart-draw {
@@ -1191,7 +1200,7 @@ main {
 
 .chart .bar {
   fill: var(--bar);
-  transition: fill 0.15s var(--ease);
+  transition: fill var(--dur-micro) var(--ease);
 }
 
 .chart .bar.is-on {
@@ -1201,7 +1210,7 @@ main {
 .chart .dot {
   fill: var(--accent);
   opacity: 0;
-  transition: opacity 0.12s var(--ease);
+  transition: opacity var(--dur-micro) var(--ease);
 }
 
 .chart a:hover .dot,
@@ -1426,12 +1435,12 @@ main {
   height: 100%;
   border-radius: 0;
   background: var(--bar-fill);
-  transition: background 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease);
 }
 
 .bar-row:hover .b-fill,
 .bar-row.is-on .b-fill {
-  background: var(--accent-ink);
+  background: var(--accent);
 }
 
 .bar-row.is-on .b-name {
@@ -1471,11 +1480,11 @@ main {
   column-gap: var(--s4);
   padding: var(--s5) 0;
   border-bottom: 1px solid var(--line-soft);
-  transition: background 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease);
 }
 
 .record:hover {
-  background: rgba(255, 255, 255, 0.022);
+  background: var(--veil);
 }
 
 .record:last-child {
@@ -1509,6 +1518,21 @@ main {
 
 .record-thumb.is-empty {
   background: var(--bg-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 画像が取れない行でも空箱にしない。分類名を小さく置く。 */
+.record-thumb.is-empty::before {
+  content: attr(data-fallback);
+  max-width: 100%;
+  padding: var(--s2);
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-3);
+  text-align: center;
 }
 
 .record.has-thumb .record-main {
@@ -1612,7 +1636,9 @@ main {
 
 .record.is-champion .record-title {
   position: relative;
+  /* 朱の縦棒は余白に置き、本文の左端は全行でそろえる */
   padding-left: var(--s3);
+  margin-left: calc(-1 * var(--s3));
 }
 
 .record.is-champion .record-title::before {
@@ -1666,7 +1692,7 @@ main {
   color: var(--ink-2);
   text-decoration: none;
   border-bottom: 1px solid var(--line);
-  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+  transition: color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
 }
 
 .record-link:hover {
@@ -1696,15 +1722,16 @@ main {
 .song-title {
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--ink);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+  overflow-wrap: break-word;
 }
 
 .song-facts {
-  font-family: var(--font-label);
+  font-family: var(--font);
   font-size: 12px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1724,11 +1751,11 @@ main {
   padding: var(--s2) 0;
   font-size: 13px;
   color: var(--ink-2);
-  transition: background 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease);
 }
 
 .take:hover {
-  background: rgba(255, 255, 255, 0.022);
+  background: var(--veil);
 }
 
 .take-date {
@@ -1757,12 +1784,31 @@ main {
   display: inline-flex;
   color: var(--ink-2);
   opacity: 0;
-  transition: opacity 0.15s var(--ease);
+  transition: opacity var(--dur-micro) var(--ease);
 }
 
 .take:hover .take-play,
 .take:focus-within .take-play {
   opacity: 1;
+}
+
+/* コラボ相手页「一緒の曲」: 行頭に曲名を 1 行足す（歌页は曲名で分组済みなので対象外） */
+.takes--titled .take {
+  /* 曲名とその行のメタ情報を近づけ、行と行のあいだを広げる（近接で 1 件と分かるように） */
+  row-gap: var(--s2);
+  padding: var(--s4) 0 var(--s1);
+}
+
+.takes--titled .take-song {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  overflow-wrap: break-word;
 }
 
 /* -------------------------------------------------------------- partner list */
@@ -1777,15 +1823,15 @@ main {
   gap: var(--s4);
   padding: 0 0 var(--s2);
   border-bottom: 1px solid var(--line);
-  font-family: var(--font-label);
+  font-family: var(--font);
   font-size: 12px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
 .partner-head {
   grid-template-columns: minmax(120px, 1fr) 160px minmax(0, 1.4fr) 96px;
-  padding-right: 18px;
+  padding-right: var(--s4);
 }
 
 .takes-head {
@@ -1795,6 +1841,13 @@ main {
 
 @media (max-width: 1023px) {
   .partner-head {
+    display: none;
+  }
+}
+
+/* 列头が常駐する ≥1024 では、行内のラベルを繰り返さない */
+@media (min-width: 1024px) {
+  .partner-row .k {
     display: none;
   }
 }
@@ -1811,10 +1864,10 @@ main {
   grid-template-columns: minmax(120px, 1fr) 160px minmax(0, 1.4fr) 96px;
   align-items: baseline;
   gap: var(--s4);
-  padding: var(--s4) 18px var(--s4) 0;
+  padding: var(--s4) var(--s4) var(--s4) 0;
   border-bottom: 1px solid var(--line-soft);
   text-decoration: none;
-  transition: background 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease);
 }
 
 .partner-row::after {
@@ -1830,7 +1883,7 @@ main {
 
 .partner-row:hover,
 .partner-row:focus-visible {
-  background: rgba(255, 255, 255, 0.022);
+  background: var(--veil);
 }
 
 .partner-row:last-child {
@@ -1878,12 +1931,12 @@ main {
   height: 100%;
   border-radius: 0;
   background: var(--bar-fill);
-  transition: background 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease);
 }
 
 .partner-row:hover .p-bar i,
 .partner-row:focus-visible .p-bar i {
-  background: var(--accent-ink);
+  background: var(--accent);
 }
 
 /* ------------------------------------------------------------------- cards */
@@ -1899,7 +1952,7 @@ main {
   flex-direction: column;
   gap: var(--s4);
   min-width: 0;
-  transition: transform 0.18s var(--ease);
+  transition: transform var(--dur-short) var(--ease);
 }
 
 .card.is-linked:hover,
@@ -1915,7 +1968,8 @@ main {
   border: 1px solid var(--line-soft);
   border-radius: 0;
   background: var(--bg-strong);
-  transition: border-color 0.18s var(--ease);
+  color: var(--ink-2);
+  transition: border-color var(--dur-short) var(--ease);
 }
 
 .card.is-linked:hover .card-media,
@@ -1923,23 +1977,19 @@ main {
   border-color: var(--line-strong);
 }
 
+/* 画像は既定で表示。初回だけ @starting-style で薄く立ち上げる（JS 非依存）。 */
 .card-media img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
-  transform: scale(1.001);
-  transition: opacity 0.2s var(--ease), transform 0.6s var(--ease);
+  transition: opacity var(--dur-short) var(--ease);
 }
 
-.card.is-linked:hover .card-media img,
-.card.is-linked:focus-within .card-media img {
-  transform: scale(1.03);
-}
-
-.card-media img.is-loaded {
-  opacity: 1;
+@starting-style {
+  .card-media img {
+    opacity: 0;
+  }
 }
 
 .card-placeholder {
@@ -1950,7 +2000,7 @@ main {
   justify-content: center;
   gap: var(--s2);
   font-size: 13px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
 
@@ -1990,8 +2040,9 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+/* 元情報の区切りは中点ではなく全角スラッシュ。 */
 .card-meta span + span::before {
-  content: "·";
+  content: "／";
   margin-right: var(--s2);
   color: var(--line-strong);
 }
@@ -2000,7 +2051,7 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--s1);
+  gap: var(--s2) var(--s3);
   font-size: 12px;
   color: var(--ink-2);
 }
@@ -2048,7 +2099,7 @@ main {
   color: var(--ink);
   text-decoration: none;
   opacity: 0;
-  transition: opacity 0.15s var(--ease);
+  transition: opacity var(--dur-micro) var(--ease);
 }
 
 .card-watch:hover {
@@ -2090,18 +2141,18 @@ main {
   border-bottom: 1px solid var(--line-soft);
   color: var(--ink);
   text-decoration: none;
-  transition: background 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease);
 }
 
 .link-row:hover,
 .link-row:focus-visible {
-  background: rgba(255, 255, 255, 0.022);
+  background: var(--veil);
 }
 
 .link-label {
   font-size: 13px;
   color: var(--ink-2);
-  transition: color 0.15s var(--ease);
+  transition: color var(--dur-micro) var(--ease);
 }
 
 .link-name {
@@ -2136,7 +2187,7 @@ main {
 .link-row .icon {
   color: var(--ink-3);
   opacity: 0;
-  transition: opacity 0.15s var(--ease);
+  transition: opacity var(--dur-micro) var(--ease);
 }
 
 .link-row:hover .icon,
@@ -2195,14 +2246,13 @@ main {
 .table th {
   padding: var(--s2) 0;
   border-bottom: 1px solid var(--line-strong);
-  font-family: var(--font-label);
+  font-family: var(--font);
   font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--ink-3);
   text-align: left;
   white-space: nowrap;
-  text-transform: uppercase;
 }
 
 .table th.num {
@@ -2236,16 +2286,17 @@ main {
   justify-content: center;
   gap: var(--s2);
   height: 44px;
-  padding: 0 20px;
+  padding: 0 var(--s5);
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s var(--ease), border-color 0.15s var(--ease),
-    color 0.15s var(--ease), transform 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease),
+    color var(--dur-micro) var(--ease), transform var(--dur-micro) var(--ease);
 }
 
 .btn-primary {
@@ -2254,17 +2305,17 @@ main {
 }
 
 .btn-primary:hover {
-  background: #dedbd6;
+  background: var(--paper-hover);
   transform: translateY(-1px);
 }
 
 .btn-primary:active {
-  transform: translateY(1px) scale(0.985);
+  transform: translateY(1px);
 }
 
 .btn-ghost {
   background: none;
-  border-color: var(--line-strong);
+  border-color: var(--line-field);
   color: var(--ink);
 }
 
@@ -2275,7 +2326,18 @@ main {
 }
 
 .btn-ghost:active {
-  transform: translateY(1px) scale(0.985);
+  transform: translateY(1px);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"],
+.load-more:disabled,
+.chip:disabled,
+.tab:disabled,
+.icon-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .btn-text {
@@ -2286,10 +2348,10 @@ main {
   background: none;
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--ink-2);
   cursor: pointer;
-  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+  transition: color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
 }
 
 .btn-text:hover {
@@ -2308,8 +2370,8 @@ main {
 .chip {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 var(--s4);
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: none;
@@ -2317,13 +2379,13 @@ main {
   font-weight: 500;
   color: var(--ink-2);
   cursor: pointer;
-  transition: background 0.15s var(--ease), border-color 0.15s var(--ease),
-    color 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease),
+    color var(--dur-micro) var(--ease);
 }
 
 .chip:hover {
   background: var(--bg-soft);
-  border-color: var(--line-strong);
+  border-color: var(--line-field);
   color: var(--ink);
 }
 
@@ -2364,7 +2426,7 @@ main {
   color: var(--ink-2);
   cursor: pointer;
   margin-bottom: -1px;
-  transition: color 0.15s var(--ease);
+  transition: color var(--dur-micro) var(--ease);
 }
 
 .tab:hover {
@@ -2401,6 +2463,11 @@ main {
   margin: var(--s6) 0 0;
 }
 
+/* 詳細页：ボタン列の直後に来る節には上方向の余白を必ず与える（gate 71） */
+.detail-actions + .section {
+  margin-top: var(--s9);
+}
+
 /* ------------------------------------------------------------------- empty */
 
 .empty {
@@ -2427,17 +2494,17 @@ main {
   align-items: center;
   height: 44px;
   margin-top: var(--s7);
-  padding: 0 20px;
-  border: 1px solid var(--line-strong);
+  padding: 0 var(--s5);
+  border: 1px solid var(--line-field);
   border-radius: var(--r-sm);
   background: none;
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--ink);
   cursor: pointer;
-  transition: background 0.15s var(--ease), border-color 0.15s var(--ease),
-    transform 0.15s var(--ease);
+  transition: background var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease),
+    transform var(--dur-micro) var(--ease);
 }
 
 .load-more:hover {
@@ -2447,7 +2514,7 @@ main {
 }
 
 .load-more:active {
-  transform: translateY(1px) scale(0.985);
+  transform: translateY(1px);
 }
 
 /* ------------------------------------------------------------------ footer */
@@ -2461,7 +2528,7 @@ main {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--s4);
-  max-width: 1200px;
+  max-width: var(--container);
   margin: 0 auto;
   padding: var(--s7) var(--s5);
   font-size: 13px;
@@ -2469,7 +2536,7 @@ main {
 }
 
 .data-notes {
-  max-width: 1200px;
+  max-width: var(--container);
   margin: 0 auto;
   padding: 0 var(--s5) var(--s6);
   border-top: 1px solid var(--line-soft);
@@ -2491,7 +2558,7 @@ main {
   display: inline-block;
   width: 12px;
   color: var(--ink-3);
-  font-family: var(--font-label);
+  font-family: var(--font);
   font-size: 14px;
 }
 
@@ -2527,10 +2594,6 @@ main {
   gap: var(--s2);
 }
 
-.footer-sep {
-  color: var(--line-strong);
-}
-
 .footer-link {
   display: inline-flex;
   align-items: center;
@@ -2539,7 +2602,7 @@ main {
   color: var(--ink-2);
   text-decoration: none;
   border-bottom: 1px solid transparent;
-  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+  transition: color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
 }
 
 .footer-link:hover {
@@ -2559,11 +2622,19 @@ main {
 }
 
 .noscript {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--s6) var(--s5);
+  padding: var(--s6) 0;
   font-size: 13px;
+  line-height: 1.7;
   color: var(--ink-2);
+}
+
+.noscript p + p {
+  margin-top: var(--s2);
+}
+
+.noscript a {
+  color: var(--ink);
+  text-underline-offset: 3px;
 }
 
 /* ----------------------------------------------------------------- tooltip */
@@ -2583,7 +2654,7 @@ main {
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, -130%);
-  transition: opacity 0.12s var(--ease);
+  transition: opacity var(--dur-micro) var(--ease);
 }
 
 .tooltip.is-on {
@@ -2639,16 +2710,20 @@ main {
     align-items: stretch;
     gap: 0;
     background: var(--bg-deep);
-    border-right: 1px solid rgba(255, 255, 255, 0.18);
+    border-right: 1px solid var(--line-deep);
     overflow-y: auto;
     overscroll-behavior: contain;
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition: transform 0.18s var(--ease), visibility 0.18s var(--ease);
+    transition: transform var(--dur-short) var(--ease), visibility var(--dur-short) var(--ease);
     z-index: 45;
   }
 
-  .nav.is-open {
+  /* 隠すのは JS があるときだけ。素の状態では中身が見えている。 */
+  html.js .nav {
+    transform: translateX(-100%);
+    visibility: hidden;
+  }
+
+  html.js .nav.is-open {
     transform: none;
     visibility: visible;
   }
@@ -2663,12 +2738,12 @@ main {
     align-items: center;
     min-height: 56px;
     padding: 0 var(--s2);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    border-bottom: 1px solid var(--line-deep);
     font-family: var(--font);
     font-size: 16px;
     font-weight: 500;
-    letter-spacing: 0.04em;
-    color: #f6f1ee;
+    letter-spacing: 0;
+    color: var(--on-deep);
   }
 
   .nav a::after {
@@ -2676,12 +2751,12 @@ main {
   }
 
   .nav a:hover {
-    color: #fff;
+    color: var(--ink);
   }
 
   .nav a[aria-current="page"] {
-    color: #fff;
-    font-weight: 600;
+    color: var(--ink);
+    font-weight: 500;
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 9px;
@@ -2693,28 +2768,24 @@ main {
     gap: var(--s3);
     margin-top: auto;
     padding-top: var(--s6);
-    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    border-top: 1px solid var(--line-deep-strong);
     font-size: 13px;
     line-height: 1.5;
-    color: rgba(255, 255, 255, 0.74);
+    color: var(--ink-deep-soft);
   }
 
   .nav-meta a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    color: #fff;
+    color: var(--on-deep);
     text-decoration: none;
     border-bottom: 1px solid transparent;
   }
 
   .nav-meta a:hover,
   .nav-meta a:focus-visible {
-    border-bottom-color: #fff;
-  }
-
-  .nav a:focus-visible {
-    outline-color: #fff;
+    border-bottom-color: var(--on-deep);
   }
 
   .header-tools {
@@ -2740,14 +2811,18 @@ main {
     width: 100%;
     height: 44px;
     padding: 0 var(--s3);
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--line-field);
     border-radius: var(--r-sm);
     background: none;
     font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.04em;
+    font-weight: 400;
+    letter-spacing: 0;
     color: var(--ink);
     cursor: pointer;
+  }
+
+  .filter-open:active {
+    background: var(--bg-soft);
   }
 
   .filter-count {
@@ -2790,8 +2865,7 @@ main {
   .filter-bar,
   .header-inner,
   .footer-inner,
-  .data-notes,
-  .noscript {
+  .data-notes {
     padding-left: var(--s4);
     padding-right: var(--s4);
   }
@@ -2804,16 +2878,6 @@ main {
     padding-bottom: var(--s5);
   }
 
-  .page-kicker {
-    margin-bottom: var(--s2);
-    font-size: 12px;
-    letter-spacing: 0.12em;
-  }
-
-  .page-kicker::after {
-    width: 20px;
-  }
-
   .page-head--masthead {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -2823,7 +2887,7 @@ main {
   }
 
   .masthead-title {
-    gap: 8px 12px;
+    gap: var(--s2) var(--s3);
   }
 
   .masthead-name {
@@ -2834,19 +2898,11 @@ main {
     padding-left: 0;
     border-left: 0;
     font-size: 13px;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.02em;
   }
 
   .masthead-range {
     white-space: normal;
-  }
-
-  .page-head--masthead::after {
-    right: 0;
-    bottom: 0;
-    font-size: clamp(56px, 16vw, 84px);
-    letter-spacing: 0.04em;
-    opacity: 0.03;
   }
 
   .kpis {
@@ -2857,7 +2913,7 @@ main {
   }
 
   .kpis::before {
-    inset: 4px;
+    inset: var(--s1);
   }
 
   .kpi-value {
@@ -2945,6 +3001,11 @@ main {
     opacity: 1;
   }
 
+  /* 曲名行があるときは、再生ボタンを 2 行目に下げる（曲名と重ねない） */
+  .takes--titled .take-play {
+    grid-row: 2;
+  }
+
   .song-head {
     flex-direction: column;
     gap: var(--s1);
@@ -2990,8 +3051,7 @@ main {
   .filter-bar,
   .header-inner,
   .footer-inner,
-  .data-notes,
-  .noscript {
+  .data-notes {
     padding-left: var(--s7);
     padding-right: var(--s7);
   }
@@ -3002,8 +3062,7 @@ main {
   .header-inner,
   .filter-bar,
   .footer-inner,
-  .data-notes,
-  .noscript {
+  .data-notes {
     padding-left: var(--s8);
     padding-right: var(--s8);
   }
@@ -3027,16 +3086,16 @@ main {
 .card-touch-play {
   display: none;
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  right: var(--s3);
+  bottom: var(--s3);
   z-index: 2;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-deep-strong);
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.58);
+  background: var(--wash-deep);
   color: var(--ink);
   pointer-events: none;
 }
@@ -3055,17 +3114,17 @@ main {
 /* ---------------------------------------------------------- page entrance */
 
 #view.is-enter .page-head {
-  animation: rise-in 560ms var(--ease-enter) both;
+  animation: rise-in var(--dur-enter) var(--ease-enter) both;
 }
 
 #view.is-enter .kpis {
-  animation: rise-in 560ms var(--ease-enter) 80ms both;
+  animation: rise-in var(--dur-enter) var(--ease-enter) 80ms both;
 }
 
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -3089,6 +3148,7 @@ main {
 
 .sep {
   color: var(--ink-3);
+  margin: 0 var(--s2);
 }
 
 .f-label {
@@ -3141,6 +3201,11 @@ details[open] > summary .chev {
 }
 
 @media print {
+  :root {
+    --print-ink: #141311;
+    --print-paper: #fdfbf7;
+  }
+
   .site-header,
   .site-footer,
   .toolbar,
@@ -3156,11 +3221,12 @@ details[open] > summary .chev {
   }
 
   body {
-    color: #000;
+    color: var(--print-ink);
+    background: var(--print-paper);
   }
 
   .chart .series-line {
-    stroke: #000;
+    stroke: var(--print-ink);
   }
 
   .chart .series-area {

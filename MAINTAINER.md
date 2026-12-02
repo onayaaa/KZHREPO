@@ -63,6 +63,18 @@ KZHREPO/
 - 不加 `--google-sheet` 时只读本地 xlsx。
 - 换年（如 2027）：把同一表格内容换成 2027 版（月表 `202701…`、累计表齐全、不再保留 2026 月表），`kzhdata/葛葉仓库2026.xlsx` 留在仓库里；不改代码、不 push，下一次定时构建自动变成 2018–2027。
 
+### 播放量（YouTube Data API v3）
+
+- 构建时把 `streams.js` 里所有 YouTube 视频的播放量取回来：`videos.list`、`part=statistics`，每批最多 50 个 ID，1 单位/次。当前约 4,960 个唯一 ID，全量约 100 次请求；YouTube 默认配额 10,000 单位/天，默认 6 小时刷新一次（约 400 单位/天）。
+- API key 从环境变量 `KZ_YT_API_KEY` 读取；GitHub Actions 里用同名 secret 注入。本地预览：
+  ```powershell
+  $env:KZ_YT_API_KEY = "<key>"
+  & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --refresh-views
+  ```
+- 缓存 `.cache/yt-views.json`（已 gitignore，CI 用 `actions/cache` 跨运行延续），结构 `{"ts": <epoch>, "v": {videoId: 播放量}}`。缓存未超过 6 小时时只补抓新出现的视频 ID；`--refresh-views` 强制全量。
+- 取到的值写进 `streams[].vw`；取不到（非公开/删除/API 失败）保留缓存旧值，没有就留空，前端不显示。API 失败不会让构建失败；报告第九节记录对象数、缓存数、请求数、成功/缺失与脱敏后的状态，key 不会写入报告或日志。
+- 从未配置 key 时构建照常，只是没有播放量。首次配置：Google Cloud 建项目 → 启用 **YouTube Data API v3** → 创建 API key（建议只限制到该 API，不加 IP 限制）→ 仓库 Settings → Secrets and variables → Actions → New repository secret，名字 **`KZ_YT_API_KEY`**。
+
 ## 3. 数据口径（改脚本前必读）
 
 1. **月表 D 列单位是「分」**。2026-01-01 三行 187.75+38.217+0.767=226.73 分=3.766 h，与「直播2026」网格当日一致。解析时按分钟累加，最后 ÷60。
@@ -121,13 +133,14 @@ KZHREPO/
 ## 5. 前端结构
 
 - `app.js`：hash 路由（`#/summary|streams|songs|events|collabs|games`，未知路由进入 `notfound`）+ URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`；`ensureStreams()` 懒加载 1.80 MB 的 `streams.js`；所有点击走 document 级 `[data-act]` 委托。
-- **page head / masthead**：`pageHead()` 输出 `page-kicker`（如 `01 STREAMS`，`aria-hidden`）+ 明朝体 `h1`；概要页 `viewSummary()` 用 `page-head--masthead`（大字号 `葛葉` + `site.archive` + `meta.range` 日期范围 + 低透明度装饰字）。这是唯一新增的顶部块，不新增 section。KPI 在 `≥768px` 三列，`≤767px` 两列。背景那层装饰字是 `site.css` 里 `.page-head--masthead::after` 的 `content: "KUZUHA"`（明朝体、`right/bottom: 0`、`opacity .035`；≤767px 单独缩小，别改回 `bottom:-28px` 那种出血，拉丁字母会被切底）。
+- **page head / masthead**：`pageHead()` 输出 `.page-head`（明朝体 `h1` + `.page-note`，不再有页眉英文小标签）；标题下的 1px 朱红索引线来自 `site.css` 的 `.page-head { border-bottom: 1px solid var(--accent) }`，一页只此一条。概要页 `viewSummary()` 用 `page-head--masthead`（大字号 `葛葉` + `site.archive` + `meta.range` 日期范围），原 `.page-head--masthead::after` 的 KUZUHA 装饰字已删除，不要把低透明度装饰字加回来。这是唯一新增的顶部块，不新增 section。KPI 在 `≥768px` 三列，`≤767px` 两列。
 - **页面注释**：`pageNote(extraKey)` 生成 `.page-note`（标题下方 13px 弱化小字）；`pageHead()` 默认附带 `notes.page`「个人统计，可能有偏差」，概要 masthead、联动/游戏详情页手动插入 `pageNote()`。联动列表页与个人页额外传 `notes.partnersOld`（2018–2022 时长按配信长度算、偏大）。
-- **顶栏标记**：`index.html` 的 `.wordmark` 里是「葛葉」+ 内联 SVG `.wordmark-bat`（viewBox 24×16、显示 18×12、`fill: var(--accent)`），`site.css` 只管尺寸与 8px 间距；`site/404.html` 是独立内联样式（`#c93150`），改标记时两处一起改。
+- **顶栏标记**：`index.html` 的 `.wordmark` 里是「葛葉」+ 内联 SVG `.wordmark-bat`（viewBox 24×16、显示 18×12、`fill: var(--accent)`），`site.css` 只管尺寸与 8px 间距；`site/404.html` 已改为引用 `site.css?v=33` 复用同一套 token 与组件，改标记时两处一起改。
 - **概要页联动条**：`.b-name` 是链接/按钮，默认 `text-decoration: none`，只有 hover / `:focus-visible` 才显示下划线；右侧游戏列表同样无静态下划线，不要再加常显 underline。
 - **指标格式**：`hoursText()` 统一精度（<1000h 一位、≥1000h 取整、去掉 `.0`）；KPI 配信用 `unit.streams`（本/次），歌用 `songGroups(songs).length` 得 243 曲、label 写「歌 / 368 歌唱」。不要再把 368 叫「曲」或把配信叫「件」。
 - **筛选栏/手机 sheet**：桌面仍是 `.filter` + `.filter-panel` 多级菜单；≤767px 隐藏横向触发器，改成一个 `.filter-open` 按钮 + `#filter-sheet` 全屏 sheet。sheet 由 `renderFilters()` 用 `sheetGroupHtml()` 生成，选年就在 sheet 内展开月；`setFilterSheet()` 负责焦点、Esc、滚动锁和 `body.is-filter-open`。
 - **列头/排序**：联动/游戏列表使用 `.partner-head`，歌曲使用 `.takes-head`；五个列表统一用 `data-act="sortsel"`，`sort` 写入 URL（`parseHash` / `currentHash` / `sameState`）。默认值：collabs/games=`h`，其余=`new`。
+- **播放量**：`streams[].vw` 是构建时写入的整数（缺省＝未取得）。卡片 `.card-meta` 依次「日期／时长／种类／播放量」；`viewsText()` 对 ≥1万 用一位小数的「万」（`1.2万回再生`），否则千分位（`9,999 回再生`），单位走 `unit.views`（ja 回再生 / zh 次播放）。排序值 `views` 只加在 streams（`SORT_OPTIONS.streams` 与 `viewStreams()` 的选项要同步），降序、同数按日期降序、无播放量排最后；`sort=views` 由现有 `parseHash` / `currentHash` 自动处理。标题下的 `notes.views` 只在至少一条播放量存在时出现。
 - **KPI**：KPI 是 `<a class="kpi">`，配信/时长→streams，歌→songs，大会→events，联动→collabs，订阅→官方 YouTube。記念日只保留日期与标题，不再跳转。
 - **数据说明/错误**：footer `.data-notes` 由 `applyDataNotes()` 用 meta/counts 动态填充；未知 hash 进入 `viewNotFound()`；`streams.js` 失败显示 `error.streams` + `data-act="retry"`；404 页独立双语。
 - **筛选栏（桌面）**（`#filter-bar`）：每个筛选项是一个 `.filter` 按钮 + `.filter-panel` 菜单，年月为二级菜单（`.filter-sub`）。多级菜单带开启延时 120ms、关闭延时 250ms 与安全三角区（`pointInTriangle`，鼠标从父项移向子菜单时保持打开）。手机端不使用这套 panel，走上面的 sheet。
@@ -138,9 +151,9 @@ KZHREPO/
   ```
 - `charts.js`：`KZCharts.trend / yearlyBars / heatmap / subscribers / installTooltips`，纯手写 SVG，无第三方库、无渐变（深色细线 + 单一强调色）。概要页首次挂载时给折线加 `.is-draw`（900ms 画线），之后筛选/切语言不重播；reduced motion 直接显示完整线条。
 - 筛选完全在前端内存里做（5470 条量级足够），改样式只动 `site.css`。
-- **配色**：炭黑中性（`--bg #1b1b1b`、`--bg-deep #141414` 移动端抽屉、`--ink #f3f1ed`、`--ink-2 #b6b1aa`、`--ink-3 #8c8781`、`--line #3a3937`、`--line-soft #2b2a28`、`--line-strong #4a4946`）+ 单一深红（`--accent #c93150` 图形、`--accent-ink #e56a7d` 小字/激活条、`--accent-deep #90042b` 仅选中文本底色）；年度柱 `--bar #8c8781`；所有横向数据条统一 `--bar-track #3a3937` + `--bar-fill #d8d3cc`（7.75:1）；热力 0 档空心、1–5 档 `#6a6a6a #8c8781 #b6b1aa #d8d3cc #c93150`。全站无渐变、无阴影；`color-scheme: dark`。
+- **配色**：暖墨（`--bg #17150f`、`--bg-soft #1e1c16`、`--bg-strong #26231b`、`--bg-deep #0e0d0a` 移动端抽屉、`--ink #f2ede3`、`--ink-2 #bbb4a6`、`--ink-3 #8f887a`、`--line #33302a`、`--line-soft #24221c`、`--line-strong #4a463c`、输入框/ghost 边 `--line-field #6e675c`）+ 单一朱红（`--accent #c93150` 图形、`--accent-ink #e87586` 小字/激活条、`--accent-deep #7c0f26` 仅选中文本底色）；年度柱 `--bar #8f887a`；所有横向数据条统一 `--bar-track #33302a` + `--bar-fill #dad3c4`（12.2:1）；热力 0 档空心、1–5 档 `#6e675c #8f887a #bbb4a6 #dad3c4 #c93150`。全站无渐变、无阴影；`color-scheme: dark`。改色只改 `site.css` 的 `:root`，规则里不写 `#hex` / `rgba()`。
 - **外部链接**：梗概页「公式リンク」只显示账号/频道名（`l.text`），不再叠加网站名；周边页商品名有超链接时渲染成 `.record-title a`（`goods` 数据里的 `u` 字段来自 xlsx B 列超链接）。
-- **缩略图（og:image 直连，活动・周边与大会共用）**：`tools/build_site.py` 的 `attach_og_images()` 为商品（`goods[].u`）与大会（`events[].announce` → `playlist`）各抓一次页面，取出 `og:image` / `twitter:image` 的绝对 URL 存进 `m` 字段，缓存于 `tools/og-images.json`（键＝页面 URL，值为 `{src, ts, status}`）。**不下载图片**，前端 `thumbHtml()` 直接 `<img src>` 并带 `referrerpolicy="no-referrer"`；行内缩略图固定 **16:9**（桌面 112×63、手机 80×45，`object-fit: cover`，占位灰块同比例），失败时 `onerror` 换成灰色占位块。缓存里 `status=fail` 的记录 7 天后重试；全量重抓：
+- **缩略图（og:image 直连，活动・周边与大会共用）**：`tools/build_site.py` 的 `attach_og_images()` 为商品（`goods[].u`）与大会（`events[].announce` → `playlist`）各抓一次页面，取出 `og:image` / `twitter:image` 的绝对 URL 存进 `m` 字段，缓存于 `tools/og-images.json`（键＝页面 URL，值为 `{src, ts, status}`）。**不下载图片**，前端 `thumbHtml()` 直接 `<img src>` 并带 `referrerpolicy="no-referrer"`；行内缩略图固定 **16:9**（桌面 112×63、手机 80×45，`object-fit: cover`）。取不到图或 `onerror` 时框内显示该行的分类名（`data-fallback` + `.record-thumb.is-empty::before`，如「DAYZ」「Splatoon3」），不要退化成空灰块。缓存里 `status=fail` 的记录 7 天后重试；全量重抓：
   ```powershell
   & '<python>' tools/build_site.py --refresh-og-images
   ```
@@ -159,16 +172,17 @@ KZHREPO/
 - **卡片上的「ほか N 人」**：`.more-tags` 常显（不要加 hover 才出现的 opacity），点开显示全部共演者。
 - **书体切换**：`html:lang(zh)` 把 `--font` 换成 `--font-zh`，同时把 `--font-display` 换成 `--font-display-zh`（Noto Serif SC → Songti SC → SimSun …），避免中文标题用日文字形；数据文本（配信标题、人名、曲名、成绩、游戏名、備考）都带 `lang="ja"`，由零特异性的 `:where([lang="ja"]) { font-family: var(--font-ja) }` 保持日文黑体，`.page-head h1`、`.section-head h2`、`.song-title` 等再覆盖为 `--font-display`。新增数据字段的模板记得补 `lang="ja"`。
 - **歌页活动筛选**：`songs[].n`（備考＝唱这首歌的活动）生成 `act:"event" / key:"n"` 的筛选组，URL 为 `#/songs?n=…`；`state.n` 要同时登记进 `parseHash` 默认值、`sameState`、`currentHash`、`hasFilters`、`handleAction`（`event` 分支）和 `clear`。没有備考的行只在不筛选时出现。
-- **移动端抽屉导航**：`#nav-toggle`（≤767px 才显示，Reicon `menu`/`x` 切换）+ `#nav-scrim` + `#site-nav.is-open`；`setNav(open)` 负责 class、`aria-expanded`、`body.is-nav-open`（锁滚动）、焦点进出；抽屉底色为深色 `--bg-deep #141414`，宽度 80vw/320，链接用 Geist 16px，当前页带 2px 白色下划线；底部 `.nav-meta` 放最终更新/年份/GitHub。`bindNav()` 绑定汉堡、遮罩、导航链接、Esc、`resize`（≥768 自动关闭），`hashchange` 与语言切换也会 `setNav(false)`。
+- **移动端抽屉导航**：`#nav-toggle`（≤767px 才显示，Reicon `menu`/`x` 切换）+ `#nav-scrim` + `#site-nav.is-open`；`setNav(open)` 负责 class、`aria-expanded`、`body.is-nav-open`（锁滚动）、焦点进出；抽屉底色为 `--bg-deep #0e0d0a`，宽度 80vw/320，链接用 Geist 16px，当前页带 2px 纸白下划线；隐藏抽屉的规则挂在 `html.js` 下（脚本关闭时导航保持可见），`index.html` 头部有一行 `document.documentElement.classList.add("js")`。底部 `.nav-meta` 放最终更新/年份/GitHub。`bindNav()` 绑定汉堡、遮罩、导航链接、Esc、`resize`（≥768 自动关闭），`hashchange` 与语言切换也会 `setNav(false)`。
+- **一緒の曲（コラボ相手详情页）**：`songRow(s, true)` 在行首插入 `.take-song`（明朝 17px），列表容器用 `.takes--titled`；歌页的 `songGroupCard` 调用 `songRow(s)` **不传第二个参数**——不要写成 `.map(songRow)`，`map` 会把索引当作 `withTitle` 传进去，导致分组内也冒出曲名。窄屏 `.takes--titled .take-play` 下移一行，避免和曲名重叠。
 - **封面**：`thumbFor()` 输出 `maxresdefault.jpg`（1280×720），`streamCard` 的 `onerror` 先换成 `hqdefault`、再失败就移除 `<img>` 露出占位层。高分屏清晰度依赖这一步，不要改回 `mqdefault`。
-- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=` 与 `ASSET_V`，当前为 31），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
+- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=`、`ASSET_V` 与 `404.html` 的样式表，当前为 35），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
 - **ゲーム页**：`tools/build_site.py` 用非游戏桶（`NON_GAME`：雑談・歌・案件・公式番組・未分類 等）和含 `/` 的多标题合写过滤后，按总时长取前 60 生成 `site/assets/data/games.js`（`window.KZ.games`），每条含 `n/s/h/l/f`、`y`（年→[本数, 小时]）、`p`（Top8 共演者）。前端 `viewGames()` 是列表（`.partner-row` 复用），`gameDetail()` 仿コラボ相手个人页；`state.g` 要登记进 `parseHash`/`sameState`/`currentHash`/`hasFilters`/`clear`，CTA 用 `data-act="gamefilter"` → `navigate("streams",{c:g.n})`。
-- **图表自适应与里程碑**：`charts.js` 的 `viewW(min)` 按窗口宽度把 viewBox 收到 `min(820, clientWidth-48)`，窄屏（<560）同时加大左边距并减小柱宽；CSS 在 ≤767px 把 `.chart text` 提到 14px。趋势/订阅折线带 `pathLength="1"`，由 `.chart.is-draw .series-line` 做一次性 900ms 画线。月度折线在窄屏只显示 4 个均匀分布的年份标签（`yearLabelIndexes`），避免 2018–2026 九个标签互相压住；桌面仍显示全部年份。y 轴 tick 不再硬编码 `h`，由 `.axis-unit` 显示 `chart.hoursUnit`。登録者数折线用 `MARKS = [500000,1000000,1500000,2000000]` 找首次到达点，画虚线 + 点 + `50万` + `YYYY-MM`（`.milestone*`，`aria-hidden`），不要给它加交互事件。
+- **图表自适应与里程碑**：`charts.js` 的 `viewW(min)` 按窗口宽度把 viewBox 收到 `min(820, clientWidth-48)`。年度柱在窄屏（<560）按容器宽度重新分配柱宽与间距，并只画**偶数年**标签（2018/2020/…/2026），保证绘制后的字号不低于 12px；不要改回固定 36px 柱宽 + 全部 9 个年份标签。CSS 在 ≤767px 把 `.chart text` 提到 14px。趋势/订阅折线带 `pathLength="1"`，由 `.chart.is-draw .series-line` 做一次性 900ms 画线。月度折线在窄屏只显示 4 个均匀分布的年份标签（`yearLabelIndexes`），避免 2018-2026 九个标签互相压住；桌面仍显示全部年份。y 轴 tick 不再硬编码 `h`，由 `.axis-unit` 显示 `chart.hoursUnit`。登録者数折线用 `MARKS = [500000,1000000,1500000,2000000]` 找首次到达点，画虚线 + 点 + `50万` + `YYYY-MM`（`.milestone*`，`aria-hidden`），不要给它加交互事件。
 
 ## 6. 字体与图标
 
 - **Geist**：`site/assets/fonts/geist-latin.woff2`（可变字体，29 KB，latin 子集），`site.css` 顶部 `@font-face` + `--font` 首位。`index.html` 仍无任何 Google Fonts 外链。
-- **标题**：`--font-display` = Shippori Mincho → Hiragino Mincho ProN → Yu Mincho → Noto Serif JP/CJK → Noto Serif SC → serif；不下载 CJK Web 字体，由操作系统提供明朝体/宋体。`--font-display-zh` 供中文界面使用，避免中文标题用日文字形。
+- **标题**：`--font-display` = Shippori Mincho → Hiragino Mincho ProN → Yu Mincho → Noto Serif JP/CJK → Noto Serif SC → serif；不下载 CJK Web 字体，由操作系统提供明朝体/宋体。**明朝体标题一律 400**（系统明朝没有 600，写 600 会合成粗体）；`--font-display-zh` 供中文界面使用，避免中文标题用日文字形。原 Montserrat 标签字体已删除，标签统一用 Geist。
 - 日本語・中国語とも Web フォントは積まない（CJK 1 ウェイト約 1 MB）：`--font-ja` = Noto Sans JP → Hiragino Sans → Yu Gothic UI → Meiryo、`--font-zh` = Noto Sans SC → Microsoft YaHei → PingFang SC → Hiragino Sans GB のシステムフォントで使い分ける。
 - 图标：Reicon（`reicon@1.2.5`），本地生成，无 CDN 请求；线宽 1.5px，看板尺寸 24×24，显示时统一 `.icon` 18px。
 - 想换成 Web 字体：把 woff2 放进 `site/assets/fonts/`，在 `site.css` 顶部加 `@font-face` 并把对应变量前移即可（注意 CJK 子集体积）。
@@ -211,6 +225,7 @@ git push -u origin main
 - **公开仓库的 schedule 在 60 天没有新提交时会被 GitHub 自动停用**（会收到 "scheduled workflow disabled" 邮件）：到 Actions 里 Enable，或 `gh workflow enable pages.yml`，或随便 push 一次。
 - **刚给 workflow 加上或修改 `schedule` 后**，GitHub 需要时间注册新的 cron，第一次 `Scheduled` 运行可能延迟数小时（新账户/新仓库更明显）；期间想要立刻构建就 push 一次或 Actions → Run workflow。确认定时已生效：Actions 运行列表里出现触发方式为 `schedule` 的运行。
 - `tools/og-images.json` 通过 actions/cache 在每次运行间传递，避免每小时重抓那 44 个失败的 og:image 链接。
+- `.cache/yt-views.json` 同样通过 actions/cache 延续（不进仓库）；仓库 secret `KZ_YT_API_KEY` 需要配置一次，见第 2 节。secret 缺失或写错时构建照常，只是没有播放量。
 - README 件数表由 CI 构建后自动提交（workflow 需要 `permissions: contents: write`；GITHUB_TOKEN 的 push 不会再触发新的 workflow）。如果仓库把 Actions 权限设成只读，需要到 Settings → Actions → General → Workflow permissions 改成 Read and write，否则提交步骤会失败（失败也只影响 README 提交，页面仍会照常发布）。
 
 **改了 css / js 时**：把 `site/index.html` 里所有 `?v=N` 与 `app.js` 顶部的 `ASSET_V` 同时 +1，再提交。否则 CDN/浏览器可能继续用旧文件，出现「HTML 是新的、样式还是旧的」这种半更新状态。
@@ -223,15 +238,16 @@ git push -u origin main
 
 ### 体积
 
-- 首屏（不含 `streams.js`）≈ 0.5 MB，gzip ≈ 120 KB；`streams.js` 1.80 MB，gzip 379 KB。
+- 首屏（不含 `streams.js`）≈ 0.5 MB，gzip ≈ 120 KB；`streams.js` 约 1.9 MB（含播放量，+约 85 KB），gzip 约 0.4 MB。
 - 字体 29 KB + 图标 19 KB；封面直连 `i.ytimg.com`，不占仓库。
-- 仓库：xlsx 4.7 MB + site 2.48 MB。
+- 仓库：xlsx 4.7 MB + site 2.48 MB。播放量缓存 `.cache/yt-views.json` 约 0.1 MB，不提交。
 
 ## 8. 已知限制
 
 - 非官方数据；名字变体未合并（报告第七节列出只出现 1 次的 300 人）。
 - 2023 年以后的共演時間用「联动」表的数值，表里没有的相手在那些年就是 0（大会・スト鯖だけの相手はこの形になる）。2022 年以前は配信全尺の自算で、そちらは実際の共演時間より大きめ。
 - 封面取自 YouTube `maxresdefault`（1280×720）；取不到时依次降级 `hqdefault`、占位块。非 YouTube 平台的配信只有占位。
+- 播放量来自 YouTube Data API，构建时更新（最多约 6 小时延迟）；已删除/私享视频、非 YouTube 平台没有播放量。直播中的数字会继续变化。
 - 手机端导航是抽屉（`#nav-toggle`）；`html`/`body` 设了 `overflow-x: clip`，新增横向滚动容器时请放在 `.heat-wrap` / `.table-wrap` 这类局部容器里，不要让它撑破页面。
 - 2026 年数据截止 2026-11-30。
 
@@ -242,8 +258,13 @@ git push -u origin main
 & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' --check site/assets/js/app.js
 & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' --check site/assets/js/charts.js
 & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' --check site/assets/js/i18n.js
+# Hallmark 静态检查（改样式/文案后必须为 0 FAIL）
+& '<node>' .dsh\skills\hallmark\scripts\sloplint.mjs site/index.html site/404.html site/assets/css/site.css --genre editorial
 # 重建 + 看报告
 & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py
+# 播放量（需要 key；不带 --refresh-views 时按 6 小时 TTL 复用缓存）
+$env:KZ_YT_API_KEY = "<key>"
+& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --refresh-views
 # 验证 Google 表格链路（联网；计数应与上面完全一致）
 & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --google-sheet
 # 本地打开

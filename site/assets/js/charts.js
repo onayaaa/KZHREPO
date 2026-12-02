@@ -7,7 +7,16 @@ window.KZCharts = (function () {
   "use strict";
 
   var W = 820;
-  var ACCENT = "#c93150";
+
+  /* 強調色は CSS のトークンから読む（site.css の :root が唯一の定義元）。 */
+  function accent() {
+    try {
+      var v = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      if (v) return v;
+    } catch (e) {}
+    return "#c93150";
+  }
+  var ACCENT = accent();
 
   /* モバイルでは viewBox を画面幅に寄せて、文字が縮みすぎないようにする。 */
   function viewW(min) {
@@ -195,14 +204,16 @@ window.KZCharts = (function () {
     max = Math.max(100, Math.ceil(max / 100) * 100);
     var CW = viewW(320);
     var narrow = CW < 560;
-    var w = narrow ? 36 : 72;
-    var gap = narrow ? 10 : 20;
     var padT = 16;
     var padB = 32;
     var padL = 8;
     var height = 200;
     var ih = height - padT - padB;
-    var width = Math.max(CW, rows.length * (w + gap) + padL * 2);
+    var gap = narrow ? 8 : 20;
+    var n = rows.length;
+    /* 狭幅では viewBox を容器に合わせ、棒幅を割り付ける（年ラベルが 12px を割らないように） */
+    var w = narrow ? Math.max(18, Math.floor((CW - padL * 2 - gap * (n - 1)) / n)) : 72;
+    var width = Math.max(CW, n * (w + gap) + padL * 2);
 
     var bars = rows
       .map(function (r, i) {
@@ -211,11 +222,15 @@ window.KZCharts = (function () {
         var by = padT + ih - h;
         var tip = T("chart.yearTip", { y: r.y, h: num(r.h, 0), lh: num(r.lh, 0), n: num(r.n) });
         var cls = "bar" + (String(r.y) === String(currentYear) ? " is-on" : "");
+        /* 狭幅では年ラベルを 1 年おきにし、12px を割らないようにする */
+        var label = !narrow || r.y % 2 === 0
+          ? '<text x="' + (bx + w / 2).toFixed(1) + '" y="' + (padT + ih + 20) + '" text-anchor="middle">' + r.y + "</text>"
+          : "";
         return (
           '<a href="#/streams?y=' + r.y + '" data-act="year" data-y="' + r.y + '" aria-label="' + esc(tip) + '">' +
           '<rect class="' + cls + '" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + w +
           '" height="' + h.toFixed(1) + '" data-tip="' + esc(tip) + '"/>' +
-          '<text x="' + (bx + w / 2).toFixed(1) + '" y="' + (padT + ih + 20) + '" text-anchor="middle">' + r.y + "</text>" +
+          label +
           "</a>"
         );
       })

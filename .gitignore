@@ -3,6 +3,7 @@
 .cache/
 .backup/
 .pnpm-store/
+.hallmark/
 __pycache__/
 *.pyc
 site/assets/data/build-error.txt

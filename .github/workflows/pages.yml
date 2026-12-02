@@ -48,9 +48,18 @@ jobs:
           key: og-images-${{ github.run_id }}
           restore-keys: og-images-
 
+      # 再生数キャッシュ（YouTube Data API）。key 未設定でも空キャッシュで続行。
+      - name: Restore view-count cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/yt-views.json
+          key: yt-views-${{ github.run_id }}
+          restore-keys: yt-views-
+
       - name: Build data from Google Sheet
         env:
           KZ_SHEET_URL: ${{ github.event.inputs.sheet_url }}
+          KZ_YT_API_KEY: ${{ secrets.KZ_YT_API_KEY }}
         run: python tools/build_site.py --google-sheet
 
       # README の件数表は build_site.py が書き換える。差分があれば自動コミットして

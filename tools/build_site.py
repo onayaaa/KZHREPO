@@ -26,9 +26,10 @@ import sys
 import time
 import traceback
 import unicodedata
+import urllib.error
 import urllib.request
 from collections import Counter, OrderedDict, defaultdict
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlencode, urljoin, urlsplit
 
 import openpyxl
 
@@ -37,6 +38,11 @@ DATA_DIR = os.path.join(ROOT, "kzhdata")
 OUT_DIR = os.path.join(ROOT, "site", "assets", "data")
 GOODS_CACHE = os.path.join(ROOT, "tools", "og-images.json")
 GOODS_CACHE_LEGACY = os.path.join(ROOT, "tools", "goods-images.json")
+# 播放量（YouTube Data API v3）：运行时缓存，已 gitignore；CI 由 actions/cache 延续。
+VIEWS_CACHE = os.path.join(ROOT, ".cache", "yt-views.json")
+YT_API_URL = "https://www.googleapis.com/youtube/v3/videos"
+YT_VIEWS_TTL = 6 * 3600  # 全量刷新间隔（秒）
+YT_VIEWS_BATCH = 50  # videos.list 单次 id 上限
 REPORT = []
 
 # 线上年册数据源：公開 Google 表格（--google-sheet 时才下载）
@@ -686,6 +692,190 @@ def attach_og_images(jobs, refresh=False):
     return stats
 
 
+# ---------------------------------------------------- 播放量（YouTube Data API）
+
+def _load_views_cache():
+    """读取 .cache/yt-views.json；缺失或损坏时返回空缓存（不抛异常）。"""
+    cache = {"ts": 0, "v": {}, "corrupt": False}
+    if not os.path.exists(VIEWS_CACHE):
+        return cache
+    try:
+        with open(VIEWS_CACHE, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:
+        cache["corrupt"] = True
+        return cache
+    if not isinstance(data, dict):
+        cache["corrupt"] = True
+        return cache
+    ts = data.get("ts")
+    if isinstance(ts, (int, float)) and not isinstance(ts, bool):
+        cache["ts"] = int(ts)
+    raw = data.get("v")
+    if isinstance(raw, dict):
+        for vid, n in raw.items():
+            if (
+                isinstance(vid, str)
+                and isinstance(n, int)
+                and not isinstance(n, bool)
+                and n >= 0
+            ):
+                cache["v"][vid] = n
+    return cache
+
+
+def _save_views_cache(cache):
+    """原子写入缓存（先写临时文件再替换）；失败返回 False，不影响构建。"""
+    try:
+        parent = os.path.dirname(VIEWS_CACHE)
+        if parent and not os.path.isdir(parent):
+            os.makedirs(parent)
+        tmp = VIEWS_CACHE + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(
+                {"ts": int(cache.get("ts") or 0), "v": cache.get("v") or {}},
+                fh,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            )
+            fh.write("\n")
+        os.replace(tmp, VIEWS_CACHE)
+        return True
+    except Exception:
+        return False
+
+
+def fetch_youtube_views(ids, key, timeout=20):
+    """按 50 个 ID 一批取 statistics.viewCount。
+
+    返回 (results, error, requests)。error 已脱敏（不含 key / 完整 URL）；
+    任一批次失败时中止后续批次，保留已成功取到的部分。
+    """
+    results = {}
+    requests = 0
+    if not ids or not key:
+        return results, "", 0
+    for start in range(0, len(ids), YT_VIEWS_BATCH):
+        chunk = ids[start:start + YT_VIEWS_BATCH]
+        query = urlencode(
+            {
+                "part": "statistics",
+                "id": ",".join(chunk),
+                "key": key,
+            }
+        )
+        req = urllib.request.Request(
+            YT_API_URL + "?" + query,
+            headers={
+                "User-Agent": "KZHREPO-build/1.0",
+                "Accept": "application/json",
+            },
+        )
+        requests += 1
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                payload = json.loads(resp.read(2000000).decode("utf-8", "ignore"))
+        except urllib.error.HTTPError as exc:
+            return results, "HTTP {}（第 {} 批起中止）".format(exc.code, requests), requests
+        except Exception as exc:
+            return results, "{}（第 {} 批起中止）".format(type(exc).__name__, requests), requests
+        items = payload.get("items") if isinstance(payload, dict) else None
+        if not isinstance(items, list):
+            return results, "响应格式异常（第 {} 批起中止）".format(requests), requests
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            vid = item.get("id")
+            stats = item.get("statistics")
+            raw = stats.get("viewCount") if isinstance(stats, dict) else None
+            try:
+                n = int(raw)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(vid, str) and vid and n >= 0:
+                results[vid] = n
+        time.sleep(0.05)
+    return results, "", requests
+
+
+def attach_view_counts(streams, refresh=False):
+    """为 streams 中的 YouTube 行补 vw（播放量）。
+
+    - 缓存新鲜时只补抓缓存里没有的新视频；超过 TTL 或 refresh 时全量刷新。
+    - 无 key 时只读缓存；API 失败保留旧缓存，构建继续。
+    """
+    rows = [s for s in streams if s.get("p") == "youtube" and s.get("v")]
+    ids = sorted({s["v"] for s in rows})
+    info = {
+        "rows": len(rows),
+        "ids": len(ids),
+        "cached_before": 0,
+        "cache_size": 0,
+        "fetched": 0,
+        "attached": 0,
+        "missing": 0,
+        "requests": 0,
+        "status": "empty",
+        "error": "",
+        "ts": 0,
+        "saved": False,
+        "corrupt": False,
+    }
+    if not ids:
+        return info
+
+    cache = _load_views_cache()
+    info["cached_before"] = len(cache["v"])
+    info["corrupt"] = cache["corrupt"]
+    info["ts"] = cache["ts"]
+    key = (os.environ.get("KZ_YT_API_KEY") or "").strip()
+    now = int(time.time())
+    full = refresh or not cache["ts"] or (now - cache["ts"]) >= YT_VIEWS_TTL
+    targets = ids if full else [vid for vid in ids if vid not in cache["v"]]
+
+    if key and targets:
+        results, error, requests = fetch_youtube_views(targets, key)
+        info["requests"] = requests
+        info["error"] = error
+        info["fetched"] = len(results)
+        if results:
+            cache["v"].update(results)
+            if full and not error:
+                cache["ts"] = now
+                info["ts"] = now
+            if full:
+                cache["v"] = {vid: n for vid, n in cache["v"].items() if vid in ids}
+            info["saved"] = _save_views_cache(cache)
+        if error:
+            info["status"] = "error"
+        elif full:
+            info["status"] = "ok"
+        else:
+            info["status"] = "incremental"
+    elif key:
+        info["status"] = "cached"
+    else:
+        info["status"] = "no-key"
+
+    for s in rows:
+        if s["v"] in cache["v"]:
+            s["vw"] = cache["v"][s["v"]]
+            info["attached"] += 1
+    info["missing"] = info["rows"] - info["attached"]
+    info["cache_size"] = len(cache["v"])
+    return info
+
+
+def _fmt_views_ts(ts):
+    if not ts:
+        return "未执行"
+    try:
+        return datetime.datetime.fromtimestamp(int(ts)).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return "—"
+
+
 def parse_live_time(ws):
     """直播时间 表：年合计，用于校验。返回 {year: hours_total}"""
     years = {}
@@ -799,6 +989,7 @@ def validate_year_workbook(wb, year):
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     refresh_og_images = "--refresh-og-images" in argv or "--refresh-goods-images" in argv
+    refresh_views = "--refresh-views" in argv
     use_google_sheet = "--google-sheet" in argv
     sheet_paths = {}
     years = local_years()
@@ -911,6 +1102,13 @@ def main(argv=None):
     goods_img = og_stats.get("goods") or {"ok": 0, "with_url": 0, "total": 0, "fetched": 0, "hosts": Counter()}
     events_img = og_stats.get("events") or {"ok": 0, "with_url": 0, "total": 0, "fetched": 0, "hosts": Counter()}
     subscribers.sort(key=lambda x: (x["d"], x["n"]))
+
+    # 播放量：构建时从 YouTube Data API 取（无 key / 失败时用缓存，构建继续）
+    views_info = attach_view_counts(streams, refresh=refresh_views)
+    if views_info["status"] != "empty":
+        print("views: {} ids, {} attached, {} missing, {} requests (status: {})".format(
+            views_info["ids"], views_info["attached"], views_info["missing"],
+            views_info["requests"], views_info["status"]))
 
     # ------------------------------------------------------------- aggregates
     live = [s for s in streams if s["k"] == "live"]
@@ -1279,7 +1477,29 @@ def main(argv=None):
         ", ".join("{}={}".format(k, v) for k, v in events_img["hosts"].most_common(5)) or "なし"))
     log("  画像は各リンク先の og:image を保存し、ブラウザで直リンク表示（ダウンロードなし）。")
     log("")
-    log("== 九、输出文件 ==")
+    log("== 九、播放量（YouTube Data API） ==")
+    log("  对象: {} 行 / {} 个唯一 ID".format(views_info["rows"], views_info["ids"]))
+    log("  缓存: 前 {} 条 → 后 {} 条 | 上次全量刷新: {}".format(
+        views_info["cached_before"], views_info["cache_size"], _fmt_views_ts(views_info["ts"])))
+    log("  附着: {} 行 / 未取得 {} 行 | 本次请求 {} 次、取得 {} 条".format(
+        views_info["attached"], views_info["missing"], views_info["requests"], views_info["fetched"]))
+    if views_info["corrupt"]:
+        log("  缓存文件损坏，已按空缓存处理")
+    status = views_info["status"]
+    if status == "no-key":
+        log("  状态: 未设置 KZ_YT_API_KEY，只使用缓存（{} 条可用）".format(views_info["cache_size"]))
+    elif status == "cached":
+        log("  状态: 缓存未超过 6 小时，未请求 API")
+    elif status == "incremental":
+        log("  状态: 只补抓了缓存缺少的视频")
+    elif status == "ok":
+        log("  状态: 全量刷新完成" + ("" if views_info["saved"] else "（缓存写入失败，下次会重抓）"))
+    elif status == "error":
+        log("  状态: 更新失败，保留旧缓存：{}".format(views_info["error"] or "未知错误"))
+    else:
+        log("  状态: 没有可处理的视频")
+    log("")
+    log("== 十、输出文件 ==")
     for name in ("meta.js", "stats.js", "partners.js", "songs.js", "events.js", "goods.js", "streams.js"):
         p = os.path.join(OUT_DIR, name)
         log("  {:<12} {:>8} KB".format(name, round(os.path.getsize(p) / 1024.0, 1)))
