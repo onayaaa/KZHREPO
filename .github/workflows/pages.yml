@@ -1,11 +1,12 @@
-name: Deploy to GitHub Pages
+name: Deploy to Vercel
 
 on:
   push:
     branches: [main, master]
-  # 毎時 :17 に Google スプレッドシートから最新の年冊を取り直して再ビルド（年は月表から自動判定）
+  # 12 時間ごと :17（UTC 00:17 / 12:17 = JST 09:17 / 21:17）に Google スプレッドシートから
+  # 最新の年冊を取り直して再ビルド（年は月表から自動判定）
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */12 * * *"
   workflow_dispatch:
     inputs:
       sheet_url:
@@ -15,11 +16,9 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: true
 
 jobs:
@@ -40,7 +39,7 @@ jobs:
       - name: Install dependencies
         run: pip install openpyxl
 
-      # og:image キャッシュ。毎時の再取得で失敗 URL を叩き続けないよう引き継ぐ。
+      # og:image キャッシュ。ビルドのたびに失敗 URL を叩き続けないよう引き継ぐ。
       - name: Restore og:image cache
         uses: actions/cache@v4
         with:
@@ -64,7 +63,7 @@ jobs:
 
       # README の件数表は build_site.py が書き換える。差分があれば自動コミットして
       # GitHub 上の README も最新にする（GITHUB_TOKEN の push は workflow を再実行しない）。
-      # 失敗してもページ公開は止めない（continue-on-error）。
+      # 失敗してもデプロイは止めない（continue-on-error）。
       - name: Commit README stats
         continue-on-error: true
         run: |
@@ -78,25 +77,16 @@ jobs:
           git commit -m "chore(readme): update stats"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
-      # enablement: true → Pages が未設定でもこのステップで有効化する
-      # （Settings → Pages → Source = GitHub Actions を手で押したのと同じ状態になる）
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          enablement: true
+          node-version: "22"
 
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      # Vercel プロジェクトは Git 連携せず、この CLI デプロイだけを使う（二重デプロイ防止）。
+      # 失敗時は Vercel 側の直前の production deployment がそのまま残る。
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@68.4.0 deploy --prod --yes --token "$VERCEL_TOKEN"

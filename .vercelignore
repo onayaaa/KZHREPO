@@ -1,0 +1,16 @@
+.cache/
+.dsh/
+.tmp/
+.backup/
+.hallmark/
+.pnpm-store/
+.github/
+design-system/
+kzhdata/
+tools/
+__pycache__/
+README.md
+README.zh.md
+README.ja.md
+MAINTAINER.md
+DESIGN.md

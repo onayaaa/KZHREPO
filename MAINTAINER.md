@@ -11,9 +11,9 @@
 KZHREPO/
 ├─ kzhdata/                         数据源（只读，脚本不写回）
 │  └─ 葛葉仓库2018.xlsx … 2026.xlsx
-├─ site/                              ← GitHub Pages 公开的就是这个目录
+├─ site/                              ← Vercel 公开的就是这个目录（GitHub Pages 已停用）
 │  ├─ index.html                     单页外壳（中日双语，ja 默认）
-│  ├─ 404.html / robots.txt / .nojekyll
+│  ├─ 404.html / robots.txt / .nojekyll（.nojekyll 为 Pages 时代遗留）
 │  └─ assets/
 │     ├─ css/site.css                设计令牌 + 组件样式 + Geist @font-face
 │     ├─ fonts/geist-latin.woff2     拉丁可变字体（29 KB，自托管）
@@ -24,7 +24,9 @@ KZHREPO/
 │     └─ data/*.js                   生成数据（window.KZ.*）+ build-report.txt
 ├─ tools/build_site.py               xlsx → 站点数据（openpyxl）
 ├─ tools/build_icons.mjs             从 npm reicon 生成 icons.js（node）
-├─ .github/workflows/pages.yml       push 到 main/master 时重建并发布
+├─ .github/workflows/pages.yml       文件名沿用；push / 每 12 小时重建并部署到 Vercel
+├─ vercel.json                       Vercel 静态配置（outputDirectory=site）
+├─ .vercelignore                     只上传 site/ 与 vercel.json
 ├─ design-system/kuzuha-archive/     ui-ux-pro-max 产物（MASTER.md / tokens.css / tokens.json）
 └─ README.md / README.zh.md / README.ja.md / MAINTAINER.md
 ```
@@ -65,13 +67,13 @@ KZHREPO/
 
 ### 播放量（YouTube Data API v3）
 
-- 构建时把 `streams.js` 里所有 YouTube 视频的播放量取回来：`videos.list`、`part=statistics`，每批最多 50 个 ID，1 单位/次。当前约 4,960 个唯一 ID，全量约 100 次请求；YouTube 默认配额 10,000 单位/天，默认 6 小时刷新一次（约 400 单位/天）。
+- 构建时把 `streams.js` 里所有 YouTube 视频的播放量取回来：`videos.list`、`part=statistics`，每批最多 50 个 ID，1 单位/次。当前约 4,960 个唯一 ID，全量约 100 次请求；构建每 12 小时一次，缓存 TTL 6 小时，因此定时构建通常都会全量刷新（约 100 次请求/次、约 200 单位/天），远低于 YouTube 默认 10,000 单位/天。
 - API key 从环境变量 `KZ_YT_API_KEY` 读取；GitHub Actions 里用同名 secret 注入。本地预览：
   ```powershell
   $env:KZ_YT_API_KEY = "<key>"
   & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --refresh-views
   ```
-- 缓存 `.cache/yt-views.json`（已 gitignore，CI 用 `actions/cache` 跨运行延续），结构 `{"ts": <epoch>, "v": {videoId: 播放量}}`。缓存未超过 6 小时时只补抓新出现的视频 ID；`--refresh-views` 强制全量。
+- 缓存 `.cache/yt-views.json`（已 gitignore，CI 用 `actions/cache` 跨运行延续），结构 `{"ts": <epoch>, "v": {videoId: 播放量}}`。缓存未超过 6 小时时只补抓新出现的视频 ID；由于定时构建每 12 小时一次，通常每次都会全量刷新；手动运行若距上次不足 6 小时会复用缓存；`--refresh-views` 强制全量。
 - 取到的值写进 `streams[].vw`；取不到（非公开/删除/API 失败）保留缓存旧值，没有就留空，前端不显示。API 失败不会让构建失败；报告第九节记录对象数、缓存数、请求数、成功/缺失与脱敏后的状态，key 不会写入报告或日志。
 - 从未配置 key 时构建照常，只是没有播放量。首次配置：Google Cloud 建项目 → 启用 **YouTube Data API v3** → 创建 API key（建议只限制到该 API，不加 IP 限制）→ 仓库 Settings → Secrets and variables → Actions → New repository secret，名字 **`KZ_YT_API_KEY`**。
 
@@ -175,7 +177,7 @@ KZHREPO/
 - **移动端抽屉导航**：`#nav-toggle`（≤767px 才显示，Reicon `menu`/`x` 切换）+ `#nav-scrim` + `#site-nav.is-open`；`setNav(open)` 负责 class、`aria-expanded`、`body.is-nav-open`（锁滚动）、焦点进出；抽屉底色为 `--bg-deep #0e0d0a`，宽度 80vw/320，链接用 Geist 16px，当前页带 2px 纸白下划线；隐藏抽屉的规则挂在 `html.js` 下（脚本关闭时导航保持可见），`index.html` 头部有一行 `document.documentElement.classList.add("js")`。底部 `.nav-meta` 放最终更新/年份/GitHub。`bindNav()` 绑定汉堡、遮罩、导航链接、Esc、`resize`（≥768 自动关闭），`hashchange` 与语言切换也会 `setNav(false)`。
 - **一緒の曲（コラボ相手详情页）**：`songRow(s, true)` 在行首插入 `.take-song`（明朝 17px），列表容器用 `.takes--titled`；歌页的 `songGroupCard` 调用 `songRow(s)` **不传第二个参数**——不要写成 `.map(songRow)`，`map` 会把索引当作 `withTitle` 传进去，导致分组内也冒出曲名。窄屏 `.takes--titled .take-play` 下移一行，避免和曲名重叠。
 - **封面**：`thumbFor()` 输出 `maxresdefault.jpg`（1280×720），`streamCard` 的 `onerror` 先换成 `hqdefault`、再失败就移除 `<img>` 露出占位层。高分屏清晰度依赖这一步，不要改回 `mqdefault`。
-- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=`、`ASSET_V` 与 `404.html` 的样式表，当前为 35），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
+- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=`、`ASSET_V` 与 `404.html` 的样式表，当前为 36），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
 - **ゲーム页**：`tools/build_site.py` 用非游戏桶（`NON_GAME`：雑談・歌・案件・公式番組・未分類 等）和含 `/` 的多标题合写过滤后，按总时长取前 60 生成 `site/assets/data/games.js`（`window.KZ.games`），每条含 `n/s/h/l/f`、`y`（年→[本数, 小时]）、`p`（Top8 共演者）。前端 `viewGames()` 是列表（`.partner-row` 复用），`gameDetail()` 仿コラボ相手个人页；`state.g` 要登记进 `parseHash`/`sameState`/`currentHash`/`hasFilters`/`clear`，CTA 用 `data-act="gamefilter"` → `navigate("streams",{c:g.n})`。
 - **图表自适应与里程碑**：`charts.js` 的 `viewW(min)` 按窗口宽度把 viewBox 收到 `min(820, clientWidth-48)`。年度柱在窄屏（<560）按容器宽度重新分配柱宽与间距，并只画**偶数年**标签（2018/2020/…/2026），保证绘制后的字号不低于 12px；不要改回固定 36px 柱宽 + 全部 9 个年份标签。CSS 在 ≤767px 把 `.chart text` 提到 14px。趋势/订阅折线带 `pathLength="1"`，由 `.chart.is-draw .series-line` 做一次性 900ms 画线。月度折线在窄屏只显示 4 个均匀分布的年份标签（`yearLabelIndexes`），避免 2018-2026 九个标签互相压住；桌面仍显示全部年份。y 轴 tick 不再硬编码 `h`，由 `.axis-unit` 显示 `chart.hoursUnit`。登録者数折线用 `MARKS = [500000,1000000,1500000,2000000]` 找首次到达点，画虚线 + 点 + `50万` + `YYYY-MM`（`.milestone*`，`aria-hidden`），不要给它加交互事件。
 
@@ -187,54 +189,64 @@ KZHREPO/
 - 图标：Reicon（`reicon@1.2.5`），本地生成，无 CDN 请求；线宽 1.5px，看板尺寸 24×24，显示时统一 `.icon` 18px。
 - 想换成 Web 字体：把 woff2 放进 `site/assets/fonts/`，在 `site.css` 顶部加 `@font-face` 并把对应变量前移即可（注意 CJK 子集体积）。
 
-## 7. 发布到 GitHub Pages
+## 7. 发布到 Vercel
+
+站点由 GitHub Actions 构建（push + 每 12 小时定时），再用 Vercel CLI 发布 `site/`；**不再使用 GitHub Pages**。
 
 | 文件 | 作用 |
 | --- | --- |
-| `.github/workflows/pages.yml` | push 到 main/master **或每小时定时**：装 openpyxl → 恢复 og:image 缓存 → `tools/build_site.py --google-sheet`（线上册从 Google 表格下载，年份按月份表自动识别）→ README 件数有变化就自动提交 → 发布 `site/` |
-| `site/.nojekyll` | 跳过 Jekyll |
-| `site/404.html` / `site/robots.txt` | 404 页 / 抓取允许 |
+| `.github/workflows/pages.yml` | 文件名沿用（避免修改文件名导致定时任务重新注册）。push 到 main/master **或每 12 小时定时**：装 openpyxl → 恢复 og:image / 播放量缓存 → `tools/build_site.py --google-sheet`（线上册从 Google 表格下载，年份按月份表自动识别）→ README 件数有变化就自动提交 → `vercel deploy --prod` 发布 `site/` |
+| `vercel.json` | Framework 选 Other、跳过构建、`outputDirectory: "site"`；`/assets/data/*` 设 300 秒缓存 |
+| `.vercelignore` | 只上传 `site/` 与 `vercel.json`，不把 xlsx / 工具脚本传到 Vercel |
+| `site/.nojekyll` | GitHub Pages 时代遗留；Vercel 不使用，保留以便回滚 |
+| `site/404.html` / `site/robots.txt` | 404 页 / 抓取允许；404 用 `<base href="/">` 适配 Vercel 的任意路径 |
 
-### 首次发布
+### 首次发布（Vercel）
 
-```powershell
-cd D:\DSH\KZHREPO
-git init
-git add .
-git commit -m "葛葉 データアーカイブ"
-git branch -M main
-git remote add origin https://github.com/<账号>/<仓库名>.git
-git push -u origin main
-```
+1. Vercel 注册/登录，在本仓库执行（需要本机 Node.js 20+，先用 `node -v` 确认；没有的话先安装 Node LTS）：
+   ```powershell
+   # Windows PowerShell：执行策略禁止 npx.ps1 时，用同目录的 npx.cmd 绕过
+   npx.cmd vercel@68.4.0 login
+   # 目录名 KZHREPO 是大写，link --yes 会拿它当项目名而报 400；必须显式创建小写项目
+   npx.cmd vercel@68.4.0 project create kzhrepo
+   npx.cmd vercel@68.4.0 link --yes --project kzhrepo
+   ```
+   如果 `vercel` 提示有多个 team，给两条命令都加 `--scope <team-slug>`（这次是 `yaka10`）。如果不想用 `.cmd`，也可以只在当前窗口临时放开：
+   ```powershell
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+   npx vercel@68.4.0 login
+   npx vercel@68.4.0 project create kzhrepo
+   npx vercel@68.4.0 link --yes --project kzhrepo
+   ```
+   创建项目 `kzhrepo`；Root Directory 保持仓库根目录，**不要 Connect Git**（否则 push 会被 Vercel 再部署一次）。
+2. 打开 `.vercel/project.json`，记录 `orgId`、`projectId`。
+3. Vercel → Account Settings → Tokens → 创建 token。
+4. GitHub 仓库 → Settings → Secrets and variables → Actions，新增 `VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID`。
+5. 提交并 push 本次迁移；Actions → `Deploy to Vercel` → Run workflow；成功后访问 `https://kzhrepo.vercel.app/`。
+6. 验证通过后：仓库 Settings → Pages → Source = **None**（旧 Pages 站点停止）；可选删除 `github-pages` environment。
 
-1. 先在 GitHub 建**空仓库**（不要勾 README/.gitignore/License）。
-2. 仓库 → Settings → Pages → Source 选 **GitHub Actions**。
-3. Actions 里等 `Deploy to GitHub Pages` 变绿，地址是 `https://<账号>.github.io/<仓库名>/`。
-
-**报 `Get Pages site failed … Not Found`**：说明 Pages 还没启用。二选一：
-1. 手动开：Settings → Pages → Source = GitHub Actions → Re-run failed jobs；
-2. workflow 里 `configure-pages` 已带 `enablement: true`，重新 push / Re-run 即会自动启用（Organization 禁止成员开启 Pages 时会失败，需管理员）。
-
-**如果 Pages 之前是 branch 模式**，必须手动切成 GitHub Actions，`enablement` 不覆盖旧配置。
+> secrets 未配置时 Deploy 步骤会失败；补好 secrets 后重新 Run workflow。构建和 README 提交仍会完成。
 
 ### 之后的更新
 
-改线上 Google 表格后**不需要 push**：每小时 `:17` 的定时任务会重新下载表格并发布，最多约 1 小时生效（新建仓库或刚加 `schedule` 时 GitHub 可能要数小时才注册，见下）；想立刻发可以 Actions → `Deploy to GitHub Pages` → Run workflow（可选填 `sheet_url`）。本地年册（`kzhdata/` 里的 xlsx，含换年后的旧年册）改完仍需 `git push`。页脚年份区间由 `meta.years` 自动生成，不用手改。GitHub Pages 缓存 `max-age=600`（10 分钟），刚发布看不到变化属正常，Ctrl+F5。
+改线上 Google 表格后**不需要 push**：每 12 小时 `:17`（UTC 00:17 / 12:17 = JST 09:17 / 21:17 = 中国 08:17 / 20:17）的定时任务会重新下载表格并部署，最多约 12 小时生效；想立刻发可以 Actions → `Deploy to Vercel` → Run workflow（可选填 `sheet_url`）。本地年册（`kzhdata/` 里的 xlsx，含换年后的旧年册）改完仍需 `git push`。页脚年份区间由 `meta.years` 自动生成，不用手改。数据文件在 `vercel.json` 里设 `max-age=300`，HTML 走 Vercel 默认缓存；刚发布看不到变化时 Ctrl+F5。
 
-- 定时任务失败时 `deploy` 被跳过，线上保持上一次成功的版本；失败原因看 Actions 日志或构建产物 `site/assets/data/build-error.txt`。
-- **公开仓库的 schedule 在 60 天没有新提交时会被 GitHub 自动停用**（会收到 "scheduled workflow disabled" 邮件）：到 Actions 里 Enable，或 `gh workflow enable pages.yml`，或随便 push 一次。
-- **刚给 workflow 加上或修改 `schedule` 后**，GitHub 需要时间注册新的 cron，第一次 `Scheduled` 运行可能延迟数小时（新账户/新仓库更明显）；期间想要立刻构建就 push 一次或 Actions → Run workflow。确认定时已生效：Actions 运行列表里出现触发方式为 `schedule` 的运行。
-- `tools/og-images.json` 通过 actions/cache 在每次运行间传递，避免每小时重抓那 44 个失败的 og:image 链接。
-- `.cache/yt-views.json` 同样通过 actions/cache 延续（不进仓库）；仓库 secret `KZ_YT_API_KEY` 需要配置一次，见第 2 节。secret 缺失或写错时构建照常，只是没有播放量。
-- README 件数表由 CI 构建后自动提交（workflow 需要 `permissions: contents: write`；GITHUB_TOKEN 的 push 不会再触发新的 workflow）。如果仓库把 Actions 权限设成只读，需要到 Settings → Actions → General → Workflow permissions 改成 Read and write，否则提交步骤会失败（失败也只影响 README 提交，页面仍会照常发布）。
+- 定时任务失败时 Deploy 失败，Vercel 保留上一次成功的 production deployment；失败原因看 Actions 日志或构建产物 `site/assets/data/build-error.txt`。
+- **公开仓库的 schedule 在 60 天没有新提交时会被 GitHub 自动停用**：到 Actions 里 Enable，或 `gh workflow enable pages.yml`（文件名沿用），或随便 push 一次。
+- **刚修改 `schedule` 后**，GitHub 需要时间注册新的 cron，第一次 `Scheduled` 运行可能延迟数小时；期间想立即构建就 push 一次或 Actions → Run workflow。确认定时已生效：Actions 运行列表出现触发方式为 `schedule` 的运行。
+- `tools/og-images.json` 通过 actions/cache 在每次运行间传递，避免反复重抓失败的 og:image 链接。
+- `.cache/yt-views.json` 同样通过 actions/cache 延续（不进仓库）；`KZ_YT_API_KEY` 见第 2 节。secret 缺失或写错时构建照常，只是没有播放量。
+- README 件数表由 CI 构建后自动提交（`permissions: contents: write`；GITHUB_TOKEN 的 push 不会再触发 workflow）。如果 Actions 权限是只读，需要到 Settings → Actions → General → Workflow permissions 改成 Read and write；失败只影响 README，部署仍继续。
+- Vercel Hobby：每天 100 次部署、100 GB 流量；当前 2 次/天 + push，远低于额度。
 
-**改了 css / js 时**：把 `site/index.html` 里所有 `?v=N` 与 `app.js` 顶部的 `ASSET_V` 同时 +1，再提交。否则 CDN/浏览器可能继续用旧文件，出现「HTML 是新的、样式还是旧的」这种半更新状态。
+**改了 css / js 时**：把 `site/index.html` 里所有 `?v=N` 与 `app.js` 顶部的 `ASSET_V` 同时 +1，再提交。否则浏览器可能继续用旧文件，出现「HTML 是新的、样式还是旧的」这种半更新状态。
 
 ### 自定义域名（可选）
 
-1. 域名商加 CNAME 指向 `<账号>.github.io`。
-2. Settings → Pages → Custom domain 填域名（会生成 `site/CNAME`）。
-3. 勾选 Enforce HTTPS。境外服务器**不需要 ICP 备案**。
+1. Vercel 项目 → Settings → Domains 添加域名。
+2. 域名商加 CNAME：一般指向 `cname.vercel-dns.com`；大陆访问优先 `cname-china.vercel-dns.com`。
+3. HTTPS 由 Vercel 自动签发。境外服务器**不需要 ICP 备案**；若解析到大陆节点则需备案。
+4. 绑定后把 README / MAINTAINER 里的 URL 换成新域名。
 
 ### 体积
 
@@ -247,7 +259,8 @@ git push -u origin main
 - 非官方数据；名字变体未合并（报告第七节列出只出现 1 次的 300 人）。
 - 2023 年以后的共演時間用「联动」表的数值，表里没有的相手在那些年就是 0（大会・スト鯖だけの相手はこの形になる）。2022 年以前は配信全尺の自算で、そちらは実際の共演時間より大きめ。
 - 封面取自 YouTube `maxresdefault`（1280×720）；取不到时依次降级 `hqdefault`、占位块。非 YouTube 平台的配信只有占位。
-- 播放量来自 YouTube Data API，构建时更新（最多约 6 小时延迟）；已删除/私享视频、非 YouTube 平台没有播放量。直播中的数字会继续变化。
+- 播放量来自 YouTube Data API，构建时更新（每 12 小时构建一次，最多约 12 小时延迟）；已删除/私享视频、非 YouTube 平台没有播放量。直播中的数字会继续变化。
+- Vercel 的 `*.vercel.app` 在中国大陆可能被墙或很慢；需要时绑定自定义域名（大陆优先 `cname-china.vercel-dns.com`）。Netlify 也无法保证大陆访问。
 - 手机端导航是抽屉（`#nav-toggle`）；`html`/`body` 设了 `overflow-x: clip`，新增横向滚动容器时请放在 `.heat-wrap` / `.table-wrap` 这类局部容器里，不要让它撑破页面。
 - 2026 年数据截止 2026-11-30。
 

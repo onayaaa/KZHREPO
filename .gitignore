@@ -4,8 +4,12 @@
 .backup/
 .pnpm-store/
 .hallmark/
+.vercel/
 __pycache__/
 *.pyc
 site/assets/data/build-error.txt
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*
