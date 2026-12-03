@@ -139,7 +139,7 @@ python tools/build_site.py --google-sheet
 - **页面注释**：`pageNote(extraKey)` 生成 `.page-note`（标题下方 13px 弱化小字）；`pageHead()` 默认附带 `notes.page`「个人统计，可能有偏差」，概要 masthead、联动/游戏详情页手动插入 `pageNote()`。联动列表页与个人页额外传 `notes.partnersOld`（2018–2022 时长按配信长度算、偏大）。
 - **顶栏标记**：`index.html` 的 `.wordmark` 里是「葛葉」+ 内联 SVG `.wordmark-bat`（viewBox 24×16、显示 18×12、`fill: var(--accent)`），`site.css` 只管尺寸与 8px 间距；`site/404.html` 已改为引用 `site.css?v=33` 复用同一套 token 与组件，改标记时两处一起改。
 - **概要页联动条**：`.b-name` 是链接/按钮，默认 `text-decoration: none`，只有 hover / `:focus-visible` 才显示下划线；右侧游戏列表同样无静态下划线，不要再加常显 underline。
-- **指标格式**：`hoursText()` 统一精度（<1000h 一位、≥1000h 取整、去掉 `.0`）；KPI 配信用 `unit.streams`（本/次），歌用 `songGroups(songs).length` 得 243 曲、label 写「歌 / 368 歌唱」。不要再把 368 叫「曲」或把配信叫「件」。
+- **指标格式**：`hoursText()` 统一精度（<1000h 一位、≥1000h 取整、去掉 `.0`）；KPI 配信用 `unit.streams`（本/次），歌用 `songGroups(songs).length` 得 242 曲、label 写「歌 / 368 歌唱」。不要再把 368 叫「曲」或把配信叫「件」。
 - **筛选栏/手机 sheet**：桌面仍是 `.filter` + `.filter-panel` 多级菜单；≤767px 隐藏横向触发器，改成一个 `.filter-open` 按钮 + `#filter-sheet` 全屏 sheet。sheet 由 `renderFilters()` 用 `sheetGroupHtml()` 生成，选年就在 sheet 内展开月；`setFilterSheet()` 负责焦点、Esc、滚动锁和 `body.is-filter-open`。
 - **列头/排序**：联动/游戏列表使用 `.partner-head`，歌曲使用 `.takes-head`；五个列表统一用 `data-act="sortsel"`，`sort` 写入 URL（`parseHash` / `currentHash` / `sameState`）。默认值：collabs/games=`h`，其余=`new`。
 - **播放量**：`streams[].vw` 是构建时写入的整数（缺省＝未取得）。卡片 `.card-meta` 依次「日期／时长／种类／播放量」；`viewsText()` 对 ≥1万 用一位小数的「万」（`1.2万回再生`），否则千分位（`9,999 回再生`），单位走 `unit.views`（ja 回再生 / zh 次播放）。排序值 `views` 只加在 streams（`SORT_OPTIONS.streams` 与 `viewStreams()` 的选项要同步），降序、同数按日期降序、无播放量排最后；`sort=views` 由现有 `parseHash` / `currentHash` 自动处理。标题下的 `notes.views` 只在至少一条播放量存在时出现。

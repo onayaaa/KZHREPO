@@ -194,6 +194,18 @@ def game_name(s):
     return GAME_ALIASES.get(s, s)
 
 
+# 曲名の表記ゆれ（左＝ゆれ、右＝正）。記号の全角/半角違いだけの同一曲を寄せる。
+SONG_TITLE_ALIASES = {
+    "Fam☆Fam☆Time！": "Fam☆Fam☆Time!",
+}
+
+
+def song_title(v):
+    """曲名を正規化する（表記ゆれの統合）。"""
+    t = norm(v)
+    return SONG_TITLE_ALIASES.get(t, t)
+
+
 def norm_name(s):
     """人名を正規化する：半角中黒を全角に寄せ、既知の表記ゆれを正しい名前に揃える。
 
@@ -569,7 +581,7 @@ def parse_songs(ws):
     songs = []
     for r in range(2, ws.max_row + 1):
         title_cell = ws.cell(r, 2)
-        title = norm(title_cell.value)
+        title = song_title(title_cell.value)
         if not title:
             continue
         dt = to_date(ws.cell(r, 1).value)

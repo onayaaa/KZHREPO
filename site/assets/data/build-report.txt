@@ -99,4 +99,4 @@
   events.js        79.5 KB
   goods.js         60.0 KB
   streams.js     1827.2 KB
-  README: 変更なし
+  README: README.md、README.zh.md の件数表を更新
