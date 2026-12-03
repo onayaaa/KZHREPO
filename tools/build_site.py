@@ -72,6 +72,119 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+# 人名の表記ゆれ（左＝ゆれ、右＝正）。中点は norm_name() で全角に寄せた後の形で書く。
+# 追加するときは「同じ人か」を必ず確認する（別人を混ぜると統計が壊れる）。
+NAME_ALIASES = {
+    # 大小文字・全角半角・空白
+    "ceros": "Ceros",
+    "Day１": "Day1",
+    "alelu": "Alelu",
+    "Ｒａｓ": "Ras",
+    "RAS": "Ras",
+    "Ta1yo": "ta1yo",
+    "Pinky": "pinky",
+    "Vuelo": "vuelo",
+    "kamito": "Kamito",
+    "wokka": "Wokka",
+    "pepper": "Pepper",
+    "H1NAN": "H1NaN",
+    "ＣＲおじじ": "CRおじじ",
+    "Ha Yun": "HaYun",
+    "Go_Tsukishima": "GoTsukishima",
+    # 記号・長音・残留括弧
+    "ウル＝ケン・ノース": "ウル=ケン・ノース",
+    "フレン・Ｅ・ルスタリオ": "フレン・E・ルスタリオ",
+    "ふ~ど": "ふ～ど",
+    "り-り": "りーり",
+    "コーサカ)": "コーサカ",
+    "ハメコ": "ハメコ。",
+    "(三枝明那)": "三枝明那",
+    # 誤記
+    "だるまいずごっと": "だるまいずごっど",
+    "ビーナッツくん": "ピーナッツくん",
+    "tekera": "takera",
+    "MATHER3": "MOTHER3",
+    "白河しろせ": "白河しらせ",
+    "ソフィア・バレンタイン": "ソフィア・ヴァレンタイン",
+    "Eurience": "Euriece",
+    "shomaru7": "syomaru7",
+    # 漢字・ローマ字の併記
+    "釈迦": "SHAKA",
+    "SYAKA": "SHAKA",
+    "エリーラ・ペンドラ": "Elira Pendora",
+    # 略称・活動名の新旧
+    "スタンミじゃぱん": "スタンミ",
+    "スタンミジャパン": "スタンミ",
+    "しんじ": "しんじさん",
+    "まさのり": "まさのりch",
+    "Foy": "DJFoy",
+    "おじじ": "CRおじじ",
+    # 同じ人の活動名違い（本名・別名）
+    "StylishNoob": "関優太",
+    "トナカイト": "ヘンディー",
+    # 注記・截断の掃除（表記ゆれではなく、セルに混ざった残骸）
+    "UMA(しかさん)": "UMA",
+    "ケリン(録音)": "ケリン",
+    "MATE(アンジョー": "アンジョー",
+    # 同じ人の打ち間違い（MOTHER4 は MOTHER3 の誤記）
+    "MOTHER4": "MOTHER3",
+}
+
+# 1 セルに複数名が入ってしまったもの（分割して別々の共演者として数える）
+NAME_SPLITS = {
+    "叶 夢追翔": ("叶", "夢追翔"),
+    # 不明な 2 名は捨てて、判明している 叶 だけを残す
+    "叶 ？ ？": ("叶",),
+}
+
+# 共演者として数えない語（本人・単独・组合名）
+SKIP_NAMES = ("葛葉", "ソロ", "コラボ", "自身", "にじさんじ")
+
+# ゲーム名の表記ゆれ（左＝ゆれ、右＝正）。content 列にそのまま適用する。
+# 同じゲームの別表記だけを入れる。シリーズの別作品・続編は入れない。
+GAME_ALIASES = {
+    # 英字名とカタカナ名の併記
+    "スプラトゥーン3": "Splatoon3",
+    "オーバーウォッチ2": "Overwatch2",
+    "マリオカート8 デラックス": "マリオカート8DX",
+    "RUST": "Rust",
+    "ポケットモンスターシールド": "ポケットモンスター シールド",
+    # 誤記・全角半角
+    "モンスタハンター：ワールド": "モンスターハンター：ワールド",
+    "モンスターハンターワールド：アイスボーン": "モンスターハンター：ワールド",
+    "CoD：BO4": "CoD:BO4",
+    "COD:MW": "CoD:MW",
+    "Overcooked 2": "Overcooked2",
+    "PUMMEL PARTY": "Pummel Party",
+    "FallGuys": "Fall Guys",
+    "AmongUs": "Among Us",
+    "ストリートファイターV": "ストリートファイターⅤ",
+    "バイオハザードヴィレッジ": "バイオハザード ヴィレッジ",
+    "勝利の女神：NIKKE": "勝利の女神:NIKKE",
+    "REMATCH": "Rematch",
+    "桃太郎電鉄～昭和平成令和も定番!～": "桃太郎電鉄 ～昭和 平成 令和も定番！～",
+    # 誤記の修正（別作品は統合しない）
+    "CoD:WORZONE": "CoD:WARZONE",
+    # シリーズ名の表記統一（VI と VII は別作品なので統合しない）
+    "CivilizationVI": "Civilization VI",
+    "Sid Meier's Civilization VII": "Civilization VII",
+}
+
+
+def game_name(s):
+    """ゲーム名の表記ゆれを正しい名前に揃える（content 列用）。"""
+    return GAME_ALIASES.get(s, s)
+
+
+def norm_name(s):
+    """人名を正規化する：半角中黒を全角に寄せ、既知の表記ゆれを正しい名前に揃える。
+
+    例: 「エクス･アルビオ」→「エクス・アルビオ」、`ceros` → `Ceros`。
+    """
+    name = norm(s).replace("\uff65", "\u30fb")
+    return NAME_ALIASES.get(name, name)
+
+
 def split_names(value):
     """拆分共演者/成员列。"""
     if value is None:
@@ -82,13 +195,14 @@ def split_names(value):
     parts = re.split(r"[、,，/／;；\n]+", s)
     out = []
     for p in parts:
-        p = norm(p)
+        p = norm_name(p)
         if not p:
             continue
-        if p in ("葛葉", "ソロ", "コラボ", "自身"):
-            continue
-        if p not in out:
-            out.append(p)
+        for name in NAME_SPLITS.get(p, (p,)):
+            if name in SKIP_NAMES:
+                continue
+            if name not in out:
+                out.append(name)
     return out
 
 
@@ -288,7 +402,7 @@ def parse_month_sheet(ws, year, month, ctx):
                 "t": norm(b),
                 "u": cell_link(cb),
                 "m": 0.0,
-                "c": norm(c),
+                "c": game_name(norm(c)),
                 "e": norm(e),
                 "r": partners,
                 "n": norm(g),
@@ -305,7 +419,7 @@ def parse_month_sheet(ws, year, month, ctx):
         elif has_body and cur is not None:
             seg = {}
             if norm(c):
-                seg["c"] = norm(c)
+                seg["c"] = game_name(norm(c))
             if norm(f):
                 extra = split_names(f)
                 for name in extra:
@@ -899,7 +1013,7 @@ def parse_renzoku(ws):
     """联动20XX：返回 {name: hours}"""
     out = {}
     for r in range(2, ws.max_row + 1):
-        name = norm(ws.cell(r, 1).value)
+        name = norm_name(ws.cell(r, 1).value)
         if not name:
             continue
         v = num(ws.cell(r, 14).value)
@@ -1234,13 +1348,17 @@ def main(argv=None):
                 p["f"] = s["d"]
     for sg in songs:
         for name in sg["r"]:
-            partner_map[name]["so"] += 1
+            # 歌・大会だけに登場する相手は streams 側で名前が入らないので、ここで必ず入れる
             p = partner_map[name]
+            p["n"] = name
+            p["so"] += 1
             if not p["l"] or sg["d"] < p["l"]:
                 p["l"] = sg["d"]
     for ev in events:
         for name in ev["members"]:
-            partner_map[name]["ev"] += 1
+            p = partner_map[name]
+            p["n"] = name
+            p["ev"] += 1
     # 2023 年以后的联动时长直接采用「联动20XX」表的值（表里没有的相手、值为 0 的年份记 0）。
     # 本数（s）仍按配信记录数（表里没有本数）。
     for p in partner_map.values():

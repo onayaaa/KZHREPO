@@ -117,7 +117,7 @@ python tools/build_site.py --google-sheet
 - 同一月份不要同时出现在两本年册（脚本按册子年份解析、跨文件不去重，会双份）；月份 sheet 必须放在同年册。
 - 更新后看三处：命令行计数、`build-report.txt` 第三节（差异突变）、第五节（无时长/无链接/ID 唯一=否）。
 
-当前结果：**5470 streams（3776 配信 / 480 番組 / 126 歌 / 986 切り抜き / 102 Shorts）、13679 h（配信のみ）、368 歌（其中 126 本「歌」配信）、215 大会企画、120 合集、221 グッズ（うち 193 件が og:image 取得済み）、904 コラボ相手**；区间 2018-03-08〜2026-11-30。
+当前结果：**5472 streams（3783 配信 / 480 番組 / 122 歌 / 985 切り抜き / 102 Shorts）、13687 h（配信のみ）、368 歌（其中 122 本「歌」配信）、216 大会企画、120 合集、221 グッズ（うち 193 件が og:image 取得済み）、837 コラボ相手**；区间 2018-03-08〜2026-12-02。
 
 ## 4. 里程碑修正
 
@@ -152,7 +152,7 @@ python tools/build_site.py --google-sheet
   node tools/build_icons.mjs
   ```
 - `charts.js`：`KZCharts.trend / yearlyBars / heatmap / subscribers / installTooltips`，纯手写 SVG，无第三方库、无渐变（深色细线 + 单一强调色）。概要页首次挂载时给折线加 `.is-draw`（900ms 画线），之后筛选/切语言不重播；reduced motion 直接显示完整线条。
-- 筛选完全在前端内存里做（5470 条量级足够），改样式只动 `site.css`。
+- 筛选完全在前端内存里做（5472 条量级足够），改样式只动 `site.css`。
 - **配色**：暖墨（`--bg #17150f`、`--bg-soft #1e1c16`、`--bg-strong #26231b`、`--bg-deep #0e0d0a` 移动端抽屉、`--ink #f2ede3`、`--ink-2 #bbb4a6`、`--ink-3 #8f887a`、`--line #33302a`、`--line-soft #24221c`、`--line-strong #4a463c`、输入框/ghost 边 `--line-field #6e675c`）+ 单一朱红（`--accent #c93150` 图形、`--accent-ink #e87586` 小字/激活条、`--accent-deep #7c0f26` 仅选中文本底色）；年度柱 `--bar #8f887a`；所有横向数据条统一 `--bar-track #33302a` + `--bar-fill #dad3c4`（12.2:1）；热力 0 档空心、1–5 档 `#6e675c #8f887a #bbb4a6 #dad3c4 #c93150`。全站无渐变、无阴影；`color-scheme: dark`。改色只改 `site.css` 的 `:root`，规则里不写 `#hex` / `rgba()`。
 - **外部链接**：梗概页「公式リンク」只显示账号/频道名（`l.text`），不再叠加网站名；周边页商品名有超链接时渲染成 `.record-title a`（`goods` 数据里的 `u` 字段来自 xlsx B 列超链接）。
 - **缩略图（og:image 直连，活动・周边与大会共用）**：`tools/build_site.py` 的 `attach_og_images()` 为商品（`goods[].u`）与大会（`events[].announce` → `playlist`）各抓一次页面，取出 `og:image` / `twitter:image` 的绝对 URL 存进 `m` 字段，缓存于 `tools/og-images.json`（键＝页面 URL，值为 `{src, ts, status}`）。**不下载图片**，前端 `thumbHtml()` 直接 `<img src>` 并带 `referrerpolicy="no-referrer"`；行内缩略图固定 **16:9**（桌面 112×63、手机 80×45，`object-fit: cover`）。取不到图或 `onerror` 时框内显示该行的分类名（`data-fallback` + `.record-thumb.is-empty::before`，如「DAYZ」「Splatoon3」），不要退化成空灰块。缓存里 `status=fail` 的记录 7 天后重试；全量重抓：
@@ -165,7 +165,7 @@ python tools/build_site.py --google-sheet
 - **热力图 tooltip**：用 `chart.dayTip`（`{y}年{m}月{d}日 / {h} 時間（{n} 本）`），与趋势图的 `chart.monthTip` 分开。
 - **筛选菜单第一行**：每个菜单的第一项固定为「すべて／全部」（`groupHtml` 里 `{ v: "", label: t("filter.all") }`），不要再留空标签。
 - **页脚仓库链接**：`index.html` 的 `.footer-meta` 内 `.footer-link`，指向 <https://github.com/<账号>/KZHREPO>（`target="_blank" rel="noopener"`），文案走 `footer.repo`（ja「GitHub リポジトリ」/ zh「GitHub 仓库」），外链箭头图标由 `setStaticIcons()` 注入 `#footer-ext`。
-- **種類的划分**：`stats.types` 里 live / bangumi / song / clip / short 互斥，五者相加 = streams 总数（当前 3776 + 480 + 126 + 986 + 102 = 5470）；ライブ / 案件 是 live 的内容子类，与 live 重叠。案件 = 「内容＝案件」或「備考（`n`）含『案件』」的配信（歌・番組は除外），构建时给这些行写 `a:1`，共 207 本 / 295 h；前端「案件」筛选用 `s.a`，卡片种类仍显示「配信」（内容=案件的行仍显示「案件」）。`meta.counts.live` 与 `hours` 为**不含番組・歌**的口径，所以「配信の合計」= 13679 h。`公式番組` 与 `番組` 在 `typeLabelOf` 里都归为 `type.bangumi`；`歌` / `歌ってみた` 都归为 `type.song`。
+- **種類的划分**：`stats.types` 里 live / bangumi / song / clip / short 互斥，五者相加 = streams 总数（当前 3783 + 480 + 122 + 985 + 102 = 5472）；ライブ / 案件 是 live 的内容子类，与 live 重叠。案件 = 「内容＝案件」或「備考（`n`）含『案件』」的配信（歌・番組は除外），构建时给这些行写 `a:1`，共 208 本 / 296.2 h；前端「案件」筛选用 `s.a`，卡片种类仍显示「配信」（内容=案件的行仍显示「案件」）。`meta.counts.live` 与 `hours` 为**不含番組・歌**的口径，所以「配信の合計」= 13687 h。`公式番組` 与 `番組` 在 `typeLabelOf` 里都归为 `type.bangumi`；`歌` / `歌ってみた` 都归为 `type.song`。
 - **大会日期**：`tools/build_site.py` 的 `normalize_date_text()` 把 `2019年11月23日~24日` 统一成 `2019.11.23–24`（`~〜～,，` → `–`，月日补零），前端只显示 `dateText`；改源表写法后重跑构建即可。
 - **大会内容筛选**：events 页侧栏「内容」按 `e.content` 计数生成 chip（act `content` / key `c`），`handleAction` 在 `state.route==="events"` 时只 `setState`，不要 navigate 到 streams。
 - **成绩分类**：`resultRank()` 先判 `主催`（「主催、8位」这类混合写法也归主催），再判準優勝，然后把 `優勝 / チャンピオン / MVP / 勝利 / 1位` 都归为 `champion`；`RESULT_ORDER` 含 `host`（chip 文案 `result.host`，ja 主催 / zh 主办）。冠军计数为 0 时不显示「優勝 N 件」那一截。视觉上冠军是强调色文字 + 左侧竖条，主催则是 `.record-result.is-host` 的细边框标签 + 标题加粗，两者刻意区分。
