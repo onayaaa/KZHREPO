@@ -1767,11 +1767,11 @@ main {
   color: var(--ink);
 }
 
+/* 大人数の歌唱（最大 19 人）を取りこぼさない。列幅に収まらない分は折り返す。 */
 .take-members {
-  overflow: hidden;
   color: var(--ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.5;
+  overflow-wrap: break-word;
 }
 
 .take-meta {
@@ -2019,6 +2019,9 @@ main {
   line-height: 1.6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  /* 見出し既定の balance を打ち消す。2 行クランプと併用すると、1 行強の題名が
+     半分行で折り返して「途中で改行」に見えるため、カードは満行折り返しに固定。 */
+  text-wrap: wrap;
 }
 
 .card-title a {

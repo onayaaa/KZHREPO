@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "36";
+  var ASSET_V = "39";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -53,6 +53,8 @@
   var lastRenderedRoute = null;
   var enterTimer = null;
   var summaryMotionDone = false;
+  /* フォント読み込み後に題名の折返しが変わるので、一度だけ測り直す */
+  var remarkTitlesAfterFonts = false;
 
   var routes = ["summary", "streams", "songs", "events", "collabs", "games"];
 
@@ -1423,7 +1425,7 @@
       '<div class="card-body">' +
       "<h2 class=\"card-title\" lang=\"ja\">" +
       (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.t) + "</a>" : esc(s.t)) +
-      "</h3>" +
+      "</h2>" +
       '<p class="card-meta">' + meta.map(function (x) { return "<span>" + x + "</span>"; }).join("") + "</p>" +
       '<p class="card-partners">' + streamTagsHtml(s) + "</p>" +
       (url
@@ -1432,6 +1434,38 @@
         : "") +
       "</div></article>"
     );
+  }
+
+  /* 2 行クランプに収まらない題名だけ、ホバー／フォーカスで全文をツールチップ表示する。
+     クランプを一時解除して実測し、はみ出すものにだけ data-tip を付ける
+     （収まる題名にまでツールチップを出さないため）。 */
+  function markClampedTitles(root) {
+    if (!root) return;
+    var titles = root.querySelectorAll(".card-title");
+    var i;
+    if (!titles.length) return;
+    for (i = 0; i < titles.length; i++) {
+      titles[i].style.display = "block";
+      titles[i].style.webkitLineClamp = "unset";
+    }
+    var full = [];
+    for (i = 0; i < titles.length; i++) full.push(titles[i].scrollHeight);
+    for (i = 0; i < titles.length; i++) {
+      titles[i].style.display = "";
+      titles[i].style.webkitLineClamp = "";
+    }
+    for (i = 0; i < titles.length; i++) {
+      var h = titles[i];
+      var text = (h.textContent || "").replace(/\s+/g, " ").trim();
+      if (text && full[i] - h.clientHeight > 1) h.setAttribute("data-tip", text);
+      else h.removeAttribute("data-tip");
+    }
+    if (!remarkTitlesAfterFonts && document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      remarkTitlesAfterFonts = true;
+      document.fonts.ready.then(function () {
+        markClampedTitles(document.getElementById("view"));
+      });
+    }
   }
 
   function songRow(s, withTitle) {
@@ -2162,6 +2196,8 @@
     else if (state.route === "games") html = viewGames();
     else if (state.route === "notfound") html = viewNotFound();
     view.innerHTML = html;
+    if (Charts && Charts.hideTip) Charts.hideTip();
+    markClampedTitles(view);
 
     if (view.classList) {
       if (routeChanged && !prefersReducedMotion()) {
