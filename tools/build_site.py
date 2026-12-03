@@ -122,6 +122,21 @@ NAME_ALIASES = {
     # 同じ人の活動名違い（本名・別名）
     "StylishNoob": "関優太",
     "トナカイト": "ヘンディー",
+    "ウォッカ": "Wokka",
+    "ましろ": "ましろ爻",
+    # カタカナ表記とローマ字表記（にじさんじ EN/KR など）
+    "ヴォックス・アクマ": "Vox Akuma",
+    "ハユン": "HaYun",
+    "ミン・スハ": "Min Suha",
+    "オ・ジユ": "Oh Jiyu",
+    "ヤン・ナリ": "Yang Nari",
+    "ミスタ・リアス": "Mysta Rias",
+    "エナー・アールウェット": "Enna Alouette",
+    "アスター": "Aster Arcadia",
+    "アルカディア": "Aster Arcadia",
+    "セレン龍月": "Selen Tatsuki",
+    "ボンニフィエール": "Bonnivier Pranaja",
+    "プラナジャ": "Bonnivier Pranaja",
     # 注記・截断の掃除（表記ゆれではなく、セルに混ざった残骸）
     "UMA(しかさん)": "UMA",
     "ケリン(録音)": "ケリン",
@@ -135,6 +150,9 @@ NAME_SPLITS = {
     "叶 夢追翔": ("叶", "夢追翔"),
     # 不明な 2 名は捨てて、判明している 叶 だけを残す
     "叶 ？ ？": ("叶",),
+    # 区切り記号が抜けて 2 人分がつながったセル
+    "セレン龍月ボンニフィエール・プラナジャ": ("Selen Tatsuki", "Bonnivier Pranaja"),
+    "アーサーうるか": ("アーサー", "うるか"),
 }
 
 # 共演者として数えない語（本人・単独・组合名）
@@ -1204,6 +1222,11 @@ def main(argv=None):
         wb.close()
 
     # ------------------------------------------------------------ normalize
+    # 切り抜き（k=clip）は本編の共演者を引き継がない：
+    # カードに相手を出さず、共演者の本数・時間にも数えない（時間は元々 live のみ）。
+    for s in streams:
+        if s["k"] == "clip":
+            s["r"] = []
     streams.sort(key=lambda s: (s["d"], s["i"]))
     for s in streams:
         s["m"] = round(s["m"], 2) if s["m"] else 0.0

@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "45";
+  var ASSET_V = "48";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -1427,7 +1427,7 @@
       (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.t) + "</a>" : esc(s.t)) +
       "</h2>" +
       '<p class="card-meta">' + meta.map(function (x) { return "<span>" + x + "</span>"; }).join("") + "</p>" +
-      '<p class="card-partners">' + streamTagsHtml(s) + "</p>" +
+      (s.r && s.r.length ? '<p class="card-partners">' + streamTagsHtml(s) + "</p>" : "") +
       (url
         ? '<div class="card-actions"><a class="card-watch" href="' + esc(url) +
           '" target="_blank" rel="noopener noreferrer">' + esc(t("video.watch")) + "</a></div>"
