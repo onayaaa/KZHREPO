@@ -34,18 +34,18 @@ KZHREPO/
 本地预览（不要直接双击，字体在 `file://` 下会被 CORS 拦掉）：
 
 ```powershell
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -m http.server 8000 --directory site
+python -m http.server 8000 --directory site
 # → http://127.0.0.1:8000/
 ```
 
 ## 2. 重新生成数据
 
 ```powershell
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py
+python tools/build_site.py
 ```
 
 - 约 10 秒；只读 `kzhdata/` 下的 9 个 xlsx，输出到 `site/assets/data/`。
-- 需要 `openpyxl`（DSH 捆绑 Python 已带；CI 里 `pip install openpyxl`）。
+- 需要 `openpyxl`（本地 Python 环境已带；CI 里 `pip install openpyxl`）。
 - 失败时写 `site/assets/data/build-error.txt`（含 traceback）。
 - 每次都会重写 `build-report.txt`：解析情况、年度校验、共演者校对、数据质量、里程碑、输出文件。
 - 同时重写两份 README 里 `<!-- kz:stats:start -->` 与 `<!-- kz:stats:end -->` 之间的「收录件数」表（日文 `README.md`、中文 `README.zh.md`）。只动标记区间，说明文字和语言切换链接不受影响；CI 构建后若有差异会自动提交（见第 7 节）。
@@ -55,7 +55,7 @@ KZHREPO/
 线上「当前年册」以 [谷歌表格](https://docs.google.com/spreadsheets/d/1pWLb5vEkgbNesi2qKxTSWMYunSdbv8x41NNeivHFZ9k) 为准（2026 年起该地址放当年册）。仓库里的 `kzhdata/葛葉仓库2026.xlsx` 只是离线备份：2026 年在线上表格里维护，2027 年起 2018–2026 都从本地读。本地也可走同一链路：
 
 ```powershell
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --google-sheet
+python tools/build_site.py --google-sheet
 ```
 
 - 先把表格 `/export?format=xlsx` 下载到 `.cache/sheet.xlsx`（已 gitignore）；脚本按月份表名（如 `202701`）识别线上册年份，只替换该年，其它年份仍读 `kzhdata/`。
@@ -71,7 +71,7 @@ KZHREPO/
 - API key 从环境变量 `KZ_YT_API_KEY` 读取；GitHub Actions 里用同名 secret 注入。本地预览：
   ```powershell
   $env:KZ_YT_API_KEY = "<key>"
-  & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --refresh-views
+  python tools/build_site.py --refresh-views
   ```
 - 缓存 `.cache/yt-views.json`（已 gitignore，CI 用 `actions/cache` 跨运行延续），结构 `{"ts": <epoch>, "v": {videoId: 播放量}}`。缓存未超过 6 小时时只补抓新出现的视频 ID；由于定时构建每 12 小时一次，通常每次都会全量刷新；手动运行若距上次不足 6 小时会复用缓存；`--refresh-views` 强制全量。
 - 取到的值写进 `streams[].vw`；取不到（非公开/删除/API 失败）保留缓存旧值，没有就留空，前端不显示。API 失败不会让构建失败；报告第九节记录对象数、缓存数、请求数、成功/缺失与脱敏后的状态，key 不会写入报告或日志。
@@ -149,7 +149,7 @@ KZHREPO/
 - `i18n.js`：`window.KZI18N`，字典 `dict.ja / dict.zh`，`t(key, {var})` 插值；`localStorage["kz-lang"]` 记忆语言；`applyStatic()` 处理 `[data-i18n]`、`[data-i18n-aria]`、`[data-i18n-placeholder]`。**只翻译界面**，视频标题、人名、曲名、分类等数据字段保持日语原文。
 - `icons.js`：`window.KZ_ICON_DATA` + `window.KZIcon(name, cls)`，24×24 viewBox、1.5px 线条、`currentColor`。由 `tools/build_icons.mjs` 从 npm `reicon` 生成——加图标时改脚本里的名字列表再跑：
   ```powershell
-  & 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' tools/build_icons.mjs
+  node tools/build_icons.mjs
   ```
 - `charts.js`：`KZCharts.trend / yearlyBars / heatmap / subscribers / installTooltips`，纯手写 SVG，无第三方库、无渐变（深色细线 + 单一强调色）。概要页首次挂载时给折线加 `.is-draw`（900ms 画线），之后筛选/切语言不重播；reduced motion 直接显示完整线条。
 - 筛选完全在前端内存里做（5470 条量级足够），改样式只动 `site.css`。
@@ -157,14 +157,14 @@ KZHREPO/
 - **外部链接**：梗概页「公式リンク」只显示账号/频道名（`l.text`），不再叠加网站名；周边页商品名有超链接时渲染成 `.record-title a`（`goods` 数据里的 `u` 字段来自 xlsx B 列超链接）。
 - **缩略图（og:image 直连，活动・周边与大会共用）**：`tools/build_site.py` 的 `attach_og_images()` 为商品（`goods[].u`）与大会（`events[].announce` → `playlist`）各抓一次页面，取出 `og:image` / `twitter:image` 的绝对 URL 存进 `m` 字段，缓存于 `tools/og-images.json`（键＝页面 URL，值为 `{src, ts, status}`）。**不下载图片**，前端 `thumbHtml()` 直接 `<img src>` 并带 `referrerpolicy="no-referrer"`；行内缩略图固定 **16:9**（桌面 112×63、手机 80×45，`object-fit: cover`）。取不到图或 `onerror` 时框内显示该行的分类名（`data-fallback` + `.record-thumb.is-empty::before`，如「DAYZ」「Splatoon3」），不要退化成空灰块。缓存里 `status=fail` 的记录 7 天后重试；全量重抓：
   ```powershell
-  & '<python>' tools/build_site.py --refresh-og-images
+  python tools/build_site.py --refresh-og-images
   ```
   构建报告的「八、画像（og:image）」会分别给出商品与大会的取得数与失败主机 Top5。图片版权归各权利者，本站为非官方存档，只做缩略图引用。
 - **コラボ相手页 CTA**：`data-act="partner"` 在 `route==="collabs" && state.p===v` 时改为 `navigate("streams",{p:...,其余清空})`，否则会把自己这个筛选 toggle 掉。
 - **共演時間の表示**：构建时已把 2023 年以后的 `partners[].y[年][1]` / `h` 换成「联动20XX」表的值，所以联动页列表、排序、概要页「よく共演する相手」、个人页都直接用 `p.h` / `p.y`；个人页的分年柱状图也读 `p.y`（不要在 `app.js` 里按 stream 再算一遍，否则会和统计口径打架）。表里没有的相手会有「0 時間・N 回」的条目，这是预期结果。
 - **热力图 tooltip**：用 `chart.dayTip`（`{y}年{m}月{d}日 / {h} 時間（{n} 本）`），与趋势图的 `chart.monthTip` 分开。
 - **筛选菜单第一行**：每个菜单的第一项固定为「すべて／全部」（`groupHtml` 里 `{ v: "", label: t("filter.all") }`），不要再留空标签。
-- **页脚仓库链接**：`index.html` 的 `.footer-meta` 内 `.footer-link`，指向 <https://github.com/onayaaa/KZHREPO>（`target="_blank" rel="noopener"`），文案走 `footer.repo`（ja「GitHub リポジトリ」/ zh「GitHub 仓库」），外链箭头图标由 `setStaticIcons()` 注入 `#footer-ext`。
+- **页脚仓库链接**：`index.html` 的 `.footer-meta` 内 `.footer-link`，指向 <https://github.com/<账号>/KZHREPO>（`target="_blank" rel="noopener"`），文案走 `footer.repo`（ja「GitHub リポジトリ」/ zh「GitHub 仓库」），外链箭头图标由 `setStaticIcons()` 注入 `#footer-ext`。
 - **種類的划分**：`stats.types` 里 live / bangumi / song / clip / short 互斥，五者相加 = streams 总数（当前 3776 + 480 + 126 + 986 + 102 = 5470）；ライブ / 案件 是 live 的内容子类，与 live 重叠。案件 = 「内容＝案件」或「備考（`n`）含『案件』」的配信（歌・番組は除外），构建时给这些行写 `a:1`，共 207 本 / 295 h；前端「案件」筛选用 `s.a`，卡片种类仍显示「配信」（内容=案件的行仍显示「案件」）。`meta.counts.live` 与 `hours` 为**不含番組・歌**的口径，所以「配信の合計」= 13679 h。`公式番組` 与 `番組` 在 `typeLabelOf` 里都归为 `type.bangumi`；`歌` / `歌ってみた` 都归为 `type.song`。
 - **大会日期**：`tools/build_site.py` 的 `normalize_date_text()` 把 `2019年11月23日~24日` 统一成 `2019.11.23–24`（`~〜～,，` → `–`，月日补零），前端只显示 `dateText`；改源表写法后重跑构建即可。
 - **大会内容筛选**：events 页侧栏「内容」按 `e.content` 计数生成 chip（act `content` / key `c`），`handleAction` 在 `state.route==="events"` 时只 `setState`，不要 navigate 到 streams。
@@ -211,7 +211,7 @@ KZHREPO/
    npx.cmd vercel@68.4.0 project create kzhrepo
    npx.cmd vercel@68.4.0 link --yes --project kzhrepo
    ```
-   如果 `vercel` 提示有多个 team，给两条命令都加 `--scope <team-slug>`（这次是 `yaka10`）。如果不想用 `.cmd`，也可以只在当前窗口临时放开：
+   如果 `vercel` 提示有多个 team，给两条命令都加 `--scope <team-slug>`。如果不想用 `.cmd`，也可以只在当前窗口临时放开：
    ```powershell
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
    npx vercel@68.4.0 login
@@ -238,6 +238,22 @@ KZHREPO/
 - `.cache/yt-views.json` 同样通过 actions/cache 延续（不进仓库）；`KZ_YT_API_KEY` 见第 2 节。secret 缺失或写错时构建照常，只是没有播放量。
 - README 件数表由 CI 构建后自动提交（`permissions: contents: write`；GITHUB_TOKEN 的 push 不会再触发 workflow）。如果 Actions 权限是只读，需要到 Settings → Actions → General → Workflow permissions 改成 Read and write；失败只影响 README，部署仍继续。
 - Vercel Hobby：每天 100 次部署、100 GB 流量；当前 2 次/天 + push，远低于额度。
+
+### 访问统计（Vercel Web Analytics）
+
+- 在 Vercel 项目的 **Analytics** 页启用；纯 HTML 不需要 npm 包或 React 组件。
+- Dashboard 没有 HTML 选项时，直接用通用脚本路径（与项目专属 `/<unique-path>/script.js` 功能相同；启用后的下一次部署会注册 `/_vercel/insights/*`）：
+  ```html
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  ```
+  已放在 `site/index.html` 的 `</body>` 前。
+- 部署后访问站点，Network 里应出现 `/_vercel/insights/view`；Dashboard 数分钟后出数据。若没有，先关闭内容拦截器再试。
+- Hobby：50,000 events/月、保留 1 个月；超出后暂停采集。本站是 hash 单页，HTML 接入没有 route support，页面只会记为 `/`，不区分 `#/streams` 等；custom events 需要 Pro。
+- 需要 LCP/INP/CLS 时再启用 **Speed Insights**（独立开关）；HTML 接入方式同 Analytics，脚本换成 `window.si` + Speed Insights 的脚本路径（以 Dashboard/文档为准）；Hobby 10,000 events/30 天。
+- 隐私：Vercel Analytics 无 Cookie、匿名；README 已注明「仅 Vercel 匿名访问统计」。启用后不要再写「无访问统计」。
 
 **改了 css / js 时**：把 `site/index.html` 里所有 `?v=N` 与 `app.js` 顶部的 `ASSET_V` 同时 +1，再提交。否则浏览器可能继续用旧文件，出现「HTML 是新的、样式还是旧的」这种半更新状态。
 
@@ -268,23 +284,23 @@ KZHREPO/
 
 ```powershell
 # 语法
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' --check site/assets/js/app.js
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' --check site/assets/js/charts.js
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe' --check site/assets/js/i18n.js
-# Hallmark 静态检查（改样式/文案后必须为 0 FAIL）
-& '<node>' .dsh\skills\hallmark\scripts\sloplint.mjs site/index.html site/404.html site/assets/css/site.css --genre editorial
+node --check site/assets/js/app.js
+node --check site/assets/js/charts.js
+node --check site/assets/js/i18n.js
+# Hallmark 静态检查（改样式/文案后必须为 0 FAIL；路径按本机 Hallmark 安装位置）
+node <hallmark>/scripts/sloplint.mjs site/index.html site/404.html site/assets/css/site.css --genre editorial
 # 重建 + 看报告
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py
+python tools/build_site.py
 # 播放量（需要 key；不带 --refresh-views 时按 6 小时 TTL 复用缓存）
 $env:KZ_YT_API_KEY = "<key>"
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --refresh-views
+python tools/build_site.py --refresh-views
 # 验证 Google 表格链路（联网；计数应与上面完全一致）
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' tools/build_site.py --google-sheet
+python tools/build_site.py --google-sheet
 # 本地打开
-& 'C:\Users\xxx\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' -m http.server 8000 --directory site
+python -m http.server 8000 --directory site
 ```
 
 - `site.css` 花括号数量平衡、页面无 `undefined`/`NaN` 出现，基本就没问题。
-- 改了文案：确认 `i18n.js` 里 ja / zh 两份字典键一致（`.tmp\i18n_check.js` 会扫 `t("…")` 与 `data-i18n` 是否缺键）。
-- 真实渲染回归：`.tmp\domtest` 下有 jsdom 脚本（`jsdom_test.js` / `menu_test.js` / `i18n_routes_test.js` / `fix_test.js` / `fix2_test.js` / `games_test.mjs` / `games_zh_test.mjs`），需先 `python -m http.server 8899 --directory site`，再用捆绑 node 在该目录内执行。
+- 改了文案：确认 `i18n.js` 里 ja / zh 两份字典键一致（可用本地校验脚本扫描 `t("…")` 与 `data-i18n` 是否缺键）。
+- 真实渲染回归：用 jsdom 脚本加载本地 `python -m http.server 8899 --directory site`，逐路由检查（测试脚本不入库，按需在本地准备）。
 - 注意：不要用 PowerShell `Get-Content/Set-Content` 改含中文或日文的 UTF-8 文件（会按 GBK 重编码），只用编辑器/工具写。
