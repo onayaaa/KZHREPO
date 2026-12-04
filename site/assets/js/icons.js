@@ -20,5 +20,18 @@ window.KZ_ICON_DATA = {
 window.KZIcon = function (name, cls) {
   var d = window.KZ_ICON_DATA[name];
   if (!d) return "";
-  return '<svg class="icon' + (cls ? " " + cls : "") + '" viewBox="' + d.vb + '" fill="currentColor" aria-hidden="true" focusable="false">' + d.body + "</svg>";
+  return '<svg class="icon' + (cls ? " " + cls : "") + '" viewBox="' + d.vb + '" fill="currentColor" aria-hidden="true" focusable="false"><use href="#kz-' + name + '"></use></svg>';
 };
+
+/* 全アイコンの symbol 定義。DOM には 1 回だけ置き、各所は <use> で参照する
+   （カード 1 枚あたり数百文字の path を毎回 innerHTML に埋めない）。 */
+window.KZIconSprite = function () {
+  var out = '<svg class="icon-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">';
+  for (var k in window.KZ_ICON_DATA) {
+    var d = window.KZ_ICON_DATA[k];
+    out += '<symbol id="kz-' + k + '" viewBox="' + d.vb + '">' + d.body + "</symbol>";
+  }
+  return out + "</svg>";
+};
+window.KZIcon.sprite = window.KZIconSprite;
+

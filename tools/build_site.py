@@ -1523,6 +1523,10 @@ def main(argv=None):
             "clips": len(clips),
             "shorts": len(shorts),
             "songs": len(songs),
+            # 曲名でまとめた曲数（歌ページの songGroups と同じ正規化）。一覧を読まないページ用。
+            "songTitles": len({
+                " ".join(str(s.get("t") or "").split()) or "(無題)" for s in songs
+            }),
             "events": len(events),
             "goods": len(goods),
             "collections": len(collections),

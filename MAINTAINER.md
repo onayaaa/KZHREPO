@@ -9,7 +9,7 @@ kzhdata/                 数据源（只读）
 site/                    Vercel 发布的目录
   index.html / 404.html  单页外壳（ja 默认，可切 zh）
   assets/css|fonts|js    样式、Geist woff2、app/i18n/icons/charts
-  assets/data/*.js       生成数据（window.KZ.*）+ build-report.txt
+  assets/data/*.js       生成数据（window.KZ.*）+ build-report.txt。app.js がルートごとに遅延読み込み
 tools/build_site.py      xlsx → 站点数据（openpyxl）
 tools/build_icons.mjs    reicon → icons.js
 .github/workflows/pages.yml  push / 每 12 小时构建并部署 Vercel
@@ -63,6 +63,7 @@ python tools/build_site.py --google-sheet
 6. 直播合集 sheet 双区块：A/B/C＝游戏合集，E 列＝公式播放列表（`t:"game"|"list"`）。
 7. 直播20XX 网格只含本配信且可能排除切り抜き，站内时长一律**按 type=live 行自算**。
 8. **共演時間**（`partners[].h` / `y[年][1]`）2023 年起直接用「联动20XX」表（`parse_renzoku` 按年读；表里没有的相手记 0），本数 `s` 仍按配信记录数；2022 年以前按配信全尺自算。
+9. `meta.counts.songTitles` 是「曲名でまとめた曲数」（`songs` の `t` を空白正規化して重複除去した数、現在 242）。概要の KPI とフッターの注記は `songs.js` を読まずにこれを使うので、**曲名の正規化を変えたら `build_site.py` と `app.js` の `songGroups()` を両方直す**。
 
 ### 年度校验（build-report 第三节，差异突变＝解析错）
 
@@ -95,7 +96,9 @@ python tools/build_site.py --google-sheet
 
 ## 5. 前端结构
 
-- `app.js`：hash 路由（`#/summary|annual|streams|songs|events|collabs|games`，未知→`notfound`）+ URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`；`ensureStreams()` 懒加载 1.9 MB 的 `streams.js`；点击走 document 级 `[data-act]` 委托。
+- `app.js`：hash 路由（`#/summary|annual|streams|songs|events|collabs|games`，未知→`notfound`）+ URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`；点击走 document 级 `[data-act]` 委托。
+- **数据懒加载**：`index.html` 只同步加载 `i18n/icons/meta/stats/charts/app`；`DATA_ROUTES` 里按路由列出所需数据（summary=partners、streams=partners、annual=全部…），`renderRoute()` 只等这些文件，缺数据时先显示骨架/旧页再渲染。`streams.js` 仍由 `ensureStreams()` 单独懒加载；`schedulePrefetch()` 在首屏 2 秒后（配信页 4 秒，且尊重 saveData/2g）空闲时补读其余数据，导航链接 hover/focus 也会预取，所以第二次切页基本是瞬开。**加数据文件时同步改 `DATA_ROUTES` 与 `index.html` 里的 preload 路由表。**
+- **描画の最適化**：カード題名のツールチップは描画時に全件測らず、hover/focus された 1 件だけ `titleTip()` で実測（クランプ判定の強制レイアウトを排除）。絞り込みバーは状態・言語・データ世代の署名が変わったときだけ再構築。`num()` は整数を自前で桁区切り（小数のみ `toLocaleString`、丸め結果は従来と同一）。配信検索は読み込み時に `_q/_y/_m` を前計算。
 - **page head**：`pageHead()` 输出明朝体 `h1` + `.page-note`，标题下 1px 朱红索引线（`.page-head { border-bottom }`），一页一条。概要页 `page-head--masthead`（大字号「葛葉」+ 日期范围），原 KUZUHA 装饰字已删，不要加回。KPI ≥768 三列、≤767 两列。
 - **年別まとめ**：`#/annual?y=` 一年一屏；`annualYears()` 只放出 `stats.yearly[].n > 0` 且已过 7 月 1 日的年份；`annualData()` 从 `yearly/monthly/partners/games/songs/events/goods/meta` 运行时计算，不读 `streams.js`。页面顺序：数字 → 月别折线 → 游戏 → コラボ相手 → 年表 → 记录与成绩。游戏树图 Top5 + **右列“其他”**（其他标题 + 非游戏内容，名称/时间折行，无图例）；コラボ相手是**场次 × 时长散点图** Top10（点名直接标注，无图例，全点绘制引导线）；`partners[].yc` 为排除切片/番组、保留 Shorts 的年度本数，散点用它；大会成绩 7 类（主催独立，不再并入その他，色阶与其它成绩一致）；年表取“大会优胜全部 + 主催 + goods kind=ライブ（排除备注含キャンセル）”，日期列按最长日期实测宽度（最小 120px）、正文统一左对齐，按日期竖排、不写备注，右侧计数只显示非 0 区分；底部入口链接和单独的优胜列表已移除。`yearLine()` / `gameTreemap()` / `partnerScatter()` 在 `charts.js`。
 - **页面注释**：`pageNote(extraKey)` 生成 13px 弱化小字；默认 `notes.page`「个人统计，可能有偏差」，支持传数组；联动列表/个人页加 `notes.partnersOld`（2018–2022 时长按配信长度算，偏大），年度页再加 `notes.annualRule`。
@@ -104,8 +107,8 @@ python tools/build_site.py --google-sheet
 - **列头/排序**：`.partner-head`（联动/游戏）、`.takes-head`（歌）；五个列表共用 `data-act="sortsel"`，`sort` 写入 URL；默认 collabs/games=`h`，其余=`new`。歌页顶部另有 `songkind` chips（すべて / オリジナル / カバー，写 `c=`）。
 - **播放量**：`streams[].vw` 构建时写入；卡片 meta 顺序「日期／时长／种类／播放量」；`viewsText()` ≥1万用一位小数「万」，否则千分位；排序 `views` 只加 streams，降序、同数按日期、无播放量排最后；`notes.views` 仅在存在播放量时显示。
 - **KPI**：`<a class="kpi">`，配信/时长→streams、歌→songs、大会→events、联动→collabs、订阅→官方 YouTube；記念日只保留日期与标题。
-- **i18n**：`window.KZI18N`，`dict.ja / dict.zh`，`t(key,{var})` 插值；`localStorage["kz-lang"]`；`applyStatic()` 处理 `data-i18n` / `-aria` / `-placeholder`。只翻译界面，数据字段保持日语原文。
-- **图标**：`icons.js` 由 `node tools/build_icons.mjs` 从 reicon 生成（24×24、1.5px、`currentColor`），加图标改脚本名单再跑，勿手改。
+- **i18n**：`window.KZI18N`，`ja/zh` を対にした `P[key] = [ja, zh]`（キーの二重管理を避ける）、`t(key,{var})` 插值；`localStorage["kz-lang"]`；`applyStatic()` 处理 `data-i18n` / `-aria` / `-placeholder`。只翻译界面，数据字段保持日语原文。`dict` ゲッターは従来互換（必要なときだけ展開）。
+- **图标**：`icons.js` 由 `node tools/build_icons.mjs` 从 reicon 生成（24×24、1.5px、`currentColor`），加图标改脚本名单再跑，勿手改。アイコンは `KZIcon.sprite()` で `<symbol>` を 1 回だけ body 先頭に置き、各所は `<use href="#kz-名前">` で参照（カードごとに長い path を innerHTML へ埋めない）。
 - **图表**：`KZCharts.trend / yearlyBars / heatmap / subscribers / durationBars / songYearBars / yearLine / gameTreemap / partnerScatter / installTooltips`，手写 SVG、无库无渐变；概要页首次挂载加 `.is-draw`（900ms），之后不重播，reduced motion 直接显示；`viewW(min)` 把 viewBox 收到 `min(820, clientWidth-48)`；年度柱窄屏只画偶数年标签；订阅折线用 `MARKS` 标 50/100/150/200 万。概要页已删除最近配信/记录，顺序为数字 → 記念日 → 年別配信 → 月別配信 → 配信の長さ → カレンダー → コラボ/ゲーム → 登録者 → リンク；`stats.durations / durationsByYear` 由构建期生成（不读 `streams.js`），「配信の長さ」用 `dy` URL 参数切换全期間/年。歌页的「年別の歌唱数」由 `songs` 前端按年×カバー/オリジナル计数（`songYearBars`），「よく歌った曲」用 `songGroups(songs)` 按歌唱次数取 Top 8。年度页折线只画有记录首月到末月；树图/散点图宽度 100% 容器（无上限/无最小宽、无横向滚动），桌面 `640×360`、窄屏 `viewBox` 收到 `320–342`，树图高度 520/600、散点 420，避免字号缩得过小。
 - **配色**：暖墨 `--bg #17150f`、`--bg-soft #1e1c16`、`--bg-strong #26231b`、`--bg-deep #0e0d0a`；文字 `--ink #f2ede3` / `--ink-2 #bbb4a6` / `--ink-3 #8f887a`；线 `#33302a / #24221c / #4a463c`，输入边 `#6e675c`；朱红 `--accent #c93150`、`--accent-ink #e87586`、`--accent-deep #7c0f26`；数据条 `--bar-track #33302a` + `--bar-fill #dad3c4`；热力 0 空心、1–5 `#6e675c #8f887a #bbb4a6 #dad3c4 #c93150`。无渐变/阴影，`color-scheme: dark`；规则里不写 `#hex`/`rgba()`。
 - **缩略图**：`attach_og_images()` 抓 `og:image`/`twitter:image` 存进 `m`，缓存 `tools/og-images.json`（键=URL，`{src,ts,status}`，fail 7 天重试）；**不下载图片**，前端 `<img referrerpolicy="no-referrer">`，16:9（桌面 112×63 / 手机 80×45）；失败显示分类名占位。全量重抓：`python tools/build_site.py --refresh-og-images`。图片版权归各权利者。
@@ -116,7 +119,8 @@ python tools/build_site.py --google-sheet
 - **表格/弹窗**：仅保留日历下月度表；趋势/日别/订阅表用「数値を見る」按需打开 `#data-modal`，弹窗内滚动、表头 sticky。
 - **细节**：组合/成员为空时留空（不写「ソロ」）；`.more-tags` 常显；数据文本带 `lang="ja"`；歌页 `songs[].n` 生成活动筛选（`state.n` 要登记进 parseHash/sameState/currentHash/hasFilters/handleAction/clear）；`songRow(s,true)` 用于联动详情，歌页 `songGroupCard` 不传第二参；封面 `maxresdefault` → `hqdefault` → 占位；移动端抽屉 `#nav-toggle` + `#site-nav.is-open`（`html.js` 规则保证无脚本可见）。
 - **返回顶部**：`#to-top` 固定右下，滚动 >1 屏切换 `hidden`，无过渡动画，点击 `scrollTo({top:0})` 并聚焦 `#main`。
-- **版本串**：改前端资源后把 `index.html` 所有 `?v=N`、`app.js` 的 `ASSET_V`、`404.html` 的样式表同时 +1（当前 60），否则会出现半更新。
+- **版本串**：改前端资源后把 `index.html` 所有 `?v=N`（含 `<head>` 内 preload 路由表的 `?v=`）、`app.js` 的 `ASSET_V`、`404.html` 的样式表同时 +1（当前 62），否则会出现半更新。
+- **书的样式**：`site.css` は 1 规则 1 行の圧縮形（`site/assets/css/site.css` に整形済みで、行数・空白を戻さない）。`app.js` / `charts.js` もコメント・空行・インデントを落とした圧縮形で、1 文 1 行・左揃え。可読性より転送量/実行時間を優先した形なので、差分レビューは関数単位で行う。
 - **ゲーム页**：构建用 `NON_GAME`（含告知・企画・衣装などの非ゲーム内容）与含 `/` 的多标题过滤，再取**1 時間以上**プレイした単一タイトル（約 330 個、`n/s/h/l/f`、`y`、`p` Top8）写出 `games.js`；`viewGames()` 复用 `.partner-row`、初始 60 件用 `state.limit` + `data-act="more"` 追加，`state.g` 要登记进 URL 相关函数，CTA `data-act="gamefilter"`。
 
 ## 6. 字体与图标
@@ -153,7 +157,7 @@ GitHub Actions（push + 每 12 小时）：装 openpyxl → 恢复 og/views 缓�
 
 **自定义域名**：Vercel Domains 加域名 → 域名商 CNAME `cname.vercel-dns.com`（大陆优先 `cname-china.vercel-dns.com`）→ HTTPS 自动；绑定后更新 README/MAINTAINER 的 URL。
 
-**体积**：首屏（不含 streams）≈0.5 MB / gzip 120 KB；`streams.js` ≈1.9 MB / gzip 0.4 MB；字体 29 KB + 图标 19 KB；仓库 xlsx 4.7 MB + site 2.5 MB。
+**体积**：首屏（不含 streams）≈585 KB / brotli 154 KB；`streams.js` ≈1.87 MB / brotli 275 KB；字体 29 KB + 图标 20 KB；仓库 xlsx 4.7 MB + site 2.7 MB。手写代码（app/charts/i18n/icons/css）合计 318 KB → 251 KB、9,526 行 → 4,665 行（2026-12 压缩）。
 
 ## 8. 已知限制
 
@@ -177,5 +181,12 @@ python -m http.server 8000 --directory site
 ```
 
 - `site.css` 花括号平衡、页面无 `undefined`/`NaN`；i18n ja/zh 键一致（扫 `t("…")` 与 `data-i18n`）。
+- 数据懒加载：每个路由（含直接打开 URL）都能画出内容；断网/文件缺失时出现「再试」；切页时 hover 预取生效。
 - 真实渲染回归：本地起服务后逐路由检查（jsdom/截图脚本不入库）。
+
+### 性能改动后怎么复核
+
+- 冷启动：DevTools Performance 里看 DCL 与 FCP；`streams.js` 只在配信系页面加载，首屏不应出现。
+- 交互：配信页切年份、输入搜索、打开弹窗不应触发大段长任务（>100 ms）；若有，检查是否又把逐卡片测量加回渲染流程。
+- 字节：`node -e "..."` 或 `Get-ChildItem site/assets/js,site/assets/css | Measure-Object Length -Sum`；改完前端记得 `?v=` 与 `ASSET_V` 同步 +1。
 - 不要用 PowerShell `Get-Content/Set-Content` 改含中日文 UTF-8 文件（会按 GBK 重编码）。
