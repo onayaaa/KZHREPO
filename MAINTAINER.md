@@ -151,7 +151,7 @@ python tools/build_site.py --google-sheet
   ```powershell
   node tools/build_icons.mjs
   ```
-- `charts.js`：`KZCharts.trend / yearlyBars / heatmap / subscribers / installTooltips`，纯手写 SVG，无第三方库、无渐变（深色细线 + 单一强调色）。概要页首次挂载时给折线加 `.is-draw`（900ms 画线），之后筛选/切语言不重播；reduced motion 直接显示完整线条。
+- `charts.js`：`KZCharts.trend / yearlyBars / heatmap / subscribers / durationBars / weekdayBars / installTooltips`，纯手写 SVG，无第三方库、无渐变（深色细线 + 单一强调色）。概要页首次挂载时给折线加 `.is-draw`（900ms 画线），之后筛选/切语言不重播；reduced motion 直接显示完整线条。
 - 筛选完全在前端内存里做（5472 条量级足够），改样式只动 `site.css`。
 - **配色**：暖墨（`--bg #17150f`、`--bg-soft #1e1c16`、`--bg-strong #26231b`、`--bg-deep #0e0d0a` 移动端抽屉、`--ink #f2ede3`、`--ink-2 #bbb4a6`、`--ink-3 #8f887a`、`--line #33302a`、`--line-soft #24221c`、`--line-strong #4a463c`、输入框/ghost 边 `--line-field #6e675c`）+ 单一朱红（`--accent #c93150` 图形、`--accent-ink #e87586` 小字/激活条、`--accent-deep #7c0f26` 仅选中文本底色）；年度柱 `--bar #8f887a`；所有横向数据条统一 `--bar-track #33302a` + `--bar-fill #dad3c4`（12.2:1）；热力 0 档空心、1–5 档 `#6e675c #8f887a #bbb4a6 #dad3c4 #c93150`。全站无渐变、无阴影；`color-scheme: dark`。改色只改 `site.css` 的 `:root`，规则里不写 `#hex` / `rgba()`。
 - **外部链接**：梗概页「公式リンク」只显示账号/频道名（`l.text`），不再叠加网站名；周边页商品名有超链接时渲染成 `.record-title a`（`goods` 数据里的 `u` 字段来自 xlsx B 列超链接）。
@@ -177,9 +177,11 @@ python tools/build_site.py --google-sheet
 - **移动端抽屉导航**：`#nav-toggle`（≤767px 才显示，Reicon `menu`/`x` 切换）+ `#nav-scrim` + `#site-nav.is-open`；`setNav(open)` 负责 class、`aria-expanded`、`body.is-nav-open`（锁滚动）、焦点进出；抽屉底色为 `--bg-deep #0e0d0a`，宽度 80vw/320，链接用 Geist 16px，当前页带 2px 纸白下划线；隐藏抽屉的规则挂在 `html.js` 下（脚本关闭时导航保持可见），`index.html` 头部有一行 `document.documentElement.classList.add("js")`。底部 `.nav-meta` 放最终更新/年份/GitHub。`bindNav()` 绑定汉堡、遮罩、导航链接、Esc、`resize`（≥768 自动关闭），`hashchange` 与语言切换也会 `setNav(false)`。
 - **一緒の曲（コラボ相手详情页）**：`songRow(s, true)` 在行首插入 `.take-song`（明朝 17px），列表容器用 `.takes--titled`；歌页的 `songGroupCard` 调用 `songRow(s)` **不传第二个参数**——不要写成 `.map(songRow)`，`map` 会把索引当作 `withTitle` 传进去，导致分组内也冒出曲名。窄屏 `.takes--titled .take-play` 下移一行，避免和曲名重叠。
 - **封面**：`thumbFor()` 输出 `maxresdefault.jpg`（1280×720），`streamCard` 的 `onerror` 先换成 `hqdefault`、再失败就移除 `<img>` 露出占位层。高分屏清晰度依赖这一步，不要改回 `mqdefault`。
-- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=`、`ASSET_V` 与 `404.html` 的样式表，当前为 36），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
+- **资源版本串**：`index.html` 里 `site.css?v=N`、各 `*.js?v=N`，`app.js` 顶部的 `ASSET_V = "N"` 用于 `streams.js?v=`。**每次改前端资源后把两处同时 +1**（HTML 的 `?v=`、`ASSET_V` 与 `404.html` 的样式表，当前为 50），否则浏览器可能拿到旧的 css/js，出现「只更新了一半」的假象。
 - **ゲーム页**：`tools/build_site.py` 用非游戏桶（`NON_GAME`：雑談・歌・案件・公式番組・未分類 等）和含 `/` 的多标题合写过滤后，按总时长取前 60 生成 `site/assets/data/games.js`（`window.KZ.games`），每条含 `n/s/h/l/f`、`y`（年→[本数, 小时]）、`p`（Top8 共演者）。前端 `viewGames()` 是列表（`.partner-row` 复用），`gameDetail()` 仿コラボ相手个人页；`state.g` 要登记进 `parseHash`/`sameState`/`currentHash`/`hasFilters`/`clear`，CTA 用 `data-act="gamefilter"` → `navigate("streams",{c:g.n})`。
 - **图表自适应与里程碑**：`charts.js` 的 `viewW(min)` 按窗口宽度把 viewBox 收到 `min(820, clientWidth-48)`。年度柱在窄屏（<560）按容器宽度重新分配柱宽与间距，并只画**偶数年**标签（2018/2020/…/2026），保证绘制后的字号不低于 12px；不要改回固定 36px 柱宽 + 全部 9 个年份标签。CSS 在 ≤767px 把 `.chart text` 提到 14px。趋势/订阅折线带 `pathLength="1"`，由 `.chart.is-draw .series-line` 做一次性 900ms 画线。月度折线在窄屏只显示 4 个均匀分布的年份标签（`yearLabelIndexes`），避免 2018-2026 九个标签互相压住；桌面仍显示全部年份。y 轴 tick 不再硬编码 `h`，由 `.axis-unit` 显示 `chart.hoursUnit`。登録者数折线用 `MARKS = [500000,1000000,1500000,2000000]` 找首次到达点，画虚线 + 点 + `50万` + `YYYY-MM`（`.milestone*`，`aria-hidden`），不要给它加交互事件。
+- **概要页新增图与统计字段**：`stats.durations`（配信时长 8 档）、`stats.weekdays`（月〜日 7 条）、`stats.recent`（直近 6 条配信）、`stats.records`（最長配信 / 1日の最多時間・本数 / 月間最多 / 連続日数）全部在 `build_site.py` 里由 `live_only` 生成，概要页不读 `streams.js`。区块用 `.facts-grid`（記録）与 `.recent-list`（最近の配信）；柱图共用 `simpleBars()`，轴单位常驻、柱顶数值只在 ≥768 显示。
+- **返回顶部**：`index.html` 的 `#to-top`（`.to-top`）固定右下，滚动超过 1 屏由 `bindEvents` 切换 `hidden`；不加过渡动画（DESIGN.md 禁止「滚动出现」），点击后 `scrollTo({top:0})` 并把焦点交回 `#main`。
 
 ## 6. 字体与图标
 

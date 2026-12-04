@@ -1207,6 +1207,37 @@ main {
   fill: var(--accent);
 }
 
+.chart .bar-label {
+  fill: var(--ink-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .callout {
+  fill: var(--ink-2);
+  font-size: 11px;
+}
+
+.chart .axis-tick {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.chart .bar-hit {
+  cursor: default;
+  outline: none;
+}
+
+.chart .bar-hit:hover .bar,
+.chart .bar-hit:focus-visible .bar {
+  fill: var(--accent);
+}
+
+.chart .bar-hit:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .chart .dot {
   fill: var(--accent);
   opacity: 0;
@@ -1280,11 +1311,38 @@ main {
   padding-bottom: var(--s2);
 }
 
+.heat-body {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+}
+
+.heat-days {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  grid-template-rows: repeat(7, 15px);
+  gap: 2px;
+  padding-top: 23px;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--ink-3);
+  text-align: right;
+  background: var(--bg);
+}
+
+.heat-cols {
+  min-width: 0;
+}
+
 .heat-months {
   display: grid;
   gap: 2px;
   margin-bottom: var(--s2);
   font-size: 12px;
+  line-height: 15px;
   color: var(--ink-3);
 }
 
@@ -1463,6 +1521,124 @@ main {
   color: var(--ink-2);
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------------------------------------------- facts */
+
+.facts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s6) var(--s6);
+}
+
+.fact {
+  display: grid;
+  gap: var(--s1);
+  min-width: 0;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.fact-label {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+
+.fact-value {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fact-sub {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fact-sub a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.fact-sub a:hover,
+.fact-sub a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ recent list */
+
+.recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--s4);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 14px;
+}
+
+.recent-row:last-child {
+  border-bottom: 0;
+}
+
+.recent-date {
+  font-size: 13px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.recent-title {
+  overflow: hidden;
+  color: var(--ink);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-title:hover,
+.recent-title:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.recent-dur {
+  font-size: 13px;
+  color: var(--ink-3);
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .recent-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--s1);
+  }
+
+  .recent-date {
+    grid-column: 1;
+  }
+
+  .recent-dur {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .recent-title {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ---------------------------------------------------------------- records */
@@ -2638,6 +2814,47 @@ main {
 .noscript a {
   color: var(--ink);
   text-underline-offset: 3px;
+}
+
+/* -------------------------------------------------------------- back to top */
+
+.to-top {
+  position: fixed;
+  right: var(--s5);
+  bottom: calc(var(--s5) + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.to-top[hidden] {
+  display: none;
+}
+
+.to-top:hover,
+.to-top:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 767px) {
+  .to-top {
+    right: var(--s4);
+    bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media print {
+  .to-top {
+    display: none !important;
+  }
 }
 
 /* ----------------------------------------------------------------- tooltip */

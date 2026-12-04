@@ -58,6 +58,24 @@ window.KZCharts = (function () {
     return y + "-" + (m < 10 ? "0" + m : "" + m);
   }
 
+  /* 前年比（前年が 0 / なしなら空文字）。 */
+  function yoyText(cur, prev) {
+    if (prev == null || !isFinite(prev) || prev <= 0) return "";
+    var p = ((cur - prev) / prev) * 100;
+    if (!isFinite(p) || Math.abs(p) > 999) return "";
+    var s = (p >= 0 ? "+" : "-") + Math.abs(p).toFixed(1).replace(/\.0$/, "");
+    return s;
+  }
+
+  /* SVG の見出し（title/desc）を aria-labelledby で関連づける。 */
+  function svgHead(id, ariaKey, descKey, w, h) {
+    return (
+      '<svg viewBox="0 0 ' + w + " " + h + '" role="img" aria-labelledby="' + id + '-title ' + id + '-desc">' +
+      '<title id="' + id + '-title">' + esc(T(ariaKey)) + "</title>" +
+      '<desc id="' + id + '-desc">' + esc(T(descKey)) + "</desc>"
+    );
+  }
+
   /* ------------------------------------------------------- 月別推移ライン */
   function trend(el, monthly, animate) {
     if (!el) return;
@@ -172,7 +190,12 @@ window.KZCharts = (function () {
     var dots = pts
       .map(function (p) {
         if (!p.rec) return "";
+        var lastMonth = monthKey(last.y, last.m);
+        var thisMonth = monthKey(p.yy, p.mm);
+        var prevRec = byKey[monthKey(p.yy - 1, p.mm)];
+        var yoy = thisMonth === lastMonth ? "" : yoyText(p.rec.lh, prevRec ? prevRec.lh : null);
         var tip = T("chart.monthTip", { y: p.yy, m: p.mm, h: num(p.rec.lh, 1), n: num(p.rec.n) });
+        if (yoy) tip += " ／ " + T("chart.yoyMonth", { p: yoy });
         return (
           '<a href="#/streams?y=' + p.yy + "&m=" + p.mm + '" data-act="month" data-y="' + p.yy +
           '" data-m="' + p.mm + '" tabindex="-1" aria-hidden="true">' +
@@ -183,12 +206,43 @@ window.KZCharts = (function () {
       })
       .join("");
 
+    /* 四半期の目盛り（ラベルは年だけにして、細い刻みで月の位置を読めるようにする）。 */
+    var quarterTicks = "";
+    for (var qi = 0; qi <= span; qi += 3) {
+      var qpx = x(qi);
+      quarterTicks +=
+        '<line class="axis-tick" x1="' + qpx.toFixed(1) + '" x2="' + qpx.toFixed(1) +
+        '" y1="' + (height - 10) + '" y2="' + (height - 6) + '"/>';
+    }
+
+    /* 最多月の注記（1 か所だけ）。 */
+    var peak = null;
+    pts.forEach(function (p) {
+      if (p.rec && (!peak || p.rec.lh > peak.rec.lh)) peak = p;
+    });
+    var peakNote = "";
+    if (peak) {
+      var ptx = peak.x;
+      var anchor = ptx > CW - 70 ? "end" : "start";
+      var pdx = anchor === "end" ? -6 : 6;
+      if (ptx < 40) {
+        anchor = "start";
+        pdx = 6;
+      }
+      peakNote =
+        '<text class="callout" x="' + (ptx + pdx).toFixed(1) + '" y="' +
+        Math.max(padT + 12, peak.y - 10).toFixed(1) + '" text-anchor="' + anchor + '">' +
+        esc(T("chart.peak", { h: num(peak.rec.lh, 1) })) + "</text>";
+    }
+
     el.innerHTML =
-      '<svg viewBox="0 0 ' + CW + " " + height + '" role="img" aria-label="' + esc(T("chart.trend.aria")) + '">' +
+      svgHead("chart-trend", "chart.trend.aria", "chart.trend.desc", CW, height) +
       gridSvg +
       yearMarks +
+      quarterTicks +
       '<path class="series-area" d="' + area + '"/>' +
       '<path class="series-line" pathLength="1" d="' + line + '"/>' +
+      peakNote +
       dots +
       "</svg>";
   }
@@ -204,32 +258,56 @@ window.KZCharts = (function () {
     max = Math.max(100, Math.ceil(max / 100) * 100);
     var CW = viewW(320);
     var narrow = CW < 560;
-    var padT = 16;
-    var padB = 32;
-    var padL = 8;
-    var height = 200;
+    var padT = 30;
+    var padB = 34;
+    var padL = 44;
+    var padR = 8;
+    var height = 220;
     var ih = height - padT - padB;
     var gap = narrow ? 8 : 20;
     var n = rows.length;
     /* 狭幅では viewBox を容器に合わせ、棒幅を割り付ける（年ラベルが 12px を割らないように） */
-    var w = narrow ? Math.max(18, Math.floor((CW - padL * 2 - gap * (n - 1)) / n)) : 72;
-    var width = Math.max(CW, n * (w + gap) + padL * 2);
+    var w = narrow ? Math.max(18, Math.floor((CW - padL - padR - gap * (n - 1)) / n)) : 64;
+    var width = Math.max(CW, padL + n * (w + gap) + padR);
+    var baseY = padT + ih;
+
+    var ticks = [0, 0.25, 0.5, 0.75, 1]
+      .map(function (f) {
+        var v = Math.round(max * f);
+        var yy = baseY - ih * f;
+        return (
+          '<line class="grid-line" x1="' + padL + '" x2="' + (width - padR) + '" y1="' + yy.toFixed(1) +
+          '" y2="' + yy.toFixed(1) + '"/>' +
+          '<text x="' + (padL - 8) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end">' + num(v) + "</text>"
+        );
+      })
+      .join("") +
+      '<text class="axis-unit" x="' + padL + '" y="' + (padT - 16) + '">' + esc(T("chart.hoursUnit")) + "</text>";
 
     var bars = rows
       .map(function (r, i) {
         var h = (ih * r.h) / max;
         var bx = padL + i * (w + gap) + gap / 2;
-        var by = padT + ih - h;
+        var by = baseY - h;
+        var prev = i > 0 ? rows[i - 1] : null;
+        var isLatest = i === rows.length - 1;
+        var yoy = isLatest ? "" : yoyText(r.h, prev ? prev.h : null);
         var tip = T("chart.yearTip", { y: r.y, h: num(r.h, 0), lh: num(r.lh, 0), n: num(r.n) });
+        if (yoy) tip += " ／ " + T("chart.yoy", { p: yoy });
         var cls = "bar" + (String(r.y) === String(currentYear) ? " is-on" : "");
         /* 狭幅では年ラベルを 1 年おきにし、12px を割らないようにする */
         var label = !narrow || r.y % 2 === 0
-          ? '<text x="' + (bx + w / 2).toFixed(1) + '" y="' + (padT + ih + 20) + '" text-anchor="middle">' + r.y + "</text>"
+          ? '<text x="' + (bx + w / 2).toFixed(1) + '" y="' + (baseY + 20) + '" text-anchor="middle">' + r.y + "</text>"
+          : "";
+        var value = !narrow
+          ? '<text class="bar-label" x="' + (bx + w / 2).toFixed(1) + '" y="' + (by - 6).toFixed(1) +
+            '" text-anchor="middle">' + num(r.h) + "</text>"
           : "";
         return (
           '<a href="#/streams?y=' + r.y + '" data-act="year" data-y="' + r.y + '" aria-label="' + esc(tip) + '">' +
           '<rect class="' + cls + '" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + w +
-          '" height="' + h.toFixed(1) + '" data-tip="' + esc(tip) + '"/>' +
+          '" height="' + Math.max(1, h).toFixed(1) + '" data-tip="' + esc(tip) + '"/>' +
+          value +
           label +
           "</a>"
         );
@@ -237,8 +315,9 @@ window.KZCharts = (function () {
       .join("");
 
     el.innerHTML =
-      '<svg viewBox="0 0 ' + width + " " + height + '" role="img" aria-label="' + esc(T("chart.yearly.aria")) + '">' +
-      '<line class="axis-line" x1="0" x2="' + width + '" y1="' + (padT + ih) + '" y2="' + (padT + ih) + '"/>' +
+      svgHead("chart-yearly", "chart.yearly.aria", "chart.yearly.desc", width, height) +
+      ticks +
+      '<line class="axis-line" x1="' + padL + '" x2="' + (width - padR) + '" y1="' + baseY + '" y2="' + baseY + '"/>' +
       bars +
       "</svg>";
   }
@@ -315,11 +394,27 @@ window.KZCharts = (function () {
       monthLabels += '<span style="grid-column:' + (wk + 1) + '">' + (mi + 1) + "</span>";
     }
 
+    var dayNames = (T("weekday.list") || "").split(",");
+    /* 週の行は日曜始まり。GitHub と同じく月・水・金だけラベルを置く。 */
+    var dayLabels = ["", dayNames[0] || "", "", dayNames[2] || "", "", dayNames[4] || "", ""];
+
     el.innerHTML =
+      '<p class="sr-only" id="chart-heat-title">' + esc(T("heat.aria", { y: year })) + "</p>" +
+      '<p class="sr-only" id="chart-heat-desc">' + esc(T("chart.heat.desc")) + "</p>" +
+      '<div class="heat-body">' +
+      '<div class="heat-days" aria-hidden="true">' +
+      dayLabels
+        .map(function (x) {
+          return "<span>" + esc(x) + "</span>";
+        })
+        .join("") +
+      "</div>" +
+      '<div class="heat-cols">' +
       '<div class="heat-months" aria-hidden="true" style="grid-template-columns:repeat(' + weeks +
       ',15px)">' + monthLabels + "</div>" +
-      '<div class="heat-grid" role="img" aria-label="' + esc(T("heat.aria", { y: year })) +
-      '" style="grid-template-columns:repeat(' + weeks + ',15px)">' + cols + "</div>" +
+      '<div class="heat-grid" role="img" aria-labelledby="chart-heat-title chart-heat-desc" style="grid-template-columns:repeat(' +
+      weeks + ',15px)">' + cols + "</div>" +
+      "</div></div>" +
       '<div class="heat-legend"><span>' + esc(T("heat.less")) + "</span>" +
       [0, 1, 2, 3, 4, 5]
         .map(function (l) {
@@ -411,9 +506,22 @@ window.KZCharts = (function () {
         "</g>";
     });
 
+    var xLabels = "";
+    var xIdx = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
+    xIdx.forEach(function (idx, k) {
+      var p = pts[idx];
+      if (!p) return;
+      var anchor = k === 0 ? "start" : k === 2 ? "end" : "middle";
+      xLabels +=
+        '<text x="' + p.x.toFixed(1) + '" y="' + (height - 8) + '" text-anchor="' + anchor + '">' +
+        esc(String(p.r.d).slice(0, 4)) + "</text>";
+    });
+
     el.innerHTML =
-      '<svg viewBox="0 0 ' + CW + " " + height + '" role="img" aria-label="' + esc(T("chart.subs.aria")) + '">' +
+      svgHead("chart-subs", "chart.subs.aria", "chart.subs.desc", CW, height) +
+      '<text class="axis-unit" x="8" y="12">' + esc(T("unit.people")) + "</text>" +
       ticks +
+      xLabels +
       '<path class="series-line" pathLength="1" d="' + line + '" style="stroke-width:1.5"/>' +
       marks +
       '<g class="sub-hover" aria-hidden="true">' +
@@ -473,6 +581,122 @@ window.KZCharts = (function () {
       );
       layer.addEventListener("touchend", leave);
     }
+  }
+
+  /* ------------------------------------------------- 単純な棒グラフ（共通） */
+  function simpleBars(el, cfg) {
+    if (!el) return;
+    var rows = cfg.rows || [];
+    var CW = viewW(320);
+    var narrow = CW < 560;
+    var padT = 30;
+    var padB = 34;
+    var padL = 44;
+    var padR = 8;
+    var height = 220;
+    var ih = height - padT - padB;
+    var max = 1;
+    rows.forEach(function (r) {
+      if (r.value > max) max = r.value;
+    });
+    var step = cfg.step || 100;
+    max = Math.max(step, Math.ceil(max / step) * step);
+    var n = rows.length;
+    var gap = narrow ? 6 : 16;
+    var w = Math.max(14, Math.floor((CW - padL - padR - gap * (n - 1)) / n));
+    var width = Math.max(CW, padL + n * (w + gap) + padR);
+    var baseY = padT + ih;
+
+    var ticks = [0, 0.5, 1]
+      .map(function (f) {
+        var v = Math.round(max * f);
+        var yy = baseY - ih * f;
+        return (
+          '<line class="grid-line" x1="' + padL + '" x2="' + (width - padR) + '" y1="' + yy.toFixed(1) +
+          '" y2="' + yy.toFixed(1) + '"/>' +
+          '<text x="' + (padL - 8) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end">' + num(v) + "</text>"
+        );
+      })
+      .join("");
+
+    var bars = rows
+      .map(function (r, i) {
+        var h = (ih * r.value) / max;
+        var bx = padL + i * (w + gap) + gap / 2;
+        var by = baseY - h;
+        var label =
+          !narrow || !cfg.labelEvery || i % cfg.labelEvery === 0
+            ? '<text x="' + (bx + w / 2).toFixed(1) + '" y="' + (baseY + 20) + '" text-anchor="middle">' +
+              esc(r.label) + "</text>"
+            : "";
+        var value = !narrow
+          ? '<text class="bar-label" x="' + (bx + w / 2).toFixed(1) + '" y="' + (by - 6).toFixed(1) +
+            '" text-anchor="middle">' + num(r.value) + "</text>"
+          : "";
+        return (
+          '<g class="bar-hit" tabindex="0" role="img" aria-label="' + esc(r.tip) + '" data-tip="' + esc(r.tip) + '">' +
+          '<rect class="bar" x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + w +
+          '" height="' + Math.max(1, h).toFixed(1) + '"/>' +
+          value +
+          label +
+          "</g>"
+        );
+      })
+      .join("");
+
+    el.innerHTML =
+      svgHead(cfg.id, cfg.ariaKey, cfg.descKey, width, height) +
+      ticks +
+      '<text class="axis-unit" x="' + padL + '" y="' + (padT - 16) + '">' + esc(cfg.unit) + "</text>" +
+      '<line class="axis-line" x1="' + padL + '" x2="' + (width - padR) + '" y1="' + baseY + '" y2="' + baseY + '"/>' +
+      bars +
+      "</svg>";
+  }
+
+  /* 配信の長さ（8 区分のヒストグラム）。 */
+  function durationBars(el, durations) {
+    if (!el || !durations || !durations.length) return;
+    var labels = (T("duration.bins") || "").split(",");
+    var rows = durations.map(function (d, i) {
+      var label = labels[i] || d.b;
+      return {
+        label: label,
+        value: d.n,
+        tip: T("chart.durationTip", { b: label, n: num(d.n), h: num(d.h, 1) }),
+      };
+    });
+    simpleBars(el, {
+      id: "chart-duration",
+      ariaKey: "chart.duration.aria",
+      descKey: "chart.duration.desc",
+      rows: rows,
+      unit: T("unit.streams"),
+      step: 100,
+      labelEvery: 2,
+    });
+  }
+
+  /* 曜日別の配信時間（月〜日の 7 本）。 */
+  function weekdayBars(el, weekdays) {
+    if (!el || !weekdays || !weekdays.length) return;
+    var names = (T("weekday.list") || "").split(",");
+    var rows = weekdays.map(function (d) {
+      var w = names[d.d] || String(d.d);
+      return {
+        label: w,
+        value: d.h,
+        tip: T("chart.weekdayTip", { w: w, n: num(d.n), h: num(d.h, 1) }),
+      };
+    });
+    simpleBars(el, {
+      id: "chart-weekday",
+      ariaKey: "chart.weekday.aria",
+      descKey: "chart.weekday.desc",
+      rows: rows,
+      unit: T("chart.hoursUnit"),
+      step: 100,
+      labelEvery: 1,
+    });
   }
 
   /* ------------------------------------------------------------ tooltip */
@@ -539,6 +763,8 @@ window.KZCharts = (function () {
     yearlyBars: yearlyBars,
     heatmap: heatmap,
     subscribers: subscribers,
+    durationBars: durationBars,
+    weekdayBars: weekdayBars,
     installTooltips: installTooltips,
     hideTip: hideTip,
     num: num,

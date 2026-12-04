@@ -1464,6 +1464,55 @@ def main(argv=None):
     meta["counts"]["live"] = len(live_only)
     meta["counts"]["hours"] = round(sum(s["m"] for s in live_only) / 60.0)
 
+    # 概要ページ用の軽量集計（streams.js は懒加载なので、ここで配列にしておく）
+    DURATION_EDGES = (60, 120, 180, 240, 300, 360, 480)  # 分
+    duration_bins = [
+        {"b": label, "n": 0, "h": 0.0}
+        for label in ("<1", "1-2", "2-3", "3-4", "4-5", "5-6", "6-8", "8+")
+    ]
+    weekday_rows = [{"d": d, "n": 0, "h": 0.0} for d in range(7)]
+    day_live = defaultdict(lambda: [0.0, 0])
+    month_live = defaultdict(lambda: [0.0, 0])
+    for s in live_only:
+        wd = datetime.date.fromisoformat(s["d"]).weekday()
+        weekday_rows[wd]["n"] += 1
+        weekday_rows[wd]["h"] += s["m"] / 60.0
+        day_live[s["d"]][0] += s["m"] / 60.0
+        day_live[s["d"]][1] += 1
+        month_live[(int(s["d"][:4]), int(s["d"][5:7]))][0] += s["m"] / 60.0
+        month_live[(int(s["d"][:4]), int(s["d"][5:7]))][1] += 1
+        if s["m"] > 0:
+            idx = 0
+            while idx < len(DURATION_EDGES) and s["m"] >= DURATION_EDGES[idx]:
+                idx += 1
+            duration_bins[idx]["n"] += 1
+            duration_bins[idx]["h"] += s["m"] / 60.0
+    for _row in duration_bins + weekday_rows:
+        _row["h"] = round(_row["h"], 1)
+
+    longest = max((s for s in live_only if s["m"] > 0), key=lambda s: (s["m"], s["d"]), default=None)
+    day_max = max(day_live.items(), key=lambda kv: (kv[1][0], kv[1][1]), default=None)
+    day_count = max(day_live.items(), key=lambda kv: (kv[1][1], kv[1][0]), default=None)
+    month_max = max(month_live.items(), key=lambda kv: (kv[1][0], kv[1][1]), default=None)
+    streak = None
+    _prev_day = None
+    _run_start = None
+    _run = 0
+    for _ds in sorted(day_live):
+        _cur = datetime.date.fromisoformat(_ds)
+        if _prev_day is not None and (_cur - _prev_day).days == 1:
+            _run += 1
+        else:
+            _run = 1
+            _run_start = _cur
+        if streak is None or _run > streak["days"]:
+            streak = {"days": _run, "from": _run_start.isoformat(), "to": _cur.isoformat()}
+        _prev_day = _cur
+    recent = [
+        {"i": s["i"], "d": s["d"], "t": s["t"], "m": round(s["m"], 2), "u": s["u"]}
+        for s in sorted(live_only, key=lambda s: (s["d"], s["i"]), reverse=True)[:6]
+    ]
+
     CONTENT_TYPES = (
         ("song", song_group),
         ("liveshow", liveshow_group),
@@ -1487,6 +1536,24 @@ def main(argv=None):
         ],
         "yearly": [{"y": y, **v} for y, v in yearly.items() if v["n"]],
         "calendar": calendar,
+        "durations": duration_bins,
+        "weekdays": weekday_rows,
+        "recent": recent,
+        "records": {
+            "longest": (
+                {"i": longest["i"], "d": longest["d"], "t": longest["t"], "m": round(longest["m"], 2), "u": longest["u"]}
+                if longest
+                else None
+            ),
+            "dayMax": ({"d": day_max[0], "h": round(day_max[1][0], 1), "n": day_max[1][1]} if day_max else None),
+            "dayCount": ({"d": day_count[0], "n": day_count[1][1], "h": round(day_count[1][0], 1)} if day_count else None),
+            "monthMax": (
+                {"y": month_max[0][0], "m": month_max[0][1], "h": round(month_max[1][0], 1), "n": month_max[1][1]}
+                if month_max
+                else None
+            ),
+            "streak": streak,
+        },
         "games": games,
         "types": [
             {"k": "live", "n": len(live_only), "h": round(sum(s["m"] for s in live_only) / 60.0, 1)},

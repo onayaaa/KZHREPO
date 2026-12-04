@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "49";
+  var ASSET_V = "50";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -1619,6 +1619,74 @@
     );
   }
 
+  function recentHtml() {
+    var rows = stats.recent || [];
+    if (!rows.length) return "";
+    return (
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.recent")) + "</h2>" +
+      '<a class="section-link" href="#/streams?sort=new">' + esc(t("section.allStreams")) + "</a></div>" +
+      '<ul class="recent-list">' +
+      rows
+        .map(function (s) {
+          return (
+            '<li class="recent-row">' +
+            '<span class="recent-date">' + esc(fdate(s.d)) + "</span>" +
+            (s.u
+              ? '<a class="recent-title" lang="ja" href="' + esc(s.u) + '" target="_blank" rel="noopener noreferrer">' + esc(s.t) + "</a>"
+              : '<span class="recent-title" lang="ja">' + esc(s.t) + "</span>") +
+            '<span class="recent-dur">' + esc(dur(s.m)) + "</span>" +
+            "</li>"
+          );
+        })
+        .join("") +
+      "</ul></section>"
+    );
+  }
+
+  function recordCell(label, value, sub) {
+    return (
+      '<div class="fact">' +
+      '<span class="fact-label">' + esc(label) + "</span>" +
+      '<span class="fact-value">' + value + "</span>" +
+      '<span class="fact-sub">' + sub + "</span></div>"
+    );
+  }
+
+  function recordsHtml() {
+    var r = stats.records;
+    if (!r) return "";
+    var cells = [];
+    if (r.longest) {
+      cells.push(
+        recordCell(
+          t("record.longest"),
+          esc(dur(r.longest.m)),
+          (r.longest.u
+            ? '<a href="' + esc(r.longest.u) + '" target="_blank" rel="noopener noreferrer" lang="ja">' + esc(r.longest.t) + "</a>"
+            : esc(r.longest.t)) + " ／ " + esc(fdate(r.longest.d))
+        )
+      );
+    }
+    if (r.dayMax) {
+      cells.push(recordCell(t("record.dayMax"), esc(hoursText(r.dayMax.h)), esc(fdate(r.dayMax.d)) + " ／ " + num(r.dayMax.n) + " " + esc(t("unit.streams"))));
+    }
+    if (r.dayCount) {
+      cells.push(recordCell(t("record.dayCount"), num(r.dayCount.n) + " " + esc(t("unit.streams")), esc(fdate(r.dayCount.d)) + " ／ " + esc(hoursText(r.dayCount.h))));
+    }
+    if (r.monthMax) {
+      cells.push(recordCell(t("record.monthMax"), num(r.monthMax.n) + " " + esc(t("unit.streams")), r.monthMax.y + "." + (r.monthMax.m < 10 ? "0" + r.monthMax.m : r.monthMax.m) + " ／ " + esc(hoursText(r.monthMax.h))));
+    }
+    if (r.streak) {
+      cells.push(recordCell(t("record.streak"), num(r.streak.days) + " " + esc(t("record.days")), esc(fdate(r.streak.from)) + " – " + esc(fdate(r.streak.to))));
+    }
+    if (!cells.length) return "";
+    return (
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.records")) + "</h2>" +
+      '<a class="section-link" href="#/streams?sort=dur">' + esc(t("section.longStreams")) + "</a></div>" +
+      '<div class="facts-grid">' + cells.join("") + "</div></section>"
+    );
+  }
+
   function viewSummary() {
     var c = meta.counts || {};
     var peak = (meta.subscribers || []).slice().sort(function (a, b) { return b.n - a.n; })[0] || { n: 0 };
@@ -1754,19 +1822,25 @@
       (range ? '<p class="page-meta masthead-range">' + esc(range) + "</p>" : "") +
       "</div>" +
       '<section class="kpis" aria-label="' + esc(t("page.summary")) + '">' + kpiHtml + "</section>" +
+      recentHtml() +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.yearly")) + "</h2></div>" +
       '<div class="chart" id="chart-yearly"></div></section>' +
+      recordsHtml() +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.timeline")) + "</h2></div>" +
       '<ol class="timeline">' + timeline + "</ol></section>" +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.trend")) + "</h2>" +
       '<button type="button" class="section-action" data-act="datatable" data-table="trend">' +
       esc(t("action.dataView")) + "</button></div>" +
       '<div class="chart" id="chart-trend"></div></section>' +
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.duration")) + "</h2></div>" +
+      '<div class="chart" id="chart-duration"></div></section>' +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.calendar")) + "</h2>" +
       '<button type="button" class="section-action" data-act="datatable" data-table="daily">' +
       esc(t("action.dataView")) + "</button></div>" +
       '<div class="chips" id="heat-years" style="margin-bottom:var(--s5)"></div>' +
       '<div class="heat-wrap" id="chart-heat"></div>' + heatTable + "</section>" +
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.weekday")) + "</h2></div>" +
+      '<div class="chart" id="chart-weekday"></div></section>' +
       '<div class="two-col">' +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.partners")) + "</h2>" +
       '<a class="section-link" href="#/collabs">' + esc(t("section.allPartners")) + "</a></div>" +
@@ -2240,6 +2314,8 @@
     if (Charts) {
       Charts.yearlyBars(document.getElementById("chart-yearly"), stats.yearly || [], latestYear());
       Charts.trend(document.getElementById("chart-trend"), stats.monthly || [], animate);
+      if (Charts.durationBars) Charts.durationBars(document.getElementById("chart-duration"), stats.durations || []);
+      if (Charts.weekdayBars) Charts.weekdayBars(document.getElementById("chart-weekday"), stats.weekdays || []);
       Charts.subscribers(document.getElementById("chart-subs"), meta.subscribers || [], animate);
     }
     var hy = Number(state.heatYear || latestYear());
@@ -2482,6 +2558,40 @@
 
     bindFilterMenus();
     bindNav();
+
+    /* ページ上部へ戻る（1 画面スクロールしたら出す。演出は付けない） */
+    var toTop = document.getElementById("to-top");
+    if (toTop) {
+      var toTopTick = false;
+      var syncToTop = function () {
+        var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+        var vh = window.innerHeight || 0;
+        var on = y > Math.max(600, vh);
+        if (on === toTop.hidden) toTop.hidden = !on;
+      };
+      var onScroll = function () {
+        if (toTopTick) return;
+        toTopTick = true;
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(function () {
+            toTopTick = false;
+            syncToTop();
+          });
+        } else {
+          toTopTick = false;
+          syncToTop();
+        }
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", syncToTop, { passive: true });
+      toTop.addEventListener("click", function () {
+        window.scrollTo({ top: 0 });
+        var mainEl = document.getElementById("main");
+        if (mainEl && mainEl.focus) mainEl.focus({ preventScroll: true });
+        syncToTop();
+      });
+      syncToTop();
+    }
 
     window.addEventListener("hashchange", function () {
       closeMenu();
