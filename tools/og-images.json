@@ -6,7 +6,7 @@
  },
  "https://beast-cup.com/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://brand.un-dimension.com/vol6": {
@@ -26,22 +26,22 @@
  },
  "https://collabo.karaokemanekineko.jp/list/2434jam": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://collabo.karaokemanekineko.jp/list/cnr-rfmo": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://collabo.karaokemanekineko.jp/list/nijisanji_wm": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://collection.rakuten.co.jp/feature/nba_nijisanji/jp/?scid=we_rcl_rcprm_nbanijisanji_240424A": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://corp.zozo.com/topics/20250312-chronoir-zozotown/": {
@@ -51,82 +51,82 @@
  },
  "https://crcup.jp/games/%e7%ac%ac%e4%b8%80%e5%9b%9ecrcup-valorant/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac%e4%b8%80%e5%9b%9ecrcup/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac1%e5%9b%9e-crazy-raccoon-cup-overwatch2/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac2%e5%9b%9e-crazyraccoon-cup-apex/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac2%e5%9b%9e-crcup-valorant/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac3%e5%9b%9e-crazyraccoon-cup-apex/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac4%e5%9b%9e-crazy-raccoon-cup-apex-legends/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac5%e5%9b%9e-crazy-raccoon-cup-apex-legends/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac6%e5%9b%9e-crazy-raccoon-cup-apex/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac7%e5%9b%9e-crazyraccoon-cup-apex/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/%e7%ac%ac9%e5%9b%9e-crazy-raccoon-cup-apex/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/897/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/945/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://crcup.jp/games/969/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://dm.takaratomy.co.jp/product/dm24ex4/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://edwin-mall.jp/special_cdn/edwin_nijisanji_2023.html?utm_source=nijisanji&utm_medium=sns&utm_campaign=202403": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://event.nijisanji.app/aim_higher/": {
@@ -160,9 +160,9 @@
   "status": "ok"
  },
  "https://fes.nijisanji.jp/2025/nijifes_ex/": {
-  "src": "",
-  "ts": 1795790039,
-  "status": "fail"
+  "src": "https://fes.nijisanji.jp/2025/images/nijifes_ex/ogp.jpg",
+  "ts": 1796398575,
+  "status": "ok"
  },
  "https://fes.nijisanji.jp/2026/": {
   "src": "https://fes.nijisanji.jp/2026/images/common/ogp.jpg",
@@ -185,9 +185,9 @@
   "status": "ok"
  },
  "https://live.nicovideo.jp/watch/lv347113180": {
-  "src": "",
-  "ts": 1795790039,
-  "status": "fail"
+  "src": "https://listing-thumbnail.live.nicovideo.jp?image=prod-lv347113180/thumbnail_1741693201497.png&w=1280&h=720&v=1741693201497",
+  "ts": 1796398575,
+  "status": "ok"
  },
  "https://lp.openrec.tv/hyper-game-event/": {
   "src": "https://lp.openrec.tv/hyper-game-event/ogp.jpg",
@@ -206,7 +206,7 @@
  },
  "https://mitsuboshifarm.jp/lp/youtube/vtuberlive/kuzuha01/?ad_code=kuzuha01_01": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://playjp.withgoogle.com/fandom/2023/": {
@@ -216,7 +216,7 @@
  },
  "https://playpoints.withgoogle.com/perks/intl/ALL_jp/Fandom2024/?utm_source=yt_CR01": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://prtimes.jp/main/html/rd/p/000000167.000085936.html": {
@@ -826,12 +826,12 @@
  },
  "https://pubgmobile.jp/kanaekuzuha_collabo/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://pubgmobile.jp/kuzuha_collabo/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://punkworkshop.jp/pages/nijisanji": {
@@ -861,7 +861,7 @@
  },
  "https://shop.kotobukiya.co.jp/shop/g/g4934054039135/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://shop.nijisanji.jp/nijistore_4th_Anniversary.html": {
@@ -876,7 +876,7 @@
  },
  "https://shop.nijisanji.jp/s/niji/page/nijistore_3rd_Anniversary": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://snkrdunk.com/lp/arcade-rex-by-chronoir": {
@@ -921,12 +921,12 @@
  },
  "https://vtuber-esports.jp/3rdtournament/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://vtuber-esports.jp/4thtournament/": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://vtuber-saikyo.jp/": {
@@ -971,7 +971,7 @@
  },
  "https://weibo.com/7791482727/PaVqqDgkT": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.anycolor.co.jp/news/g2vo-omk2": {
@@ -981,7 +981,7 @@
  },
  "https://www.at-raku.com/event/nijisanji-spring2026/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.bandai.co.jp/candy/products/2027/4570117934551000.html": {
@@ -996,17 +996,17 @@
  },
  "https://www.bk.mufg.jp/kouza/lp/nijisanji_cp2502/index.html?utm_source=twitter&utm_medium=social&utm=campaign=kouza_20250206_nijisanjicp2502": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.bs-log.com/2023/11/1420313/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.family.co.jp/campaign/spot/2504_nijisanji_cp.html": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.fumo-collection.com/pages/njsj": {
@@ -1016,7 +1016,7 @@
  },
  "https://www.kabaya.co.jp/news/2024053001.html": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.lotte.co.jp/info/news/detail/20260903164111.html": {
@@ -1026,7 +1026,7 @@
  },
  "https://www.movic.jp/shop/g/g04003-00700-00008/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.nijisanji.jp/events/AX2024_chronoir/": {
@@ -1101,12 +1101,12 @@
  },
  "https://www.pokecolo.jp/collabo/chronoir/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.round1.co.jp/collaboration/exgamers/index.html": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.scarz.net/news/scarzcup_apexlegends_vol-4/": {
@@ -1136,92 +1136,92 @@
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDg0QdunXXke6AX223L1dN5k": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDg9RCWD19-Uh0J9x2tOoe0t": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDgT4t_nTML35Zld6opulfqU": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDghVAB4wgiBwj4EAVHkDBJx": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDhAkRXxnSgAN9-e8WzoORBI": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDhPW0BuQOQBCcVNX5YRp04E": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDhYFlpV0oFKQqIdJunK7j1S": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDhesaKFOdqxN-VS-Kmq87Z3": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDhq-eW7__GzVeKZQ25soEWs": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDiHZhezo_D3hdgoXjV2Qjhm": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDiVwpSSQzxfel_zqbFfRxmr": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDiWzBpeqLAFG18obyhFeZo1": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDi_K63eXPDPhUswplIQoOSl": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDigJtqDbATYETDirbSAYns6": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDj8dZGmeK1Bw61317WZLO7l": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDjRuIcjQqeTxgKzVBzAdtr3": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtube.com/playlist?list=PLshegJetLSDjUUTK0KKJwyr2TdQ5flY1A": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.youtubefanfest.com/intl/ALL_jp/events/2024-jp/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://www.zoff.co.jp/shop/contents/nijisanji.aspx?utm_source=twitter&utm_medium=social&utm_content=260302_nijisanji": {
@@ -1276,7 +1276,7 @@
  },
  "https://x.com/LEGENDUS_SHAKA/status/2014261912876564672": {
   "src": "",
-  "ts": 1795790988,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://x.com/Leos_Vincent/status/1924109025094017051": {
@@ -1431,7 +1431,7 @@
  },
  "https://x.com/eStream_goods/status/1799003468872683777": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  },
  "https://x.com/furen_2434/status/1751949956880142576": {
@@ -1876,7 +1876,7 @@
  },
  "https://youtubefanfest.com/intl/ALL_jp/events/2023-jp/": {
   "src": "",
-  "ts": 1795790039,
+  "ts": 1796398575,
   "status": "fail"
  }
 }

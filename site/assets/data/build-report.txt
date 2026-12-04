@@ -78,7 +78,7 @@
     DJ、UMA、波兎ちゃい、御庭そと、フランシスコ、えねぽよ、しらす、インクルード、井口理、アイシィVソリッド、ハイグレ玉夫、うせつ、バニラ、梔子スイ、水月はるか、Vの者多数参戦、クリタ、僕は死にまSHEN、ささぼー、インパルス板倉俊之、行弘賢、Cornn、Minty、barce、missy、りぃる、メルトン、式部めぐり、紗樹万咲、Rua、KENTA、MAH、OMSB、Yo-Sea、あさぱん、だんたい、めぐみちゃんだよ！VaVa、暁音、菊地達弘、貴島明日香
 
 == 八、画像（og:image） ==
-  グッズ: 取得 193 / リンク 220 件（全 221 件）
+  グッズ: 取得 195 / リンク 220 件（全 221 件）
   大会・企画: 取得 127 / リンク 163 件（全 216 件）
   今回の新規取得: 0 ページ
   取得不可の主なホスト(グッズ): collabo.karaokemanekineko.jp=3, shop.nijisanji.jp=3, pubgmobile.jp=2, www.round1.co.jp=1, www.at-raku.com=1
@@ -93,10 +93,10 @@
 
 == 十、输出文件 ==
   meta.js          28.1 KB
-  stats.js         62.5 KB
-  partners.js     102.3 KB
+  stats.js         67.8 KB
+  partners.js     125.5 KB
   songs.js         67.1 KB
   events.js        79.5 KB
-  goods.js         60.0 KB
+  goods.js         60.2 KB
   streams.js     1827.2 KB
   README: 変更なし

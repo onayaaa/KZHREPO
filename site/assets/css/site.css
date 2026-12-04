@@ -1228,6 +1228,38 @@ main {
   outline: none;
 }
 
+.chart .bar-cover {
+  fill: var(--bar-fill);
+}
+
+.chart .bar-original {
+  fill: var(--bar);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.chart-legend .sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+}
+
+.chart-legend .sw-cover {
+  background: var(--bar-fill);
+}
+
+.chart-legend .sw-original {
+  background: var(--bar);
+}
+
 .chart .bar-hit:hover .bar,
 .chart .bar-hit:focus-visible .bar {
   fill: var(--accent);
@@ -1806,7 +1838,12 @@ main {
 }
 
 .record-result.is-champion {
-  color: var(--accent-ink);
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--s2);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -1861,6 +1898,17 @@ main {
 
 .record-sub .v {
   color: var(--ink-2);
+}
+
+.record-sub .v.is-kind-live {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .record-link {
@@ -3451,5 +3499,469 @@ details[open] > summary .chev {
 
   .chart .series-area {
     fill: none;
+  }
+}
+
+/* ------------------------------------------------------------- annual */
+.annual-years {
+  margin-bottom: var(--s6);
+}
+
+.annual-head {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s6) var(--s8);
+  margin-bottom: var(--s8);
+}
+
+.annual-year {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(44px, 6vw, 64px);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.annual-head-body {
+  min-width: 0;
+  padding-top: var(--s2);
+}
+
+.annual-period {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.annual-partial {
+  color: var(--ink-3);
+}
+
+.annual-summary {
+  max-width: 64ch;
+  margin: var(--s3) 0 0;
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.annual-games-block {
+  margin-bottom: var(--s8);
+}
+
+.annual-wide {
+  width: 100%;
+  overflow: visible;
+}
+
+.annual-wide .chart,
+.annual-wide svg {
+  width: 100%;
+  min-width: 0;
+}
+
+.chart .tm-cell {
+  fill: var(--ink);
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.chart .tm-r0 { fill-opacity: 0.14; }
+.chart .tm-r1 { fill-opacity: 0.12; }
+.chart .tm-r2 { fill-opacity: 0.1; }
+.chart .tm-r3 { fill-opacity: 0.08; }
+.chart .tm-r4 { fill-opacity: 0.06; }
+.chart .tm-r5 { fill-opacity: 0.05; }
+.chart .tm-r6 { fill-opacity: 0.04; }
+
+.chart .tm-focal {
+  fill: var(--accent);
+  fill-opacity: 0.16;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.chart .tm-other {
+  fill: var(--ink);
+  fill-opacity: 0.05;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.chart .tm-name {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.chart .tm-val {
+  fill: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .year-peak-dot {
+  fill: var(--accent);
+}
+
+.chart .tm-sub {
+  fill: var(--ink-3);
+}
+
+.annual-subhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin: 0 0 var(--s4);
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.annual-subhead h3 {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.annual-subhead-meta {
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.annual-note {
+  max-width: 64ch;
+  margin: var(--s3) 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+.annual-other-row {
+  margin: var(--s3) 0 0;
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.annual-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s5);
+}
+
+.annual-facts .fact-value {
+  font-size: 22px;
+}
+
+.annual-facts .fact-sub {
+  overflow: visible;
+  line-height: 1.5;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.annual-records {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.annual-results {
+  margin-top: var(--s8);
+}
+
+.results-bar {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  background: var(--bar-track);
+}
+
+.results-seg {
+  display: block;
+  height: 100%;
+  border-right: 1px solid var(--bg);
+}
+
+.results-seg:last-child {
+  border-right: 0;
+}
+
+.results-seg--champion { background: var(--accent); }
+.results-seg--runnerup { background: var(--ink); opacity: 0.78; }
+.results-seg--third { background: var(--ink); opacity: 0.62; }
+.results-seg--top10 { background: var(--ink); opacity: 0.46; }
+.results-seg--out { background: var(--ink); opacity: 0.3; }
+.results-seg--host { background: var(--ink); opacity: 0.24; }
+.results-seg--other { background: var(--ink); opacity: 0.16; }
+
+.results-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2) var(--s6);
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.results-legend li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: var(--s2);
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.results-swatch {
+  display: block;
+  width: 12px;
+  height: 12px;
+  align-self: center;
+}
+
+.results-swatch--champion { background: var(--accent); }
+.results-swatch--runnerup { background: var(--ink); opacity: 0.78; }
+.results-swatch--third { background: var(--ink); opacity: 0.62; }
+.results-swatch--top10 { background: var(--ink); opacity: 0.46; }
+.results-swatch--out { background: var(--ink); opacity: 0.3; }
+.results-swatch--host { background: var(--ink); opacity: 0.24; }
+.results-swatch--other { background: var(--ink); opacity: 0.16; }
+
+.results-label {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.results-count {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.annual-results-single {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------ annual timeline */
+.annual-timeline {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 24px;
+  list-style: none;
+}
+
+.annual-timeline::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line);
+}
+
+.annual-timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--timeline-date-w, 150px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s4);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.annual-timeline-item:last-child {
+  border-bottom: 0;
+}
+
+.annual-timeline-dot {
+  position: absolute;
+  left: -20px;
+  top: 18px;
+  width: 7px;
+  height: 7px;
+  background: var(--ink-3);
+}
+
+.annual-timeline-item.is-champion .annual-timeline-dot {
+  background: var(--accent);
+}
+
+.annual-timeline-item.is-host .annual-timeline-dot {
+  background: var(--ink);
+}
+
+.annual-timeline-item.is-live .annual-timeline-dot {
+  background: none;
+  border: 1px solid var(--ink-2);
+}
+
+.annual-timeline-date {
+  font-size: 13px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.annual-timeline-body {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+
+.annual-timeline-kind {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.annual-timeline-kind.is-champion {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  height: 20px;
+  padding: 0 var(--s2);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.annual-timeline-kind.is-host {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  height: 20px;
+  padding: 0 var(--s2);
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.annual-timeline-kind.is-live {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  height: 20px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.annual-timeline-name {
+  font-size: 15px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+a.annual-timeline-name:hover,
+a.annual-timeline-name:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------------------- annual scatter */
+.chart .scatter-mask {
+  fill: var(--bg);
+}
+
+.chart .scatter-point {
+  fill: var(--ink);
+  fill-opacity: 0.18;
+  stroke: var(--ink-2);
+  stroke-width: 1;
+}
+
+.chart .scatter-point.is-focal {
+  fill: var(--accent);
+  fill-opacity: 0.16;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.chart .scatter-label-mask {
+  fill: var(--bg);
+}
+
+.chart .scatter-label {
+  fill: var(--ink);
+  font-weight: 500;
+}
+
+.chart .scatter-leader {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+@media (max-width: 1023px) {
+  .annual-records {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .header-inner {
+    gap: var(--s4);
+  }
+
+  .nav {
+    gap: var(--s2);
+  }
+
+  .nav a {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 767px) {
+  .annual-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+  }
+
+  .annual-year {
+    font-size: 52px;
+  }
+
+  .annual-head-body {
+    padding-top: 0;
+  }
+
+  .annual-section-head {
+    flex-wrap: wrap;
+  }
+
+  .annual-records {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .annual-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .results-legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .annual-timeline-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .annual-timeline-dot {
+    top: 19px;
   }
 }

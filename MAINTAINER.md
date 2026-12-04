@@ -95,28 +95,29 @@ python tools/build_site.py --google-sheet
 
 ## 5. 前端结构
 
-- `app.js`：hash 路由（`#/summary|streams|songs|events|collabs|games`，未知→`notfound`）+ URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`；`ensureStreams()` 懒加载 1.9 MB 的 `streams.js`；点击走 document 级 `[data-act]` 委托。
+- `app.js`：hash 路由（`#/summary|annual|streams|songs|events|collabs|games`，未知→`notfound`）+ URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`；`ensureStreams()` 懒加载 1.9 MB 的 `streams.js`；点击走 document 级 `[data-act]` 委托。
 - **page head**：`pageHead()` 输出明朝体 `h1` + `.page-note`，标题下 1px 朱红索引线（`.page-head { border-bottom }`），一页一条。概要页 `page-head--masthead`（大字号「葛葉」+ 日期范围），原 KUZUHA 装饰字已删，不要加回。KPI ≥768 三列、≤767 两列。
-- **页面注释**：`pageNote(extraKey)` 生成 13px 弱化小字；默认 `notes.page`「个人统计，可能有偏差」，联动列表/个人页加 `notes.partnersOld`（2018–2022 时长按配信长度算，偏大）。
+- **年別まとめ**：`#/annual?y=` 一年一屏；`annualYears()` 只放出 `stats.yearly[].n > 0` 且已过 7 月 1 日的年份；`annualData()` 从 `yearly/monthly/partners/games/songs/events/goods/meta` 运行时计算，不读 `streams.js`。页面顺序：数字 → 月别折线 → 游戏 → コラボ相手 → 年表 → 记录与成绩。游戏树图 Top5 + **右列“其他”**（其他标题 + 非游戏内容，名称/时间折行，无图例）；コラボ相手是**场次 × 时长散点图** Top10（点名直接标注，无图例；引导线只在不穿过其它点/标签时绘制）；`partners[].yc` 为排除切片/番组、保留 Shorts 的年度本数，散点用它；大会成绩 7 类（主催独立，不再并入その他，色阶与其它成绩一致）；年表取“大会优胜全部 + 主催 + goods kind=ライブ（排除备注含キャンセル）”，日期列按最长日期实测宽度（最小 120px）、正文统一左对齐，按日期竖排、不写备注，右侧计数只显示非 0 区分；底部入口链接和单独的优胜列表已移除。`yearLine()` / `gameTreemap()` / `partnerScatter()` 在 `charts.js`。
+- **页面注释**：`pageNote(extraKey)` 生成 13px 弱化小字；默认 `notes.page`「个人统计，可能有偏差」，支持传数组；联动列表/个人页加 `notes.partnersOld`（2018–2022 时长按配信长度算，偏大），年度页再加 `notes.annualRule`。
 - **顶栏**：`.wordmark`「葛葉」+ 内联 SVG 蝙蝠（24×16 viewBox，18×12 显示，`--accent`）；404 引用同一份 CSS，改标记两处一起改。
 - **筛选**：桌面 `.filter` + `.filter-panel` 多级菜单（开启 120ms/关闭 250ms 延时 + 安全三角区）；≤767 用 `.filter-open` + `#filter-sheet` 全屏 sheet（`renderFilters()` / `setFilterSheet()` 管焦点、Esc、滚动锁）。每个菜单第一项固定「すべて／全部」。
-- **列头/排序**：`.partner-head`（联动/游戏）、`.takes-head`（歌）；五个列表共用 `data-act="sortsel"`，`sort` 写入 URL；默认 collabs/games=`h`，其余=`new`。
+- **列头/排序**：`.partner-head`（联动/游戏）、`.takes-head`（歌）；五个列表共用 `data-act="sortsel"`，`sort` 写入 URL；默认 collabs/games=`h`，其余=`new`。歌页顶部另有 `songkind` chips（すべて / オリジナル / カバー，写 `c=`）。
 - **播放量**：`streams[].vw` 构建时写入；卡片 meta 顺序「日期／时长／种类／播放量」；`viewsText()` ≥1万用一位小数「万」，否则千分位；排序 `views` 只加 streams，降序、同数按日期、无播放量排最后；`notes.views` 仅在存在播放量时显示。
 - **KPI**：`<a class="kpi">`，配信/时长→streams、歌→songs、大会→events、联动→collabs、订阅→官方 YouTube；記念日只保留日期与标题。
 - **i18n**：`window.KZI18N`，`dict.ja / dict.zh`，`t(key,{var})` 插值；`localStorage["kz-lang"]`；`applyStatic()` 处理 `data-i18n` / `-aria` / `-placeholder`。只翻译界面，数据字段保持日语原文。
 - **图标**：`icons.js` 由 `node tools/build_icons.mjs` 从 reicon 生成（24×24、1.5px、`currentColor`），加图标改脚本名单再跑，勿手改。
-- **图表**：`KZCharts.trend / yearlyBars / heatmap / subscribers / durationBars / weekdayBars / installTooltips`，手写 SVG、无库无渐变；概要页首次挂载加 `.is-draw`（900ms），之后不重播，reduced motion 直接显示；`viewW(min)` 把 viewBox 收到 `min(820, clientWidth-48)`；年度柱窄屏只画偶数年标签；订阅折线用 `MARKS` 标 50/100/150/200 万。新增 `stats.durations / weekdays / recent / records` 由构建期生成，概要页不读 `streams.js`。
+- **图表**：`KZCharts.trend / yearlyBars / heatmap / subscribers / durationBars / songYearBars / yearLine / gameTreemap / partnerScatter / installTooltips`，手写 SVG、无库无渐变；概要页首次挂载加 `.is-draw`（900ms），之后不重播，reduced motion 直接显示；`viewW(min)` 把 viewBox 收到 `min(820, clientWidth-48)`；年度柱窄屏只画偶数年标签；订阅折线用 `MARKS` 标 50/100/150/200 万。概要页的 `stats.durations / durationsByYear / records / recordsByYear / recent` 由构建期生成（不读 `streams.js`）；「配信の長さ」「記録」用 `dy` / `ry` URL 参数切换全期間/年。歌页的「年別の歌唱数」由 `songs` 前端按年×カバー/オリジナル计数（`songYearBars`），「よく歌った曲」用 `songGroups(songs)` 按歌唱次数取 Top 8。年度页折线只画有记录首月到末月，树图/散点图 `viewBox 640`、宽度 100% 容器（无上限/无最小宽、无横向滚动，随页面缩放）。
 - **配色**：暖墨 `--bg #17150f`、`--bg-soft #1e1c16`、`--bg-strong #26231b`、`--bg-deep #0e0d0a`；文字 `--ink #f2ede3` / `--ink-2 #bbb4a6` / `--ink-3 #8f887a`；线 `#33302a / #24221c / #4a463c`，输入边 `#6e675c`；朱红 `--accent #c93150`、`--accent-ink #e87586`、`--accent-deep #7c0f26`；数据条 `--bar-track #33302a` + `--bar-fill #dad3c4`；热力 0 空心、1–5 `#6e675c #8f887a #bbb4a6 #dad3c4 #c93150`。无渐变/阴影，`color-scheme: dark`；规则里不写 `#hex`/`rgba()`。
 - **缩略图**：`attach_og_images()` 抓 `og:image`/`twitter:image` 存进 `m`，缓存 `tools/og-images.json`（键=URL，`{src,ts,status}`，fail 7 天重试）；**不下载图片**，前端 `<img referrerpolicy="no-referrer">`，16:9（桌面 112×63 / 手机 80×45）；失败显示分类名占位。全量重抓：`python tools/build_site.py --refresh-og-images`。图片版权归各权利者。
 - **联动页 CTA**：`data-act="partner"` 在 `route==="collabs" && state.p===v` 时 `navigate("streams",{p:...})`，避免把自己 toggle 掉。
 - **共演時間**：联动页/概要/个人页直接用 `p.h` / `p.y`，个人页分年柱也读 `p.y`，不要在 `app.js` 里按 stream 重算；表里没有的相手会显示「0 時間・N 回」，属预期。
 - **种类**：`stats.types` 的 live/bangumi/song/clip/short 互斥，合计=总数（3783+480+122+985+102=5472）；`ライブ`/`案件` 是 live 子类。案件=`内容=案件`或备注含「案件」（歌・番組除外），构建写 `a:1`；`meta.counts.live/hours` 不含番組・歌。
-- **大会/成绩**：`normalize_date_text()` 统一 `2019.11.23–24`；`resultRank()` 先判主催，再準優勝，`優勝/1位/チャンピオン/MVP/勝利` 归 champion；0 件时不显示「優勝 N 件」；冠军=强调色文字+竖条，主催=细边框标签。
+- **大会/成绩**：`normalize_date_text()` 统一 `2019.11.23–24`；`resultRank()` 先判主催，再準優勝，`優勝/1位/チャンピオン/MVP/勝利` 归 champion；0 件时不显示「優勝 N 件」；冠军=朱色填充标签（标题左朱条保留），主催=墨色填充标签，ライブ=空心描边标签；成绩条里主催用与其它成绩相同的墨色阶（0.24），不用纸白色。
 - **表格/弹窗**：仅保留日历下月度表；趋势/日别/订阅表用「数値を見る」按需打开 `#data-modal`，弹窗内滚动、表头 sticky。
 - **细节**：组合/成员为空时留空（不写「ソロ」）；`.more-tags` 常显；数据文本带 `lang="ja"`；歌页 `songs[].n` 生成活动筛选（`state.n` 要登记进 parseHash/sameState/currentHash/hasFilters/handleAction/clear）；`songRow(s,true)` 用于联动详情，歌页 `songGroupCard` 不传第二参；封面 `maxresdefault` → `hqdefault` → 占位；移动端抽屉 `#nav-toggle` + `#site-nav.is-open`（`html.js` 规则保证无脚本可见）。
 - **返回顶部**：`#to-top` 固定右下，滚动 >1 屏切换 `hidden`，无过渡动画，点击 `scrollTo({top:0})` 并聚焦 `#main`。
-- **版本串**：改前端资源后把 `index.html` 所有 `?v=N`、`app.js` 的 `ASSET_V`、`404.html` 的样式表同时 +1（当前 50），否则会出现半更新。
-- **ゲーム页**：构建用 `NON_GAME` 与含 `/` 的多标题过滤后按总时长取前 60 写 `games.js`（`n/s/h/l/f`、`y`、`p` Top8）；`viewGames()` 复用 `.partner-row`，`state.g` 要登记进 URL 相关函数，CTA `data-act="gamefilter"`。
+- **版本串**：改前端资源后把 `index.html` 所有 `?v=N`、`app.js` 的 `ASSET_V`、`404.html` 的样式表同时 +1（当前 59），否则会出现半更新。
+- **ゲーム页**：构建用 `NON_GAME`（含告知・企画・衣装などの非ゲーム内容）与含 `/` 的多标题过滤，再取**1 時間以上**プレイした単一タイトル（約 330 個、`n/s/h/l/f`、`y`、`p` Top8）写出 `games.js`；`viewGames()` 复用 `.partner-row`、初始 60 件用 `state.limit` + `data-act="more"` 追加，`state.g` 要登记进 URL 相关函数，CTA `data-act="gamefilter"`。
 
 ## 6. 字体与图标
 

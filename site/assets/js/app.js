@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "50";
+  var ASSET_V = "59";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -44,6 +44,8 @@
     r: "",
     n: "",
     g: "",
+    dy: "",
+    ry: "",
   };
 
   /* カード上で「ほか N 人」を押した配信（配信ID → 1） */
@@ -56,7 +58,7 @@
   /* フォント読み込み後に題名の折返しが変わるので、一度だけ測り直す */
   var remarkTitlesAfterFonts = false;
 
-  var routes = ["summary", "streams", "songs", "events", "collabs", "games"];
+  var routes = ["summary", "annual", "streams", "songs", "events", "collabs", "games"];
 
   var RESULT_ORDER = ["champion", "runnerup", "third", "top10", "out", "host", "other", "unknown"];
 
@@ -189,6 +191,8 @@
       tab: "events",
       limit: 60,
       heatYear: "",
+      dy: "",
+      ry: "",
     };
     query.split("&").forEach(function (pair) {
       if (!pair) return;
@@ -199,6 +203,13 @@
       if (k in out) out[k] = v;
     });
     if (out.heatYear === "") out.heatYear = latestYear();
+    if (out.route === "annual") {
+      var annualList = annualYears();
+      out.y = annualList.indexOf(out.y) >= 0 ? out.y : annualList.length ? annualList[annualList.length - 1] : "";
+    }
+    var byYear = stats.durationsByYear || {};
+    if (out.dy && !Object.prototype.hasOwnProperty.call(byYear, out.dy)) out.dy = "";
+    if (out.ry && !Object.prototype.hasOwnProperty.call(byYear, out.ry)) out.ry = "";
     if (out.tab === "goods") out.p = "";
     if (SORT_OPTIONS[out.route] && SORT_OPTIONS[out.route].indexOf(out.sort) < 0) {
       out.sort = defaultSort(out.route);
@@ -211,7 +222,8 @@
       a.route === b.route && a.p === b.p && a.y === b.y && a.m === b.m &&
       a.c === b.c && a.t === b.t && a.q === b.q && a.tab === b.tab && a.r === b.r &&
       a.u === b.u && a.n === b.n && a.g === b.g &&
-      a.sort === b.sort && a.heatYear === b.heatYear
+      a.sort === b.sort && a.heatYear === b.heatYear &&
+      a.dy === b.dy && a.ry === b.ry
     );
   }
 
@@ -230,6 +242,8 @@
     if (state.sort && state.sort !== defaultSort(state.route)) parts.push("sort=" + encodeURIComponent(state.sort));
     if (state.route === "games" && state.g) parts.push("g=" + encodeURIComponent(state.g));
     if (state.route === "summary" && state.heatYear) parts.push("hy=" + state.heatYear);
+    if (state.route === "summary" && state.dy) parts.push("dy=" + encodeURIComponent(state.dy));
+    if (state.route === "summary" && state.ry) parts.push("ry=" + encodeURIComponent(state.ry));
     return "#/" + state.route + (parts.length ? "?" + parts.join("&") : "");
   }
 
@@ -765,13 +779,7 @@
     var bar = document.getElementById("filter-bar");
     if (!bar) return;
     closeMenu();
-    if (state.route === "summary") {
-      bar.hidden = true;
-      bar.innerHTML = "";
-      setFilterSheet(false);
-      return;
-    }
-    if (state.route === "notfound") {
+    if (state.route === "summary" || state.route === "annual" || state.route === "notfound") {
       bar.hidden = true;
       bar.innerHTML = "";
       setFilterSheet(false);
@@ -1289,10 +1297,15 @@
 
   /* --------------------------------------------------------- markup helpers */
   function pageNote(extraKey) {
+    var extra = extraKey == null ? [] : Array.isArray(extraKey) ? extraKey : [extraKey];
     return (
       '<p class="page-note">' +
       "<span>" + esc(t("notes.page")) + "</span>" +
-      (extraKey ? "<span>" + esc(t(extraKey)) + "</span>" : "") +
+      extra
+        .map(function (key) {
+          return "<span>" + esc(t(key)) + "</span>";
+        })
+        .join("") +
       "</p>"
     );
   }
@@ -1557,7 +1570,8 @@
         : esc(g.t)) +
       "</h3></div>" +
       '<p class="record-sub">' +
-      (g.k ? '<span><span class="k">' + esc(t("filter.kind")) + '</span><span class="v" lang="ja">' + esc(g.k) + "</span></span>" : "") +
+      (g.k ? '<span><span class="k">' + esc(t("filter.kind")) + '</span><span class="v' +
+        (g.k === "ライブ" ? " is-kind-live" : "") + '" lang="ja">' + esc(g.k) + "</span></span>" : "") +
       (g.n ? '<span><span class="k">' + esc(t("field.note")) + '</span><span class="v" lang="ja">' + esc(g.n) + "</span></span>" : "") +
       "</p></li>"
     );
@@ -1643,6 +1657,21 @@
     );
   }
 
+  /* 全期間 + データのある年（配信の長さ／記録で共用） */
+  function yearChips(act, current) {
+    var years = Object.keys(stats.durationsByYear || {}).sort();
+    if (!years.length) return "";
+    return chipsHtml(
+      [{ v: "", label: t("filter.all") }].concat(
+        years.map(function (y) {
+          return { v: y, label: y };
+        })
+      ),
+      act,
+      current
+    );
+  }
+
   function recordCell(label, value, sub) {
     return (
       '<div class="fact">' +
@@ -1653,7 +1682,8 @@
   }
 
   function recordsHtml() {
-    var r = stats.records;
+    var year = state.ry;
+    var r = (year && stats.recordsByYear && stats.recordsByYear[year]) || stats.records;
     if (!r) return "";
     var cells = [];
     if (r.longest) {
@@ -1682,7 +1712,9 @@
     if (!cells.length) return "";
     return (
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.records")) + "</h2>" +
-      '<a class="section-link" href="#/streams?sort=dur">' + esc(t("section.longStreams")) + "</a></div>" +
+      '<a class="section-link" href="#/streams?sort=dur' + (year ? "&y=" + encodeURIComponent(year) : "") + '">' +
+      esc(t("section.longStreams")) + "</a></div>" +
+      '<div style="margin-bottom:var(--s5)">' + yearChips("recyear", year) + "</div>" +
       '<div class="facts-grid">' + cells.join("") + "</div></section>"
     );
   }
@@ -1833,14 +1865,13 @@
       esc(t("action.dataView")) + "</button></div>" +
       '<div class="chart" id="chart-trend"></div></section>' +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.duration")) + "</h2></div>" +
+      '<div style="margin-bottom:var(--s5)">' + yearChips("duryear", state.dy) + "</div>" +
       '<div class="chart" id="chart-duration"></div></section>' +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.calendar")) + "</h2>" +
       '<button type="button" class="section-action" data-act="datatable" data-table="daily">' +
       esc(t("action.dataView")) + "</button></div>" +
       '<div class="chips" id="heat-years" style="margin-bottom:var(--s5)"></div>' +
       '<div class="heat-wrap" id="chart-heat"></div>' + heatTable + "</section>" +
-      '<section class="section"><div class="section-head"><h2>' + esc(t("section.weekday")) + "</h2></div>" +
-      '<div class="chart" id="chart-weekday"></div></section>' +
       '<div class="two-col">' +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.partners")) + "</h2>" +
       '<a class="section-link" href="#/collabs">' + esc(t("section.allPartners")) + "</a></div>" +
@@ -1853,6 +1884,615 @@
       '<div class="chart" id="chart-subs"></div></section>' +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.links")) + "</h2></div>" +
       '<div class="links">' + links + "</div></section>"
+    );
+  }
+
+  /* -------------------------------------------------------------- annual */
+  /* 年度まとめは、その年が半年過ぎた 7 月 1 日から公開する。 */
+  function annualYears() {
+    var now = new Date();
+    return (stats.yearly || [])
+      .filter(function (r) {
+        return r.n;
+      })
+      .map(function (r) {
+        return r.y;
+      })
+      .filter(function (y) {
+        return new Date(Number(y), 6, 1) <= now;
+      })
+      .sort(function (a, b) {
+        return a - b;
+      })
+      .map(function (y) {
+        return String(y);
+      });
+  }
+
+  function annualRangeText() {
+    var years = annualYears();
+    return years.length ? years[0] + "–" + years[years.length - 1] : "";
+  }
+
+  function annualSelectedYear() {
+    var years = annualYears();
+    if (!years.length) return "";
+    return years.indexOf(String(state.y)) >= 0 ? String(state.y) : years[years.length - 1];
+  }
+
+  function annualYoyText(p) {
+    return (p >= 0 ? "+" : "-") + Math.abs(p).toFixed(1).replace(/\.0$/, "");
+  }
+
+  function annualData(year) {
+    var y = String(year);
+    var yearly = (stats.yearly || []).filter(function (r) {
+      return String(r.y) === y;
+    })[0];
+    if (!yearly) return null;
+
+    var months = (stats.monthly || [])
+      .filter(function (r) {
+        return String(r.y) === y;
+      })
+      .slice()
+      .sort(function (a, b) {
+        return a.m - b.m;
+      });
+
+    var songsInYear = (songs || []).filter(function (s) {
+      return String(s.d || "").slice(0, 4) === y;
+    });
+    var originals = 0;
+    var covers = 0;
+    songsInYear.forEach(function (s) {
+      if (s.k === "オリジナル") originals += 1;
+      else if (s.k === "カバー") covers += 1;
+    });
+
+    var eventsInYear = (events || []).filter(function (e) {
+      return String(e.date || "").slice(0, 4) === y;
+    });
+    var championEvents = eventsInYear
+      .filter(function (e) {
+        return resultRank(e.result) === "champion";
+      })
+      .slice()
+      .sort(function (a, b) {
+        return (a.date || "") < (b.date || "") ? -1 : (a.date || "") > (b.date || "") ? 1 : 0;
+      });
+    var hostEvents = eventsInYear
+      .filter(function (e) {
+        return resultRank(e.result) === "host";
+      })
+      .slice()
+      .sort(function (a, b) {
+        return (a.date || "") < (b.date || "") ? -1 : (a.date || "") > (b.date || "") ? 1 : 0;
+      });
+
+    var partnerRows = (partners || [])
+      .filter(function (p) {
+        return p.y && p.y[y] && p.y[y][0];
+      })
+      .map(function (p) {
+        var collabCount =
+          p.yc && p.yc[y] != null ? Number(p.yc[y]) : Number(p.y[y][0]) || 0;
+        return { name: p.n, streams: collabCount, hours: p.y[y][1] || 0 };
+      })
+      .sort(function (a, b) {
+        return (
+          b.hours - a.hours ||
+          b.streams - a.streams ||
+          (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+        );
+      });
+
+    var gameRows = (games || [])
+      .filter(function (g) {
+        return g.y && g.y[y] && g.y[y][1] > 0;
+      })
+      .map(function (g) {
+        return { name: g.n, streams: g.y[y][0] || 0, hours: g.y[y][1] || 0 };
+      })
+      .sort(function (a, b) {
+        return (
+          b.hours - a.hours ||
+          b.streams - a.streams ||
+          (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+        );
+      });
+
+    var start = y + "-01-01";
+    var end = y + "-12-31";
+    if (meta.range && meta.range[0] && meta.range[0] > start) start = meta.range[0];
+    if (meta.range && meta.range[1] && meta.range[1] < end) end = meta.range[1];
+    var partial = end < y + "-12-31";
+
+    var liveEvents = (goods || [])
+      .filter(function (g) {
+        return (
+          String(g.d || "").slice(0, 4) === y &&
+          g.k === "ライブ" &&
+          g.d &&
+          g.d <= end &&
+          !/キャンセル/.test(g.n || "")
+        );
+      })
+      .slice()
+      .sort(function (a, b) {
+        return a.d < b.d ? -1 : a.d > b.d ? 1 : 0;
+      });
+
+    var timeline = [];
+    championEvents.forEach(function (e) {
+      timeline.push({
+        kind: "champion",
+        date: e.date,
+        dateText: e.dateText || fdate(e.date),
+        name: e.name,
+        url: e.announce || "",
+      });
+    });
+    hostEvents.forEach(function (e) {
+      timeline.push({
+        kind: "host",
+        date: e.date,
+        dateText: e.dateText || fdate(e.date),
+        name: e.name,
+        url: e.announce || "",
+      });
+    });
+    liveEvents.forEach(function (g) {
+      timeline.push({
+        kind: "live",
+        date: g.d,
+        dateText: fdate(g.d),
+        name: g.t,
+        url: g.u || "",
+      });
+    });
+    var kindOrder = { champion: 0, host: 1, live: 2 };
+    timeline.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return kindOrder[a.kind] - kindOrder[b.kind] || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    });
+    var timelineCounts = {
+      champion: championEvents.length,
+      host: hostEvents.length,
+      live: liveEvents.length,
+    };
+
+    var subsAll = (meta.subscribers || []).slice().sort(function (a, b) {
+      return a.d < b.d ? -1 : a.d > b.d ? 1 : 0;
+    });
+    var lastSub = null;
+    var prevSub = null;
+    subsAll.forEach(function (s) {
+      if (s.d < y + "-01-01") prevSub = s;
+      if (String(s.d || "").slice(0, 4) === y) lastSub = s;
+    });
+    var subGain = lastSub ? lastSub.n - (prevSub ? prevSub.n : 0) : null;
+
+    var prevYearly = (stats.yearly || []).filter(function (r) {
+      return Number(r.y) === Number(y) - 1;
+    })[0];
+    var yoy =
+      prevYearly && prevYearly.lh > 0
+        ? ((Number(yearly.lh) - Number(prevYearly.lh)) / Number(prevYearly.lh)) * 100
+        : null;
+
+    var peak = null;
+    months.forEach(function (m) {
+      if (!peak || (m.lh || 0) > (peak.lh || 0)) peak = m;
+    });
+
+    var allGamesHours = 0;
+    gameRows.forEach(function (g) {
+      allGamesHours += g.hours;
+    });
+    var gameTotal = Math.max(Number(yearly.lh) || 0, allGamesHours);
+    function gameShare(h) {
+      return gameTotal ? (h / gameTotal) * 100 : 0;
+    }
+    var topGames = gameRows.slice(0, 5);
+    var otherGames = gameRows.slice(5);
+    var otherGamesHours = 0;
+    otherGames.forEach(function (g) {
+      otherGamesHours += g.hours;
+    });
+    var nonGameHours = Math.max(0, (Number(yearly.lh) || 0) - allGamesHours);
+    var otherHours = otherGamesHours + nonGameHours;
+    var gameCells = topGames.map(function (g) {
+      return {
+        name: g.name,
+        fullName: g.name,
+        hours: g.hours,
+        count: g.streams,
+        share: gameShare(g.hours),
+        type: "game",
+      };
+    });
+    if (otherHours > 0.01) {
+      gameCells.push({
+        name: t("annual.other"),
+        fullName: t("annual.other"),
+        hours: otherHours,
+        count: otherGames.length,
+        share: gameShare(otherHours),
+        type: "other",
+        sub: t("annual.otherBreakdown", {
+          n: num(otherGames.length),
+          h: hoursText(nonGameHours),
+        }),
+      });
+    }
+
+    var topPartners = partnerRows.slice(0, 10);
+    var restPartners = partnerRows.slice(10);
+    var otherPartnerHours = 0;
+    restPartners.forEach(function (p) {
+      otherPartnerHours += p.hours;
+    });
+
+    var resultCounts = { champion: 0, runnerup: 0, third: 0, top10: 0, out: 0, host: 0, other: 0 };
+    eventsInYear.forEach(function (e) {
+      var k = resultRank(e.result);
+      if (k === "unknown" || k === "other") k = "other";
+      if (resultCounts[k] == null) k = "other";
+      resultCounts[k] += 1;
+    });
+    var resultOrder = ["champion", "runnerup", "third", "top10", "out", "host", "other"];
+    var results = [];
+    resultOrder.forEach(function (k) {
+      if (!resultCounts[k]) return;
+      results.push({
+        key: k,
+        label: t("result." + k),
+        count: resultCounts[k],
+      });
+    });
+    var resultTotal = eventsInYear.length;
+    var acc = 0;
+    results.forEach(function (s, i) {
+      var pct =
+        i === results.length - 1
+          ? 100 - acc
+          : Math.round((s.count / (resultTotal || 1)) * 10000) / 100;
+      s.pct = pct;
+      acc += pct;
+    });
+
+    return {
+      year: y,
+      yearly: yearly,
+      months: months,
+      hours: Number(yearly.lh) || 0,
+      streams: Number(yearly.live) || 0,
+      records: Number(yearly.n) || 0,
+      songs: songsInYear.length,
+      originals: originals,
+      covers: covers,
+      events: eventsInYear.length,
+      champions: championEvents.length,
+      championEvents: championEvents,
+      hostEvents: hostEvents,
+      liveEvents: liveEvents,
+      timeline: timeline,
+      timelineCounts: timelineCounts,
+      partners: partnerRows.length,
+      topPartners: topPartners,
+      otherPartners: { count: restPartners.length, hours: otherPartnerHours },
+      games: gameRows,
+      topGames: topGames,
+      gameCells: gameCells,
+      gameTotal: gameTotal,
+      nonGameHours: nonGameHours,
+      recordsByYear: (stats.recordsByYear || {})[y] || null,
+      peak: peak,
+      dates: { start: start, end: end, partial: partial },
+      lastSub: lastSub,
+      subGain: subGain,
+      yoy: yoy,
+      results: results,
+      resultTotal: resultTotal,
+    };
+  }
+
+  function annualSummary(d) {
+    var parts = [];
+    parts.push(
+      t("annual.summary.s1", {
+        year: d.year,
+        streams: num(d.streams),
+        hours: hoursText(d.hours),
+      })
+    );
+    var topGame = d.topGames[0];
+    var topPartner = d.topPartners[0];
+    if (topGame && topPartner) {
+      parts.push(t("annual.summary.s2", { game: topGame.name, partner: topPartner.name }));
+    } else if (topGame) {
+      parts.push(t("annual.summary.s2Game", { game: topGame.name }));
+    } else if (topPartner) {
+      parts.push(t("annual.summary.s2Partner", { partner: topPartner.name }));
+    }
+    if (d.champions) {
+      parts.push(
+        t("annual.summary.s3", {
+          songs: num(d.songs),
+          events: num(d.events),
+          wins: num(d.champions),
+        })
+      );
+    } else {
+      parts.push(
+        t("annual.summary.s3NoWin", {
+          songs: num(d.songs),
+          events: num(d.events),
+        })
+      );
+    }
+    return parts.join("");
+  }
+
+  function annualYearsChipsHtml(selected) {
+    return (
+      '<div class="annual-years" role="group" aria-label="' + esc(t("annual.yearGroup")) + '">' +
+      chipsHtml(
+        annualYears().map(function (y) {
+          return { v: y, label: y };
+        }),
+        "annualyear",
+        selected
+      ) +
+      "</div>"
+    );
+  }
+
+  function annualResultsHtml(d) {
+    if (!d.results.length) return "";
+    var total = d.resultTotal;
+    var head =
+      '<div class="annual-subhead"><h3>' + esc(t("annual.results")) + "</h3>" +
+      '<span class="annual-subhead-meta">' + esc(t("annual.resultsTotal", { n: num(total) })) + "</span></div>";
+    if (d.results.length < 2) {
+      return (
+        '<div class="annual-results">' + head +
+        '<p class="annual-results-single">' +
+        esc(d.results[0].label + " " + num(d.results[0].count) + " " + t("unit.events")) +
+        "</p>" +
+        '<p class="annual-note">' + esc(t("annual.resultsNote")) + "</p></div>"
+      );
+    }
+    var bar = d.results
+      .map(function (s) {
+        return (
+          '<span class="results-seg results-seg--' + s.key + '" style="width:' + s.pct.toFixed(2) +
+          '%" title="' + esc(s.label + " " + num(s.count)) + '"></span>'
+        );
+      })
+      .join("");
+    var legend = d.results
+      .map(function (s) {
+        return (
+          '<li><span class="results-swatch results-swatch--' + s.key + '"></span>' +
+          '<span class="results-label">' + esc(s.label) + "</span>" +
+          '<span class="results-count">' + num(s.count) + "</span></li>"
+        );
+      })
+      .join("");
+    return (
+      '<div class="annual-results">' + head +
+      '<div class="results-bar" aria-hidden="true">' + bar + "</div>" +
+      '<ul class="results-legend">' + legend + "</ul>" +
+      '<p class="annual-note">' + esc(t("annual.resultsNote")) + "</p></div>"
+    );
+  }
+
+  function annualTimelineHtml(d) {
+    if (!d.timeline.length) {
+      return '<p class="annual-note">' + esc(t("annual.timelineEmpty")) + "</p>";
+    }
+    var rows = d.timeline
+      .map(function (ev) {
+        var name = ev.url
+          ? '<a class="annual-timeline-name" lang="ja" href="' + esc(ev.url) +
+            '" target="_blank" rel="noopener noreferrer">' + esc(ev.name) + "</a>"
+          : '<span class="annual-timeline-name" lang="ja">' + esc(ev.name) + "</span>";
+        return (
+          '<li class="annual-timeline-item is-' + ev.kind + '">' +
+          '<span class="annual-timeline-date">' + esc(ev.dateText) + "</span>" +
+          '<span class="annual-timeline-dot" aria-hidden="true"></span>' +
+          '<div class="annual-timeline-body">' +
+          '<span class="annual-timeline-kind is-' + ev.kind + '">' +
+          esc(t("annual.timeline." + ev.kind)) + "</span>" +
+          name +
+          "</div></li>"
+        );
+      })
+      .join("");
+    return '<ol class="annual-timeline">' + rows + "</ol>";
+  }
+
+  function annualRecordsHtml(d) {
+    var r = d.recordsByYear;
+    if (!r) return "";
+    var cells = [];
+    if (r.longest) {
+      cells.push(
+        recordCell(
+          t("record.longest"),
+          esc(dur(r.longest.m)),
+          (r.longest.u
+            ? '<a href="' + esc(r.longest.u) + '" target="_blank" rel="noopener noreferrer" lang="ja" title="' +
+              esc(r.longest.t) + '">' + esc(r.longest.t) + "</a>"
+            : '<span lang="ja">' + esc(r.longest.t) + "</span>") +
+            " ／ " + esc(fdate(r.longest.d))
+        )
+      );
+    }
+    if (r.dayMax) {
+      cells.push(
+        recordCell(
+          t("record.dayMax"),
+          esc(hoursText(r.dayMax.h)),
+          esc(fdate(r.dayMax.d)) + " ／ " + num(r.dayMax.n) + " " + esc(t("unit.streams"))
+        )
+      );
+    }
+    if (r.streak) {
+      cells.push(
+        recordCell(
+          t("record.streak"),
+          num(r.streak.days) + " " + esc(t("record.days")),
+          esc(fdate(r.streak.from)) + " – " + esc(fdate(r.streak.to))
+        )
+      );
+    }
+    return cells.length ? '<div class="facts-grid annual-records">' + cells.join("") + "</div>" : "";
+  }
+
+  function viewAnnual() {
+    var years = annualYears();
+    if (!years.length) {
+      return (
+        pageHead("page.annual", "", "notes.annualRule") +
+        emptyState(t("annual.empty"), false)
+      );
+    }
+    var year = annualSelectedYear();
+    var d = annualData(year);
+    if (!d) {
+      return (
+        pageHead("page.annual", "", "notes.annualRule") +
+        emptyState(t("annual.empty"), false)
+      );
+    }
+
+    var hoursSub;
+    if (d.dates.partial) {
+      hoursSub = esc(t("annual.partial", { d: fdate(d.dates.end) }));
+    } else if (d.yoy == null) {
+      hoursSub = esc(t("annual.f.hoursNoPrev"));
+    } else {
+      hoursSub = esc(t("chart.yoy", { p: annualYoyText(d.yoy) }));
+    }
+
+    var topPartner = d.topPartners[0];
+    var facts = [
+      recordCell(t("annual.f.hours"), esc(hoursText(d.hours)), hoursSub),
+      recordCell(
+        t("annual.f.streams"),
+        num(d.streams),
+        esc(t("annual.f.streamsSub", { n: num(d.records) }))
+      ),
+      recordCell(
+        t("annual.f.songs"),
+        num(d.songs),
+        esc(t("annual.f.songsSub", { o: num(d.originals), c: num(d.covers) }))
+      ),
+      recordCell(
+        t("annual.f.events"),
+        num(d.events),
+        esc(
+          d.champions
+            ? t("annual.f.eventsSub", { w: num(d.champions) })
+            : t("annual.f.eventsSubNone")
+        )
+      ),
+      recordCell(
+        t("annual.f.partners"),
+        num(d.partners),
+        topPartner
+          ? '<a href="' + esc(partnerLink(topPartner.name)) + '" lang="ja">' + esc(topPartner.name) +
+            "</a>（" + esc(hoursText(topPartner.hours)) + "）"
+          : "—"
+      ),
+      recordCell(
+        t("annual.f.subs"),
+        d.subGain == null ? "—" : (d.subGain > 0 ? "+" : "") + num(d.subGain),
+        d.lastSub
+          ? esc(t("annual.f.subsSub", { n: num(d.lastSub.n), d: fdate(d.lastSub.d) }))
+          : "—"
+      ),
+    ];
+
+    var gameBlock;
+    if (d.gameCells.length >= 4) {
+      gameBlock =
+        '<div class="annual-games-block">' +
+        '<div class="annual-subhead"><h3>' + esc(t("annual.games")) + "</h3>" +
+        '<span class="annual-subhead-meta">' + esc(hoursText(d.gameTotal)) + "</span></div>" +
+        '<div class="annual-wide annual-treemap"><div class="chart" id="chart-games"></div></div>' +
+        '<p class="annual-note">' + esc(t("annual.gamesNote")) + "</p></div>";
+    } else {
+      gameBlock = '<p class="annual-note">' + esc(t("annual.gamesEmpty")) + "</p>";
+    }
+
+    var otherPartners =
+      d.otherPartners.count > 0
+        ? '<p class="annual-other-row">' +
+          esc(t("annual.otherPartners", { n: num(d.otherPartners.count), h: hoursText(d.otherPartners.hours) })) +
+          "</p>"
+        : "";
+
+    var records = annualRecordsHtml(d);
+    var results = annualResultsHtml(d);
+    var timelineHtml = annualTimelineHtml(d);
+    var partnersMeta = t("annual.partnersMeta");
+    var timelineMeta = [
+      { key: "champion", count: d.timelineCounts.champion },
+      { key: "host", count: d.timelineCounts.host },
+      { key: "live", count: d.timelineCounts.live },
+    ]
+      .filter(function (x) { return x.count > 0; })
+      .map(function (x) {
+        return t("annual.timeline." + x.key) + " " + num(x.count);
+      })
+      .join(t("annual.metaSep"));
+
+    return (
+      pageHead("page.annual", annualRangeText(), ["notes.annualRule", "notes.partnersOld"]) +
+      annualYearsChipsHtml(year) +
+      '<article class="annual" aria-labelledby="annual-year">' +
+      '<div class="annual-head">' +
+      '<h2 class="annual-year" id="annual-year">' + esc(d.year) + "</h2>" +
+      '<div class="annual-head-body">' +
+      '<p class="annual-period">' + esc(fdate(d.dates.start) + "–" + fdate(d.dates.end)) +
+      (d.dates.partial
+        ? ' <span class="annual-partial">' + esc(t("annual.inProgress")) + "</span>"
+        : "") +
+      "</p>" +
+      '<p class="annual-summary">' + esc(annualSummary(d)) + "</p>" +
+      "</div></div>" +
+      '<section class="section">' +
+      '<div class="section-head"><h2>' + esc(t("annual.section.numbers")) + "</h2></div>" +
+      '<div class="facts-grid annual-facts">' + facts.join("") + "</div></section>" +
+      '<section class="section">' +
+      '<div class="section-head"><h2>' + esc(t("annual.section.shape")) + "</h2>" +
+      '<a class="section-link" href="#/streams?y=' + encodeURIComponent(d.year) + '">' +
+      esc(t("section.allStreams")) + "</a></div>" +
+      '<div class="chart" id="chart-annual"></div></section>' +
+      '<section class="section">' +
+      '<div class="section-head"><h2>' + esc(t("annual.section.breakdown")) + "</h2></div>" +
+      gameBlock + "</section>" +
+      '<section class="section">' +
+      '<div class="section-head annual-section-head"><h2>' + esc(t("annual.partners")) + "</h2>" +
+      '<span class="annual-subhead-meta">' + esc(partnersMeta) + "</span></div>" +
+      '<div class="annual-wide annual-scatter"><div class="chart" id="chart-partners"></div></div>' +
+      otherPartners +
+      '<p class="annual-note">' + esc(t("annual.partnersRead")) + "</p>" +
+      '<p class="annual-note">' + esc(t("annual.partnersNote")) + "</p></section>" +
+      '<section class="section">' +
+      '<div class="section-head"><h2>' + esc(t("annual.timeline")) + "</h2>" +
+      '<span class="annual-subhead-meta">' + esc(timelineMeta) + "</span></div>" +
+      timelineHtml + "</section>" +
+      '<section class="section">' +
+      '<div class="section-head"><h2>' + esc(t("annual.section.records")) + "</h2>" +
+      '<a class="section-link" href="#/streams?sort=dur&y=' + encodeURIComponent(d.year) + '">' +
+      esc(t("section.longStreams")) + "</a></div>" +
+      records + results +
+      "</section></article>"
     );
   }
 
@@ -1898,6 +2538,23 @@
     );
   }
 
+  /* 歌の年別歌唱数（歌ページの積み上げ棒） */
+  function songYearRows() {
+    var byYear = Object.create(null);
+    (songs || []).forEach(function (s) {
+      var y = (s.d || "").slice(0, 4);
+      if (!y) return;
+      var r = byYear[y] || (byYear[y] = { y: y, cover: 0, original: 0 });
+      if (s.k === "オリジナル") r.original += 1;
+      else if (s.k === "カバー") r.cover += 1;
+    });
+    return Object.keys(byYear)
+      .sort()
+      .map(function (y) {
+        return byYear[y];
+      });
+  }
+
   function viewSongs() {
     var list = songsFiltered();
     var groups = songGroups(list);
@@ -1910,8 +2567,48 @@
       { v: "title", label: t("sort.title") },
     ];
 
+    var kinds = { "": (songs || []).length, "オリジナル": 0, "カバー": 0 };
+    (songs || []).forEach(function (s) {
+      if (kinds[s.k] != null) kinds[s.k] += 1;
+    });
+    var kindChips = chipsHtml(
+      [
+        { v: "", label: t("filter.all"), n: num(kinds[""]) },
+        { v: "オリジナル", label: t("song.original"), n: num(kinds["オリジナル"]) },
+        { v: "カバー", label: t("song.cover"), n: num(kinds["カバー"]) },
+      ],
+      "songkind",
+      state.c
+    );
+
+    var topSongs = songGroups(songs || [])
+      .slice()
+      .sort(function (a, b) {
+        return b.rows.length - a.rows.length || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0);
+      })
+      .slice(0, 8);
+    var maxSing = topSongs.length ? topSongs[0].rows.length : 1;
+    var topBars = topSongs
+      .map(function (g) {
+        return (
+          '<div class="bar-row">' +
+          '<a class="b-name" lang="ja" href="#/songs?q=' + encodeURIComponent(g.title) + '" title="' + esc(g.title) + '">' +
+          esc(g.title) + "</a>" +
+          '<span class="b-track"><span class="b-fill" style="width:' +
+          Math.max(2, (g.rows.length / maxSing) * 100).toFixed(1) + '%"></span></span>' +
+          '<span class="b-value">' + num(g.rows.length) + " " + esc(t("unit.times")) + "</span></div>"
+        );
+      })
+      .join("");
+
     return (
       pageHead("page.songs") +
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.songStats")) + "</h2></div>" +
+      '<div class="chart" id="chart-song-years"></div></section>' +
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.topSongs")) + "</h2>" +
+      '<a class="section-link" href="#/songs">' + esc(t("section.allSongs")) + "</a></div>" +
+      '<div class="bar-list">' + topBars + "</div></section>" +
+      '<div style="margin-bottom:var(--s4)">' + kindChips + "</div>" +
       '<div class="toolbar">' + searchField(searchPlaceholder()) +
       '<span class="count-line" aria-live="polite">' +
       esc(t("count.songs", { groups: num(groups.length), list: num(list.length), shown: num(shown.length) })) +
@@ -2263,6 +2960,7 @@
     lastRenderedRoute = state.route;
     var html = "";
     if (state.route === "summary") html = viewSummary();
+    else if (state.route === "annual") html = viewAnnual();
     else if (state.route === "streams") html = streams ? viewStreams() : viewStreamsSkeleton();
     else if (state.route === "songs") html = viewSongs();
     else if (state.route === "events") html = viewEvents();
@@ -2289,6 +2987,10 @@
     }
 
     if (state.route === "summary") mountSummaryCharts();
+    if (state.route === "annual") mountAnnualCharts();
+    if (state.route === "songs" && Charts && Charts.songYearBars) {
+      Charts.songYearBars(document.getElementById("chart-song-years"), songYearRows());
+    }
     if (
       (state.route === "streams" && !streams) ||
       (state.route === "collabs" && state.p && !streams) ||
@@ -2305,6 +3007,63 @@
     }
   }
 
+  function fitAnnualTimeline() {
+    var list = document.querySelector(".annual-timeline");
+    if (!list) return;
+    var dates = list.querySelectorAll(".annual-timeline-date");
+    if (!dates.length) return;
+    var cs = window.getComputedStyle(dates[0]);
+    var probe = document.createElement("span");
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.position = "absolute";
+    probe.style.left = "-9999px";
+    probe.style.top = "0";
+    probe.style.visibility = "hidden";
+    probe.style.whiteSpace = "nowrap";
+    probe.style.fontFamily = cs.fontFamily;
+    probe.style.fontSize = cs.fontSize;
+    probe.style.fontWeight = cs.fontWeight;
+    probe.style.letterSpacing = cs.letterSpacing;
+    probe.style.fontVariantNumeric = cs.fontVariantNumeric;
+    document.body.appendChild(probe);
+    var width = 0;
+    for (var i = 0; i < dates.length; i++) {
+      probe.textContent = dates[i].textContent;
+      width = Math.max(width, probe.getBoundingClientRect().width);
+    }
+    probe.remove();
+    list.style.setProperty("--timeline-date-w", Math.max(120, Math.ceil(width + 4)) + "px");
+  }
+
+  function mountAnnualCharts() {
+    var year = annualSelectedYear();
+    var d = year ? annualData(year) : null;
+    if (!d || !Charts) return;
+    if (Charts.yearLine) {
+      Charts.yearLine(document.getElementById("chart-annual"), d.year, d.months, {
+        total: d.hours,
+      });
+    }
+    if (Charts.gameTreemap && d.gameCells.length >= 4) {
+      Charts.gameTreemap(
+        document.getElementById("chart-games"),
+        d.gameCells,
+        { year: d.year, total: d.gameTotal }
+      );
+    }
+    if (Charts.partnerScatter && d.topPartners.length >= 4) {
+      Charts.partnerScatter(
+        document.getElementById("chart-partners"),
+        d.topPartners,
+        { year: d.year }
+      );
+    }
+    fitAnnualTimeline();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(fitAnnualTimeline);
+    }
+  }
+
   function mountSummaryCharts() {
     var animate = false;
     if (!summaryMotionDone) {
@@ -2314,8 +3073,11 @@
     if (Charts) {
       Charts.yearlyBars(document.getElementById("chart-yearly"), stats.yearly || [], latestYear());
       Charts.trend(document.getElementById("chart-trend"), stats.monthly || [], animate);
-      if (Charts.durationBars) Charts.durationBars(document.getElementById("chart-duration"), stats.durations || []);
-      if (Charts.weekdayBars) Charts.weekdayBars(document.getElementById("chart-weekday"), stats.weekdays || []);
+      var durEl = document.getElementById("chart-duration");
+      var durBins =
+        (state.dy && stats.durationsByYear && stats.durationsByYear[state.dy]) || stats.durations || [];
+      if (Charts.durationBars) Charts.durationBars(durEl, durBins);
+      else if (durEl) durEl.innerHTML = "";
       Charts.subscribers(document.getElementById("chart-subs"), meta.subscribers || [], animate);
     }
     var hy = Number(state.heatYear || latestYear());
@@ -2435,6 +3197,24 @@
       state.heatYear = v;
       syncUrl();
       renderContent();
+    } else if (act === "annualyear") {
+      if (!v || v === state.y) return;
+      state.y = v;
+      syncUrl();
+      renderContent();
+      var chip = document.querySelector('.chip[data-act="annualyear"][data-v="' + v + '"]');
+      if (chip && chip.focus) chip.focus();
+      return;
+    } else if (act === "duryear") {
+      state.dy = v;
+      syncUrl();
+      renderContent();
+    } else if (act === "recyear") {
+      state.ry = v;
+      syncUrl();
+      renderContent();
+    } else if (act === "songkind") {
+      setState({ c: v, limit: 60 });
     } else if (act === "gamefilter") {
       navigate("streams", { c: v, y: "", m: "", p: "", t: "", q: "", r: "", g: "" });
     } else if (act === "clear") {
@@ -2602,6 +3382,7 @@
       if (sameState(parsed, state) && location.hash === currentHash()) return;
       Object.assign(state, parsed);
       render();
+      if (state.route === "annual") syncUrl();
       window.scrollTo({ top: 0, behavior: "auto" });
     });
 
