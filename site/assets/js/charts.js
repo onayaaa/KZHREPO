@@ -1029,8 +1029,10 @@ window.KZCharts = (function () {
     });
     var focus = games.length ? games[0].cell : null;
 
-    var W = 640;
-    var H = 360;
+    var CW = Math.min(640, viewW(320));
+    var narrow = CW < 560;
+    var W = CW;
+    var H = narrow ? (CW < 340 ? 600 : 520) : 360;
     var laid = [];
     if (other) {
       var otherW = (other.value / total) * W;
@@ -1068,7 +1070,7 @@ window.KZCharts = (function () {
         w.toFixed(1) + '" height="' + h.toFixed(1) + '" data-share="' + share.toFixed(2) +
         '" data-tip="' + esc(tip) + '"><title>' + esc(tip) + "</title></rect>";
 
-      var nameSize = w >= 180 && h >= 120 ? 14 : w >= 110 && h >= 76 ? 13 : w >= 72 && h >= 64 ? 12 : w >= 72 && h >= 58 ? 11 : w >= 52 && h >= 34 ? 10 : 0;
+      var nameSize = w >= 180 && h >= 120 ? 14 : w >= 110 && h >= 76 ? 13 : w >= 72 && h >= 64 ? 12 : w >= 72 && h >= 58 ? 11 : w >= 52 && h >= 34 ? 10 : w >= 40 && h >= 34 ? 9 : 0;
       if (nameSize) {
         var lineH = Math.round(nameSize * 1.3);
         var maxLines = Math.max(1, Math.min(4, Math.floor((h - 18) / lineH)));
@@ -1082,9 +1084,11 @@ window.KZCharts = (function () {
         }
         var valY = startY + (lines.length - 1) * lineH + lineH;
         if (valY + 10 <= y + h) {
+          var valueText = num(item.item.value, 1) + " " + T("unit.hours");
+          if (w >= 90) valueText += " · " + share.toFixed(1) + "%";
           labels +=
             '<text class="tm-val" x="' + (x + 8) + '" y="' + valY + '" style="font-size:9px">' +
-            esc(num(item.item.value, 1) + " " + T("unit.hours")) + " · " + share.toFixed(1) + "%</text>";
+            esc(valueText) + "</text>";
           if (c.type === "other" && c.sub && valY + 24 <= y + h) {
             var subLines = wrapText(c.sub, w - 16, 9, 2);
             var si;
@@ -1134,12 +1138,14 @@ window.KZCharts = (function () {
     var maxX = Math.max(20, Math.ceil(maxStreams / 20) * 20);
     var maxY = Math.max(100, Math.ceil(maxHours / 100) * 100);
 
-    var W = 640;
-    var H = 360;
-    var padL = 56;
+    var CW = Math.min(640, viewW(320));
+    var narrow = CW < 560;
+    var W = CW;
+    var H = narrow ? 420 : 360;
+    var padL = narrow ? 44 : 56;
     var padR = 16;
     var padT = 24;
-    var padB = 44;
+    var padB = narrow ? 40 : 44;
     var iw = W - padL - padR;
     var ih = H - padT - padB;
     var base = padT + ih;
@@ -1159,43 +1165,6 @@ window.KZCharts = (function () {
         a.y < b.y + b.h &&
         b.y < a.y + a.h
       );
-    }
-    function segCircleHit(x1, y1, x2, y2, cx, cy, radius) {
-      var dx = x2 - x1;
-      var dy = y2 - y1;
-      var len2 = dx * dx + dy * dy;
-      var t = len2 ? ((cx - x1) * dx + (cy - y1) * dy) / len2 : 0;
-      t = Math.max(0, Math.min(1, t));
-      var px = x1 + t * dx - cx;
-      var py = y1 + t * dy - cy;
-      return px * px + py * py <= radius * radius;
-    }
-    function segRectHit(x1, y1, x2, y2, rect) {
-      var minX = rect.x - 1;
-      var maxX = rect.x + rect.w + 1;
-      var minY = rect.y - 1;
-      var maxY = rect.y + rect.h + 1;
-      var dx = x2 - x1;
-      var dy = y2 - y1;
-      var p = [-dx, dx, -dy, dy];
-      var q = [x1 - minX, maxX - x1, y1 - minY, maxY - y1];
-      var u1 = 0;
-      var u2 = 1;
-      for (var i = 0; i < 4; i++) {
-        if (p[i] === 0) {
-          if (q[i] < 0) return false;
-        } else {
-          var r = q[i] / p[i];
-          if (p[i] < 0) {
-            if (r > u2) return false;
-            if (r > u1) u1 = r;
-          } else {
-            if (r < u1) return false;
-            if (r < u2) u2 = r;
-          }
-        }
-      }
-      return true;
     }
 
     var grid = "";
@@ -1238,7 +1207,6 @@ window.KZCharts = (function () {
 
     var labelParts = "";
     var leaderParts = "";
-    var labelRects = [];
     var placedLabels = [];
     anchors
       .slice()
@@ -1295,8 +1263,7 @@ window.KZCharts = (function () {
           };
         }
         occupied.push({ x: chosen.x, y: chosen.y, w: chosen.w, h: chosen.h });
-        labelRects.push({ x: chosen.x, y: chosen.y, w: chosen.w, h: chosen.h });
-        placedLabels.push({ a: a, chosen: chosen, index: labelRects.length - 1 });
+        placedLabels.push({ a: a, chosen: chosen });
         labelParts +=
           '<rect class="scatter-label-mask" x="' + chosen.x.toFixed(1) + '" y="' + chosen.y.toFixed(1) +
           '" width="' + chosen.w.toFixed(1) + '" height="' + chosen.h + '"/>' +
@@ -1315,29 +1282,9 @@ window.KZCharts = (function () {
       var len = Math.sqrt(dx * dx + dy * dy) || 1;
       var sx = a.cx + (dx / len) * (a.r + 1);
       var sy = a.cy + (dy / len) * (a.r + 1);
-      var lineHit = false;
-      for (var ai = 0; ai < anchors.length; ai++) {
-        var other = anchors[ai];
-        if (other === a) continue;
-        if (segCircleHit(sx, sy, nx, ny, other.cx, other.cy, other.r + 2)) {
-          lineHit = true;
-          break;
-        }
-      }
-      if (!lineHit) {
-        for (var li = 0; li < labelRects.length; li++) {
-          if (li === item.index) continue;
-          if (segRectHit(sx, sy, nx, ny, labelRects[li])) {
-            lineHit = true;
-            break;
-          }
-        }
-      }
-      if (!lineHit) {
-        leaderParts +=
-          '<line class="scatter-leader" x1="' + sx.toFixed(1) + '" y1="' + sy.toFixed(1) +
-          '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '"/>';
-      }
+      leaderParts +=
+        '<line class="scatter-leader" x1="' + sx.toFixed(1) + '" y1="' + sy.toFixed(1) +
+        '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '"/>';
     });
 
     el.innerHTML =
@@ -1352,8 +1299,8 @@ window.KZCharts = (function () {
       '<text class="axis-unit" x="' + padL + '" y="' + (padT - 10) + '">' + esc(T("chart.partners.y")) + "</text>" +
       '<text class="axis-unit" x="' + (padL + iw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' +
       esc(T("chart.partners.x")) + "</text>" +
-      points +
       leaderParts +
+      points +
       labelParts +
       "</svg>";
   }

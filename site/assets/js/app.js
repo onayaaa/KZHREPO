@@ -14,7 +14,7 @@
 
   /* 静的資産のキャッシュ版数（index.html の ?v= と揃える。
      前端ファイルを変更したら index.html とここを同時に +1 する） */
-  var ASSET_V = "59";
+  var ASSET_V = "60";
 
   function t(key, vars) {
     return I18N ? I18N.t(key, vars) : key;
@@ -1633,31 +1633,6 @@
     );
   }
 
-  function recentHtml() {
-    var rows = stats.recent || [];
-    if (!rows.length) return "";
-    return (
-      '<section class="section"><div class="section-head"><h2>' + esc(t("section.recent")) + "</h2>" +
-      '<a class="section-link" href="#/streams?sort=new">' + esc(t("section.allStreams")) + "</a></div>" +
-      '<ul class="recent-list">' +
-      rows
-        .map(function (s) {
-          return (
-            '<li class="recent-row">' +
-            '<span class="recent-date">' + esc(fdate(s.d)) + "</span>" +
-            (s.u
-              ? '<a class="recent-title" lang="ja" href="' + esc(s.u) + '" target="_blank" rel="noopener noreferrer">' + esc(s.t) + "</a>"
-              : '<span class="recent-title" lang="ja">' + esc(s.t) + "</span>") +
-            '<span class="recent-dur">' + esc(dur(s.m)) + "</span>" +
-            "</li>"
-          );
-        })
-        .join("") +
-      "</ul></section>"
-    );
-  }
-
-  /* 全期間 + データのある年（配信の長さ／記録で共用） */
   function yearChips(act, current) {
     var years = Object.keys(stats.durationsByYear || {}).sort();
     if (!years.length) return "";
@@ -1678,44 +1653,6 @@
       '<span class="fact-label">' + esc(label) + "</span>" +
       '<span class="fact-value">' + value + "</span>" +
       '<span class="fact-sub">' + sub + "</span></div>"
-    );
-  }
-
-  function recordsHtml() {
-    var year = state.ry;
-    var r = (year && stats.recordsByYear && stats.recordsByYear[year]) || stats.records;
-    if (!r) return "";
-    var cells = [];
-    if (r.longest) {
-      cells.push(
-        recordCell(
-          t("record.longest"),
-          esc(dur(r.longest.m)),
-          (r.longest.u
-            ? '<a href="' + esc(r.longest.u) + '" target="_blank" rel="noopener noreferrer" lang="ja">' + esc(r.longest.t) + "</a>"
-            : esc(r.longest.t)) + " ／ " + esc(fdate(r.longest.d))
-        )
-      );
-    }
-    if (r.dayMax) {
-      cells.push(recordCell(t("record.dayMax"), esc(hoursText(r.dayMax.h)), esc(fdate(r.dayMax.d)) + " ／ " + num(r.dayMax.n) + " " + esc(t("unit.streams"))));
-    }
-    if (r.dayCount) {
-      cells.push(recordCell(t("record.dayCount"), num(r.dayCount.n) + " " + esc(t("unit.streams")), esc(fdate(r.dayCount.d)) + " ／ " + esc(hoursText(r.dayCount.h))));
-    }
-    if (r.monthMax) {
-      cells.push(recordCell(t("record.monthMax"), num(r.monthMax.n) + " " + esc(t("unit.streams")), r.monthMax.y + "." + (r.monthMax.m < 10 ? "0" + r.monthMax.m : r.monthMax.m) + " ／ " + esc(hoursText(r.monthMax.h))));
-    }
-    if (r.streak) {
-      cells.push(recordCell(t("record.streak"), num(r.streak.days) + " " + esc(t("record.days")), esc(fdate(r.streak.from)) + " – " + esc(fdate(r.streak.to))));
-    }
-    if (!cells.length) return "";
-    return (
-      '<section class="section"><div class="section-head"><h2>' + esc(t("section.records")) + "</h2>" +
-      '<a class="section-link" href="#/streams?sort=dur' + (year ? "&y=" + encodeURIComponent(year) : "") + '">' +
-      esc(t("section.longStreams")) + "</a></div>" +
-      '<div style="margin-bottom:var(--s5)">' + yearChips("recyear", year) + "</div>" +
-      '<div class="facts-grid">' + cells.join("") + "</div></section>"
     );
   }
 
@@ -1854,12 +1791,10 @@
       (range ? '<p class="page-meta masthead-range">' + esc(range) + "</p>" : "") +
       "</div>" +
       '<section class="kpis" aria-label="' + esc(t("page.summary")) + '">' + kpiHtml + "</section>" +
-      recentHtml() +
-      '<section class="section"><div class="section-head"><h2>' + esc(t("section.yearly")) + "</h2></div>" +
-      '<div class="chart" id="chart-yearly"></div></section>' +
-      recordsHtml() +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.timeline")) + "</h2></div>" +
       '<ol class="timeline">' + timeline + "</ol></section>" +
+      '<section class="section"><div class="section-head"><h2>' + esc(t("section.yearly")) + "</h2></div>" +
+      '<div class="chart" id="chart-yearly"></div></section>' +
       '<section class="section"><div class="section-head"><h2>' + esc(t("section.trend")) + "</h2>" +
       '<button type="button" class="section-action" data-act="datatable" data-table="trend">' +
       esc(t("action.dataView")) + "</button></div>" +
