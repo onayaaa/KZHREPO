@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ゲーム｜葛葉 データアーカイブ</title>
+<meta name="description" content="にじさんじ所属のVTuber・葛葉の配信・歌・大会・コラボ相手を、2018年以降の記録から整理した非公式アーカイブ。">
+<meta name="theme-color" content="#17150f">
+<link rel="canonical" href="https://kzhrepo.vercel.app/games/">
+<meta property="og:title" content="ゲーム｜葛葉 データアーカイブ">
+<meta property="og:description" content="2018年以降の配信・歌・大会・コラボ相手の記録。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kzhrepo.vercel.app/games/">
+<meta property="og:site_name" content="葛葉 データアーカイブ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:image" content="https://kzhrepo.vercel.app/assets/og/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="葛葉 データアーカイブ 2018–2026">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"葛葉 データアーカイブ","alternateName":"Kuzuha Data Archive","url":"https://kzhrepo.vercel.app/","description":"2018年以降の配信・歌・大会・コラボ相手の記録をまとめた非公式アーカイブ。","inLanguage":["ja","zh-CN"],"isAccessibleForFree":true,"about":{"@type":"Person","name":"葛葉","alternateName":"Kuzuha","sameAs":["https://www.youtube.com/@Kuzuha","https://twitter.com/Vamp_Kuzu","https://alexsandll.com/"]}}</script>
+<link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://i.ytimg.com" crossorigin>
+<link rel="dns-prefetch" href="https://i.ytimg.com">
+<link rel="stylesheet" href="/assets/css/site.css?v=75">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2ede3'/%3E%3Cpath d='M10 9v14h4v-5.4l5.6 5.4H25l-6.9-6.6L24.6 9h-5L14 14.4V9z' fill='%2317150f'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add("js");</script>
+<script>
+/* 現在のルートに必要なデータだけを先に読み始める（app.js の実行を待たない）。 */
+(function () {
+  var p = location.pathname.replace(/index\.html$/i, "").replace(/\/+$/, "");
+  var r = p ? p.replace(/^\//, "") : "summary";
+  var need = {
+    summary: ["partners"],
+    annual: ["partners", "games", "songs", "events", "goods"],
+    streams: ["partners"],
+    songs: ["songs", "partners"],
+    events: ["events", "goods", "partners"],
+    collabs: ["partners", "songs", "events"],
+    games: ["games"]
+  }[r] || [];
+  need.forEach(function (n) {
+    var l = document.createElement("link");
+    l.rel = "preload";
+    l.as = "script";
+    l.href = "/assets/data/" + n + ".js?v=75";
+    document.head.appendChild(l);
+  });
+})();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="skip">本文へ移動</a>
+
+<header class="site-header" id="site-header">
+  <div class="header-inner">
+    <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" data-i18n-aria="nav.open"></button>
+
+    <a class="wordmark" href="/">葛葉<svg class="wordmark-bat" viewBox="0 0 24 16" aria-hidden="true" focusable="false"><path d="M12 4.2C11.5 3.2 10.9 2.1 10.2 1.1L10.9 4.6 8.6 6.2 1.2 3.2Q3.4 7.4 6.2 10.2Q7.6 8.9 8.8 8.2Q9.4 10.4 10.4 12.4Q11.1 13.4 12 15.2Q12.9 13.4 13.6 12.4Q14.6 10.4 15.2 8.2Q16.4 8.9 17.8 10.2Q20.6 7.4 22.8 3.2L15.4 6.2 13.1 4.6 13.8 1.1C13.1 2.1 12.5 3.2 12 4.2Z"/></svg></a>
+
+    <nav class="nav" id="site-nav" aria-label="主要ナビゲーション" data-i18n-aria="nav.label">
+      <a href="/" data-nav="summary" data-i18n="nav.summary">概要</a>
+      <a href="/annual/" data-nav="annual" data-i18n="nav.annual">年別まとめ</a>
+      <a href="/streams/" data-nav="streams" data-i18n="nav.streams">配信</a>
+      <a href="/songs/" data-nav="songs" data-i18n="nav.songs">歌</a>
+      <a href="/events/" data-nav="events" data-i18n="nav.events">大会・イベント</a>
+      <a href="/collabs/" data-nav="collabs" data-i18n="nav.collabs">コラボ相手</a>
+      <a href="/games/" data-nav="games" data-i18n="nav.games">ゲーム</a>
+      <div class="nav-meta">
+        <span><span data-i18n="footer.updated">最終更新</span> <span data-drawer-build-date></span></span>
+        <span>2018-2026</span>
+        <a href="https://github.com/onayaaa/KZHREPO" target="_blank" rel="noopener" data-i18n="footer.repo">GitHub リポジトリ</a>
+      </div>
+    </nav>
+
+    <div class="header-tools">
+      <button type="button" class="lang-toggle" id="lang-toggle" aria-label="表示言語">
+        <span class="lang-opt" data-lang="ja">JA</span><span class="lang-sep" aria-hidden="true">/</span><span class="lang-opt" data-lang="zh">ZH</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-bar" id="filter-bar" hidden></div>
+</header>
+
+<div class="filter-sheet" id="filter-sheet" role="dialog" aria-modal="true" aria-labelledby="filter-sheet-title" hidden>
+  <div class="filter-sheet-head">
+    <h2 id="filter-sheet-title" data-i18n="filter.title">絞り込み</h2>
+    <button type="button" class="icon-btn" id="filter-close" data-act="filtersheet-close" data-i18n-aria="filter.close"></button>
+  </div>
+  <div class="filter-sheet-body" id="filter-sheet-body"></div>
+  <div class="filter-sheet-foot">
+    <button type="button" class="btn btn-ghost" data-act="clear" data-i18n="filter.clear">クリア</button>
+    <button type="button" class="btn btn-primary" data-act="filtersheet-apply" data-i18n="filter.apply">この条件で見る</button>
+  </div>
+</div>
+
+<div class="data-modal" id="data-modal" hidden>
+  <div class="data-modal-scrim" data-act="datamodal-close"></div>
+  <div class="data-modal-panel" role="dialog" aria-modal="true" aria-labelledby="data-modal-title">
+    <div class="data-modal-head">
+      <h2 id="data-modal-title"></h2>
+      <button type="button" class="icon-btn" id="data-modal-close" data-act="datamodal-close" data-i18n-aria="action.close"></button>
+    </div>
+    <div class="data-modal-body" id="data-modal-body"></div>
+  </div>
+</div>
+
+<div class="export-modal" id="export-modal" hidden>
+  <div class="export-modal-scrim" data-act="export-close"></div>
+  <div class="export-modal-panel" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="export-modal-head">
+      <h2 id="export-modal-title"></h2>
+      <button type="button" class="icon-btn" id="export-modal-close" data-act="export-close" data-i18n-aria="action.close"></button>
+    </div>
+    <div class="export-tabs" id="export-tabs" role="group">
+      <button type="button" class="chip export-tab" data-act="export-tab" data-v="long" aria-pressed="true"></button>
+      <button type="button" class="chip export-tab" data-act="export-tab" data-v="set" aria-pressed="false"></button>
+    </div>
+    <div class="export-modal-body">
+      <p class="export-hint" id="export-hint"></p>
+      <img class="export-image" id="export-image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+      <div class="export-gallery" id="export-gallery" hidden></div>
+    </div>
+    <div class="export-modal-foot">
+      <a class="btn btn-primary" id="export-save" href="#" download></a>
+      <button type="button" class="btn btn-primary" id="export-save-all" data-act="export-save-all" hidden></button>
+      <button type="button" class="btn btn-ghost" id="export-share" data-act="export-share" hidden></button>
+    </div>
+  </div>
+</div>
+
+<div class="nav-scrim" id="nav-scrim" aria-hidden="true"></div>
+
+<main id="main" tabindex="-1">
+  <noscript>
+    <div class="container noscript">
+      <p><strong>葛葉 データアーカイブ 2018-2026</strong></p>
+      <p>このアーカイブは JavaScript で表示しています。配信・歌・大会・コラボ相手の記録を見るには JavaScript を有効にしてください。</p>
+      <p>非公式アーカイブです。データ出典：葛葉倉庫（ファン整理）。<a href="https://github.com/onayaaa/KZHREPO">リポジトリ</a></p>
+    </div>
+  </noscript>
+  <div class="container is-enter" id="view" data-prerender="games"><div class="page-head"><div class="page-head-main"><h1>ゲーム</h1><p class="page-note"><span>※ データは個人が集計したもので、誤りや抜けが含まれる可能性があります。</span></p></div></div><div class="toolbar"><label class="search-field"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><use href="#kz-search"></use></svg><input id="search-input" type="search" value="" placeholder="ゲーム名で検索" aria-label="ゲーム名で検索" autocomplete="off" spellcheck="false"></label><span class="count-line" aria-live="polite">330 タイトル中 60 タイトルを表示</span><span class="spacer"></span><span class="sort"><span class="sr-only">並び順</span><span class="select-wrap"><select class="select" id="sort-games" data-act="sortsel"><option value="h" selected="">総時間が多い順</option><option value="last">最終配信が新しい順</option><option value="name">ゲーム名順</option></select><svg class="icon chev" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><use href="#kz-chevron-down"></use></svg></span></span></div><div class="partners"><div class="list-head partner-head" aria-hidden="true"><span>ゲーム</span><span>総時間 ／ 回数</span><span>最終配信</span><span>総時間</span></div><a class="partner-row" href="/games/?g=Apex%20Legends"><span class="p-name" lang="ja">Apex Legends</span><span class="p-metrics">2,001 時間 ／ 514 回</span><span class="p-more"><span class="k">最終配信</span> 2026.10.04</span><span class="p-bar"><i style="width:100.0%"></i></span></a><a class="partner-row" href="/games/?g=League%20of%20Legends"><span class="p-name" lang="ja">League of Legends</span><span class="p-metrics">1,517 時間 ／ 334 回</span><span class="p-more"><span class="k">最終配信</span> 2026.12.02</span><span class="p-bar"><i style="width:75.8%"></i></span></a><a class="partner-row" href="/games/?g=%E3%82%B9%E3%83%88%E3%83%AA%E3%83%BC%E3%83%88%E3%83%95%E3%82%A1%E3%82%A4%E3%82%BF%E3%83%BC6"><span class="p-name" lang="ja">ストリートファイター6</span><span class="p-metrics">1,020 時間 ／ 210 回</span><span class="p-more"><span class="k">最終配信</span> 2026.09.01</span><span class="p-bar"><i style="width:50.9%"></i></span></a><a class="partner-row" href="/games/?g=VALORANT"><span class="p-name" lang="ja">VALORANT</span><span class="p-metrics">681.8 時間 ／ 160 回</span><span class="p-more"><span class="k">最終配信</span> 2026.09.09</span><span class="p-bar"><i style="width:34.1%"></i></span></a><a class="partner-row" href="/games/?g=Ark%3A%20Survival%20Evolved"><span class="p-name" lang="ja">Ark: Survival Evolved</span><span class="p-metrics">633.6 時間 ／ 99 回</span><span class="p-more"><span class="k">最終配信</span> 2026.01.21</span><span class="p-bar"><i style="width:31.7%"></i></span></a><a class="partner-row" href="/games/?g=Grand%20Theft%20Auto%20V"><span class="p-name" lang="ja">Grand Theft Auto V</span><span class="p-metrics">609.2 時間 ／ 80 回</span><span class="p-more"><span class="k">最終配信</span> 2026.02.28</span><span class="p-bar"><i style="width:30.4%"></i></span></a><a class="partner-row" href="/games/?g=PUBG"><span class="p-name" lang="ja">PUBG</span><span class="p-metrics">296 時間 ／ 127 回</span><span class="p-more"><span class="k">最終配信</span> 2026.10.07</span><span class="p-bar"><i style="width:14.8%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%9D%E3%82%B1%E3%83%83%E3%83%88%E3%83%A2%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%BC%20%E3%82%B7%E3%83%BC%E3%83%AB%E3%83%89"><span class="p-name" lang="ja">ポケットモンスター シールド</span><span class="p-metrics">251.2 時間 ／ 44 回</span><span class="p-more"><span class="k">最終配信</span> 2020.11.04</span><span class="p-bar"><i style="width:12.6%"></i></span></a><a class="partner-row" href="/games/?g=Path%20of%20Exile%202"><span class="p-name" lang="ja">Path of Exile 2</span><span class="p-metrics">237.2 時間 ／ 37 回</span><span class="p-more"><span class="k">最終配信</span> 2026.06.06</span><span class="p-bar"><i style="width:11.9%"></i></span></a><a class="partner-row" href="/games/?g=Overwatch2"><span class="p-name" lang="ja">Overwatch2</span><span class="p-metrics">224.9 時間 ／ 47 回</span><span class="p-more"><span class="k">最終配信</span> 2026.10.25</span><span class="p-bar"><i style="width:11.2%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%9E%E3%83%AA%E3%82%AA%E3%82%AB%E3%83%BC%E3%83%888DX"><span class="p-name" lang="ja">マリオカート8DX</span><span class="p-metrics">223.3 時間 ／ 72 回</span><span class="p-more"><span class="k">最終配信</span> 2025.05.05</span><span class="p-bar"><i style="width:11.2%"></i></span></a><a class="partner-row" href="/games/?g=Minecraft"><span class="p-name" lang="ja">Minecraft</span><span class="p-metrics">181.7 時間 ／ 50 回</span><span class="p-more"><span class="k">最終配信</span> 2026.07.08</span><span class="p-bar"><i style="width:9.1%"></i></span></a><a class="partner-row" href="/games/?g=Escape%20from%20Tarkov"><span class="p-name" lang="ja">Escape from Tarkov</span><span class="p-metrics">169.2 時間 ／ 25 回</span><span class="p-more"><span class="k">最終配信</span> 2023.08.11</span><span class="p-bar"><i style="width:8.5%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%91%E3%83%AF%E3%83%95%E3%83%AB%E3%83%97%E3%83%AD%E9%87%8E%E7%90%832024-2025"><span class="p-name" lang="ja">パワフルプロ野球2024-2025</span><span class="p-metrics">166.1 時間 ／ 31 回</span><span class="p-more"><span class="k">最終配信</span> 2025.08.17</span><span class="p-bar"><i style="width:8.3%"></i></span></a><a class="partner-row" href="/games/?g=ELDEN%20RING"><span class="p-name" lang="ja">ELDEN RING</span><span class="p-metrics">158 時間 ／ 21 回</span><span class="p-more"><span class="k">最終配信</span> 2025.02.04</span><span class="p-bar"><i style="width:7.9%"></i></span></a><a class="partner-row" href="/games/?g=Rust"><span class="p-name" lang="ja">Rust</span><span class="p-metrics">154.2 時間 ／ 28 回</span><span class="p-more"><span class="k">最終配信</span> 2026.08.29</span><span class="p-bar"><i style="width:7.7%"></i></span></a><a class="partner-row" href="/games/?g=Splatoon3"><span class="p-name" lang="ja">Splatoon3</span><span class="p-metrics">135.1 時間 ／ 31 回</span><span class="p-more"><span class="k">最終配信</span> 2026.10.16</span><span class="p-bar"><i style="width:6.8%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%A2%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%8F%E3%83%B3%E3%82%BF%E3%83%BC%EF%BC%9A%E3%83%AF%E3%83%BC%E3%83%AB%E3%83%89"><span class="p-name" lang="ja">モンスターハンター：ワールド</span><span class="p-metrics">130.6 時間 ／ 21 回</span><span class="p-more"><span class="k">最終配信</span> 2019.09.09</span><span class="p-bar"><i style="width:6.5%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%95%E3%82%A1%E3%82%A4%E3%83%8A%E3%83%AB%E3%83%95%E3%82%A1%E3%83%B3%E3%82%BF%E3%82%B8%E3%83%BCXIV"><span class="p-name" lang="ja">ファイナルファンタジーXIV</span><span class="p-metrics">129.7 時間 ／ 20 回</span><span class="p-more"><span class="k">最終配信</span> 2025.10.03</span><span class="p-bar"><i style="width:6.5%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%91%E3%83%AF%E3%83%95%E3%83%AB%E3%83%97%E3%83%AD%E9%87%8E%E7%90%832022"><span class="p-name" lang="ja">パワフルプロ野球2022</span><span class="p-metrics">105.7 時間 ／ 16 回</span><span class="p-more"><span class="k">最終配信</span> 2022.08.26</span><span class="p-bar"><i style="width:5.3%"></i></span></a><a class="partner-row" href="/games/?g=%E9%81%8A%E6%88%AF%E7%8E%8B%E3%83%9E%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%87%E3%83%A5%E3%82%A8%E3%83%AB"><span class="p-name" lang="ja">遊戯王マスターデュエル</span><span class="p-metrics">103 時間 ／ 24 回</span><span class="p-more"><span class="k">最終配信</span> 2025.11.23</span><span class="p-bar"><i style="width:5.1%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%91%E3%83%AF%E3%83%95%E3%83%AB%E3%83%97%E3%83%AD%E9%87%8E%E7%90%832020"><span class="p-name" lang="ja">パワフルプロ野球2020</span><span class="p-metrics">96.5 時間 ／ 15 回</span><span class="p-more"><span class="k">最終配信</span> 2021.08.25</span><span class="p-bar"><i style="width:4.8%"></i></span></a><a class="partner-row" href="/games/?g=Shadowverse%3A%20Worlds%20Beyond"><span class="p-name" lang="ja">Shadowverse: Worlds Beyond</span><span class="p-metrics">84.4 時間 ／ 21 回</span><span class="p-more"><span class="k">最終配信</span> 2026.06.14</span><span class="p-bar"><i style="width:4.2%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%9D%E3%82%B1%E3%83%83%E3%83%88%E3%83%A2%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%BC%E3%82%B9%E3%82%AB%E3%83%BC%E3%83%AC%E3%83%83%E3%83%88"><span class="p-name" lang="ja">ポケットモンスタースカーレット</span><span class="p-metrics">82.2 時間 ／ 9 回</span><span class="p-more"><span class="k">最終配信</span> 2022.12.27</span><span class="p-bar"><i style="width:4.1%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%89%E3%83%A9%E3%82%B4%E3%83%B3%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88%E3%83%A2%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%BC%E3%82%BA3"><span class="p-name" lang="ja">ドラゴンクエストモンスターズ3</span><span class="p-metrics">67.1 時間 ／ 10 回</span><span class="p-more"><span class="k">最終配信</span> 2024.02.05</span><span class="p-bar"><i style="width:3.4%"></i></span></a><a class="partner-row" href="/games/?g=Teamfight%20Tactics"><span class="p-name" lang="ja">Teamfight Tactics</span><span class="p-metrics">66.1 時間 ／ 14 回</span><span class="p-more"><span class="k">最終配信</span> 2026.02.13</span><span class="p-bar"><i style="width:3.3%"></i></span></a><a class="partner-row" href="/games/?g=7%20Days%20to%20Die"><span class="p-name" lang="ja">7 Days to Die</span><span class="p-metrics">59.2 時間 ／ 11 回</span><span class="p-more"><span class="k">最終配信</span> 2024.07.10</span><span class="p-bar"><i style="width:3.0%"></i></span></a><a class="partner-row" href="/games/?g=Dota%20Auto%20Chess"><span class="p-name" lang="ja">Dota Auto Chess</span><span class="p-metrics">57.7 時間 ／ 14 回</span><span class="p-more"><span class="k">最終配信</span> 2019.06.29</span><span class="p-bar"><i style="width:2.9%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%89%E3%83%A9%E3%82%B4%E3%83%B3%E3%82%BA%E3%83%89%E3%82%B0%E3%83%9E2"><span class="p-name" lang="ja">ドラゴンズドグマ2</span><span class="p-metrics">56.5 時間 ／ 10 回</span><span class="p-more"><span class="k">最終配信</span> 2024.04.08</span><span class="p-bar"><i style="width:2.8%"></i></span></a><a class="partner-row" href="/games/?g=Dark%20and%20Darker"><span class="p-name" lang="ja">Dark and Darker</span><span class="p-metrics">55.1 時間 ／ 10 回</span><span class="p-more"><span class="k">最終配信</span> 2023.08.09</span><span class="p-bar"><i style="width:2.8%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%9D%E3%82%B1%E3%83%A2%E3%83%B3%E3%83%A6%E3%83%8A%E3%82%A4%E3%83%88"><span class="p-name" lang="ja">ポケモンユナイト</span><span class="p-metrics">54.1 時間 ／ 13 回</span><span class="p-more"><span class="k">最終配信</span> 2021.09.12</span><span class="p-bar"><i style="width:2.7%"></i></span></a><a class="partner-row" href="/games/?g=Civilization%20VII"><span class="p-name" lang="ja">Civilization VII</span><span class="p-metrics">54 時間 ／ 13 回</span><span class="p-more"><span class="k">最終配信</span> 2025.06.12</span><span class="p-bar"><i style="width:2.7%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%AD%E3%83%83%E3%82%AF%E3%83%9E%E3%83%B3%E3%82%A8%E3%82%B0%E3%82%BC5%20%E3%83%81%E3%83%BC%E3%83%A0%E3%82%AA%E3%83%96%E3%83%96%E3%83%AB%E3%83%BC%E3%82%B9"><span class="p-name" lang="ja">ロックマンエグゼ5 チームオブブルース</span><span class="p-metrics">53.1 時間 ／ 7 回</span><span class="p-more"><span class="k">最終配信</span> 2023.06.05</span><span class="p-bar"><i style="width:2.7%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%89%E3%83%A9%E3%82%B4%E3%83%B3%E3%82%AF%E3%82%A8%E3%82%B9%E3%83%88%E2%85%AAs"><span class="p-name" lang="ja">ドラゴンクエストⅪs</span><span class="p-metrics">49.3 時間 ／ 16 回</span><span class="p-more"><span class="k">最終配信</span> 2020.03.02</span><span class="p-bar"><i style="width:2.5%"></i></span></a><a class="partner-row" href="/games/?g=Shadowverse"><span class="p-name" lang="ja">Shadowverse</span><span class="p-metrics">48.3 時間 ／ 12 回</span><span class="p-more"><span class="k">最終配信</span> 2020.04.10</span><span class="p-bar"><i style="width:2.4%"></i></span></a><a class="partner-row" href="/games/?g=ARC%20Raiders"><span class="p-name" lang="ja">ARC Raiders</span><span class="p-metrics">48.2 時間 ／ 5 回</span><span class="p-more"><span class="k">最終配信</span> 2025.11.26</span><span class="p-bar"><i style="width:2.4%"></i></span></a><a class="partner-row" href="/games/?g=Marvel%20Rivals"><span class="p-name" lang="ja">Marvel Rivals</span><span class="p-metrics">47.4 時間 ／ 16 回</span><span class="p-more"><span class="k">最終配信</span> 2025.05.07</span><span class="p-bar"><i style="width:2.4%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%A2%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%8F%E3%83%B3%E3%82%BF%E3%83%BC%E3%83%AF%E3%82%A4%E3%83%AB%E3%82%BA"><span class="p-name" lang="ja">モンスターハンターワイルズ</span><span class="p-metrics">44.2 時間 ／ 6 回</span><span class="p-more"><span class="k">最終配信</span> 2025.04.14</span><span class="p-bar"><i style="width:2.2%"></i></span></a><a class="partner-row" href="/games/?g=%E5%83%95%E3%81%AE%E3%83%92%E3%83%BC%E3%83%AD%E3%83%BC%E3%82%A2%E3%82%AB%E3%83%87%E3%83%9F%E3%82%A2%20ULTRA%20RUMBLE"><span class="p-name" lang="ja">僕のヒーローアカデミア ULTRA RUMBLE</span><span class="p-metrics">42.4 時間 ／ 7 回</span><span class="p-more"><span class="k">最終配信</span> 2024.02.25</span><span class="p-bar"><i style="width:2.1%"></i></span></a><a class="partner-row" href="/games/?g=ATLAS"><span class="p-name" lang="ja">ATLAS</span><span class="p-metrics">41.9 時間 ／ 10 回</span><span class="p-more"><span class="k">最終配信</span> 2019.01.10</span><span class="p-bar"><i style="width:2.1%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%9D%E3%82%B1%E3%83%83%E3%83%88%E3%83%A2%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%BC%20Let's%20Go!%20%E3%82%A4%E3%83%BC%E3%83%96%E3%82%A4"><span class="p-name" lang="ja">ポケットモンスター Let's Go! イーブイ</span><span class="p-metrics">41.1 時間 ／ 11 回</span><span class="p-more"><span class="k">最終配信</span> 2018.12.01</span><span class="p-bar"><i style="width:2.1%"></i></span></a><a class="partner-row" href="/games/?g=Eternal%20Return"><span class="p-name" lang="ja">Eternal Return</span><span class="p-metrics">40.8 時間 ／ 10 回</span><span class="p-more"><span class="k">最終配信</span> 2026.04.15</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=CoD%3ABO4"><span class="p-name" lang="ja">CoD:BO4</span><span class="p-metrics">38 時間 ／ 13 回</span><span class="p-more"><span class="k">最終配信</span> 2018.12.18</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=Civilization%20VI"><span class="p-name" lang="ja">Civilization VI</span><span class="p-metrics">36.1 時間 ／ 5 回</span><span class="p-more"><span class="k">最終配信</span> 2022.06.23</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=ELDEN%20RING%20NIGHTREIGN"><span class="p-name" lang="ja">ELDEN RING NIGHTREIGN</span><span class="p-metrics">36.1 時間 ／ 5 回</span><span class="p-more"><span class="k">最終配信</span> 2025.06.14</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=Hogwarts%20Legacy"><span class="p-name" lang="ja">Hogwarts Legacy</span><span class="p-metrics">34.5 時間 ／ 8 回</span><span class="p-more"><span class="k">最終配信</span> 2023.05.19</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=%E3%82%B9%E3%83%97%E3%83%A9%E3%83%88%E3%82%A5%E3%83%BC%E3%83%B32"><span class="p-name" lang="ja">スプラトゥーン2</span><span class="p-metrics">33.7 時間 ／ 14 回</span><span class="p-more"><span class="k">最終配信</span> 2022.06.17</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=%E9%9B%80%E9%AD%82"><span class="p-name" lang="ja">雀魂</span><span class="p-metrics">32.2 時間 ／ 14 回</span><span class="p-more"><span class="k">最終配信</span> 2024.06.16</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=%E5%A4%A7%E4%B9%B1%E9%97%98%E3%82%B9%E3%83%9E%E3%83%83%E3%82%B7%E3%83%A5%E3%83%96%E3%83%A9%E3%82%B6%E3%83%BC%E3%82%BASP"><span class="p-name" lang="ja">大乱闘スマッシュブラザーズSP</span><span class="p-metrics">30.1 時間 ／ 17 回</span><span class="p-more"><span class="k">最終配信</span> 2018.12.22</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=%E3%82%B9%E3%83%88%E3%83%AA%E3%83%BC%E3%83%88%E3%83%95%E3%82%A1%E3%82%A4%E3%82%BF%E3%83%BC%E2%85%A4"><span class="p-name" lang="ja">ストリートファイターⅤ</span><span class="p-metrics">30.1 時間 ／ 11 回</span><span class="p-more"><span class="k">最終配信</span> 2023.04.16</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=CoD%3AWARZONE"><span class="p-name" lang="ja">CoD:WARZONE</span><span class="p-metrics">30.1 時間 ／ 10 回</span><span class="p-more"><span class="k">最終配信</span> 2020.08.27</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=SEKIRO"><span class="p-name" lang="ja">SEKIRO</span><span class="p-metrics">29.9 時間 ／ 6 回</span><span class="p-more"><span class="k">最終配信</span> 2019.03.28</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%A2%E3%83%B3%E3%82%B9%E3%82%BF%E3%83%BC%E3%83%8F%E3%83%B3%E3%82%BF%E3%83%BC%E3%83%A9%E3%82%A4%E3%82%BA"><span class="p-name" lang="ja">モンスターハンターライズ</span><span class="p-metrics">27.3 時間 ／ 4 回</span><span class="p-more"><span class="k">最終配信</span> 2022.02.25</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%AC%E3%82%A4%E3%83%B3%E3%83%9C%E3%83%BC%E3%82%B7%E3%83%83%E3%82%AF%E3%82%B9%E3%82%B7%E3%83%BC%E3%82%B8"><span class="p-name" lang="ja">レインボーシックスシージ</span><span class="p-metrics">27.2 時間 ／ 15 回</span><span class="p-more"><span class="k">最終配信</span> 2022.01.30</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=DEATH%20STRANDING"><span class="p-name" lang="ja">DEATH STRANDING</span><span class="p-metrics">26.6 時間 ／ 5 回</span><span class="p-more"><span class="k">最終配信</span> 2019.11.09</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=%E3%83%9E%E3%83%BC%E3%83%80%E3%83%BC%E3%83%9F%E3%82%B9%E3%83%86%E3%83%AA%E3%83%BC"><span class="p-name" lang="ja">マーダーミステリー</span><span class="p-metrics">26.4 時間 ／ 5 回</span><span class="p-more"><span class="k">最終配信</span> 2023.07.06</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=%E9%83%BD%E5%B8%82%E4%BC%9D%E8%AA%AC%E8%A7%A3%E4%BD%93%E3%82%BB%E3%83%B3%E3%82%BF%E3%83%BC"><span class="p-name" lang="ja">都市伝説解体センター</span><span class="p-metrics">26.4 時間 ／ 8 回</span><span class="p-more"><span class="k">最終配信</span> 2026.09.23</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=Deadlock"><span class="p-name" lang="ja">Deadlock</span><span class="p-metrics">25.8 時間 ／ 4 回</span><span class="p-more"><span class="k">最終配信</span> 2024.09.15</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=Echoes%20of%20Aincrad"><span class="p-name" lang="ja">Echoes of Aincrad</span><span class="p-metrics">25.2 時間 ／ 3 回</span><span class="p-more"><span class="k">最終配信</span> 2026.07.18</span><span class="p-bar"><i style="width:2.0%"></i></span></a><a class="partner-row" href="/games/?g=Conqueror's%20Blade"><span class="p-name" lang="ja">Conqueror's Blade</span><span class="p-metrics">24.8 時間 ／ 7 回</span><span class="p-more"><span class="k">最終配信</span> 2021.04.03</span><span class="p-bar"><i style="width:2.0%"></i></span></a></div><button type="button" class="load-more" data-act="more">さらに表示（残り 270 件）</button></div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p data-i18n="footer.note">非公式アーカイブ ／ データ出典：葛葉倉庫 ／ 各動画・楽曲の権利は権利者に帰属します。</p>
+    <p class="footer-meta">
+      <span data-i18n="footer.updated">最終更新</span> <span id="build-date"></span>
+      <a class="footer-link" href="https://github.com/onayaaa/KZHREPO" target="_blank" rel="noopener">
+        <span data-i18n="footer.repo">GitHub リポジトリ</span>
+      </a>
+    </p>
+  </div>
+  <details class="data-notes">
+    <summary data-i18n="notes.title">データについて</summary>
+    <div class="data-notes-body">
+      <p data-note="scope"></p>
+      <p data-note="streams"></p>
+      <p data-note="songs"></p>
+      <p data-i18n="notes.source">データ出典：葛葉倉庫 2018-2026（ファン整理）。公式データではありません。</p>
+    </div>
+  </details>
+</footer>
+
+<button type="button" class="to-top" id="to-top" hidden data-i18n-aria="action.toTop" aria-label="ページ上部へ戻る">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+
+<div class="tooltip" id="tooltip" role="presentation" aria-hidden="true"></div>
+
+<script defer src="/assets/js/i18n.js?v=75"></script>
+<script defer src="/assets/js/icons.js?v=75"></script>
+<!-- ルートごとに必要なデータだけ app.js が遅延読み込みする（meta/stats は常に必要） -->
+<script defer src="/assets/data/meta.js?v=75"></script>
+<script defer src="/assets/data/stats.js?v=75"></script>
+<script defer src="/assets/js/charts.js?v=75"></script>
+<script defer src="/assets/js/app.js?v=75"></script>
+<!-- Vercel Web Analytics：纯 HTML 用通用路径；启用后的下一次部署注册该路由 -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

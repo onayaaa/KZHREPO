@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://kzhrepo.vercel.app/sitemap.xml

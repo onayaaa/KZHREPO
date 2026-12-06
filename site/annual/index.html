@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年別まとめ｜葛葉 データアーカイブ</title>
+<meta name="description" content="にじさんじ所属のVTuber・葛葉の配信・歌・大会・コラボ相手を、2018年以降の記録から整理した非公式アーカイブ。">
+<meta name="theme-color" content="#17150f">
+<link rel="canonical" href="https://kzhrepo.vercel.app/annual/">
+<meta property="og:title" content="年別まとめ｜葛葉 データアーカイブ">
+<meta property="og:description" content="2018年以降の配信・歌・大会・コラボ相手の記録。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kzhrepo.vercel.app/annual/">
+<meta property="og:site_name" content="葛葉 データアーカイブ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:image" content="https://kzhrepo.vercel.app/assets/og/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="葛葉 データアーカイブ 2018–2026">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"葛葉 データアーカイブ","alternateName":"Kuzuha Data Archive","url":"https://kzhrepo.vercel.app/","description":"2018年以降の配信・歌・大会・コラボ相手の記録をまとめた非公式アーカイブ。","inLanguage":["ja","zh-CN"],"isAccessibleForFree":true,"about":{"@type":"Person","name":"葛葉","alternateName":"Kuzuha","sameAs":["https://www.youtube.com/@Kuzuha","https://twitter.com/Vamp_Kuzu","https://alexsandll.com/"]}}</script>
+<link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://i.ytimg.com" crossorigin>
+<link rel="dns-prefetch" href="https://i.ytimg.com">
+<link rel="stylesheet" href="/assets/css/site.css?v=75">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2ede3'/%3E%3Cpath d='M10 9v14h4v-5.4l5.6 5.4H25l-6.9-6.6L24.6 9h-5L14 14.4V9z' fill='%2317150f'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add("js");</script>
+<script>
+/* 現在のルートに必要なデータだけを先に読み始める（app.js の実行を待たない）。 */
+(function () {
+  var p = location.pathname.replace(/index\.html$/i, "").replace(/\/+$/, "");
+  var r = p ? p.replace(/^\//, "") : "summary";
+  var need = {
+    summary: ["partners"],
+    annual: ["partners", "games", "songs", "events", "goods"],
+    streams: ["partners"],
+    songs: ["songs", "partners"],
+    events: ["events", "goods", "partners"],
+    collabs: ["partners", "songs", "events"],
+    games: ["games"]
+  }[r] || [];
+  need.forEach(function (n) {
+    var l = document.createElement("link");
+    l.rel = "preload";
+    l.as = "script";
+    l.href = "/assets/data/" + n + ".js?v=75";
+    document.head.appendChild(l);
+  });
+})();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="skip">本文へ移動</a>
+
+<header class="site-header" id="site-header">
+  <div class="header-inner">
+    <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" data-i18n-aria="nav.open"></button>
+
+    <a class="wordmark" href="/">葛葉<svg class="wordmark-bat" viewBox="0 0 24 16" aria-hidden="true" focusable="false"><path d="M12 4.2C11.5 3.2 10.9 2.1 10.2 1.1L10.9 4.6 8.6 6.2 1.2 3.2Q3.4 7.4 6.2 10.2Q7.6 8.9 8.8 8.2Q9.4 10.4 10.4 12.4Q11.1 13.4 12 15.2Q12.9 13.4 13.6 12.4Q14.6 10.4 15.2 8.2Q16.4 8.9 17.8 10.2Q20.6 7.4 22.8 3.2L15.4 6.2 13.1 4.6 13.8 1.1C13.1 2.1 12.5 3.2 12 4.2Z"/></svg></a>
+
+    <nav class="nav" id="site-nav" aria-label="主要ナビゲーション" data-i18n-aria="nav.label">
+      <a href="/" data-nav="summary" data-i18n="nav.summary">概要</a>
+      <a href="/annual/" data-nav="annual" data-i18n="nav.annual">年別まとめ</a>
+      <a href="/streams/" data-nav="streams" data-i18n="nav.streams">配信</a>
+      <a href="/songs/" data-nav="songs" data-i18n="nav.songs">歌</a>
+      <a href="/events/" data-nav="events" data-i18n="nav.events">大会・イベント</a>
+      <a href="/collabs/" data-nav="collabs" data-i18n="nav.collabs">コラボ相手</a>
+      <a href="/games/" data-nav="games" data-i18n="nav.games">ゲーム</a>
+      <div class="nav-meta">
+        <span><span data-i18n="footer.updated">最終更新</span> <span data-drawer-build-date></span></span>
+        <span>2018-2026</span>
+        <a href="https://github.com/onayaaa/KZHREPO" target="_blank" rel="noopener" data-i18n="footer.repo">GitHub リポジトリ</a>
+      </div>
+    </nav>
+
+    <div class="header-tools">
+      <button type="button" class="lang-toggle" id="lang-toggle" aria-label="表示言語">
+        <span class="lang-opt" data-lang="ja">JA</span><span class="lang-sep" aria-hidden="true">/</span><span class="lang-opt" data-lang="zh">ZH</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-bar" id="filter-bar" hidden></div>
+</header>
+
+<div class="filter-sheet" id="filter-sheet" role="dialog" aria-modal="true" aria-labelledby="filter-sheet-title" hidden>
+  <div class="filter-sheet-head">
+    <h2 id="filter-sheet-title" data-i18n="filter.title">絞り込み</h2>
+    <button type="button" class="icon-btn" id="filter-close" data-act="filtersheet-close" data-i18n-aria="filter.close"></button>
+  </div>
+  <div class="filter-sheet-body" id="filter-sheet-body"></div>
+  <div class="filter-sheet-foot">
+    <button type="button" class="btn btn-ghost" data-act="clear" data-i18n="filter.clear">クリア</button>
+    <button type="button" class="btn btn-primary" data-act="filtersheet-apply" data-i18n="filter.apply">この条件で見る</button>
+  </div>
+</div>
+
+<div class="data-modal" id="data-modal" hidden>
+  <div class="data-modal-scrim" data-act="datamodal-close"></div>
+  <div class="data-modal-panel" role="dialog" aria-modal="true" aria-labelledby="data-modal-title">
+    <div class="data-modal-head">
+      <h2 id="data-modal-title"></h2>
+      <button type="button" class="icon-btn" id="data-modal-close" data-act="datamodal-close" data-i18n-aria="action.close"></button>
+    </div>
+    <div class="data-modal-body" id="data-modal-body"></div>
+  </div>
+</div>
+
+<div class="export-modal" id="export-modal" hidden>
+  <div class="export-modal-scrim" data-act="export-close"></div>
+  <div class="export-modal-panel" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="export-modal-head">
+      <h2 id="export-modal-title"></h2>
+      <button type="button" class="icon-btn" id="export-modal-close" data-act="export-close" data-i18n-aria="action.close"></button>
+    </div>
+    <div class="export-tabs" id="export-tabs" role="group">
+      <button type="button" class="chip export-tab" data-act="export-tab" data-v="long" aria-pressed="true"></button>
+      <button type="button" class="chip export-tab" data-act="export-tab" data-v="set" aria-pressed="false"></button>
+    </div>
+    <div class="export-modal-body">
+      <p class="export-hint" id="export-hint"></p>
+      <img class="export-image" id="export-image" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+      <div class="export-gallery" id="export-gallery" hidden></div>
+    </div>
+    <div class="export-modal-foot">
+      <a class="btn btn-primary" id="export-save" href="#" download></a>
+      <button type="button" class="btn btn-primary" id="export-save-all" data-act="export-save-all" hidden></button>
+      <button type="button" class="btn btn-ghost" id="export-share" data-act="export-share" hidden></button>
+    </div>
+  </div>
+</div>
+
+<div class="nav-scrim" id="nav-scrim" aria-hidden="true"></div>
+
+<main id="main" tabindex="-1">
+  <noscript>
+    <div class="container noscript">
+      <p><strong>葛葉 データアーカイブ 2018-2026</strong></p>
+      <p>このアーカイブは JavaScript で表示しています。配信・歌・大会・コラボ相手の記録を見るには JavaScript を有効にしてください。</p>
+      <p>非公式アーカイブです。データ出典：葛葉倉庫（ファン整理）。<a href="https://github.com/onayaaa/KZHREPO">リポジトリ</a></p>
+    </div>
+  </noscript>
+  <div class="container is-enter" id="view" data-prerender="annual"><div class="page-head"><div class="page-head-main"><h1>年別まとめ</h1><p class="page-note"><span>※ データは個人が集計したもので、誤りや抜けが含まれる可能性があります。</span><span>各年のまとめは、その年が半年過ぎた 7 月 1 日以降に追加されます。</span><span>※ 2018-2022 年のコラボ時間は配信の長さから算出しているため、実際より多めに出ます。</span></p></div><span class="page-meta">2018–2026</span></div><div class="annual-tools"><div class="annual-years" role="group" aria-label="年を選ぶ"><div class="chips"><button type="button" class="chip" data-act="annualyear" data-v="2018" aria-pressed="false">2018</button><button type="button" class="chip" data-act="annualyear" data-v="2019" aria-pressed="false">2019</button><button type="button" class="chip" data-act="annualyear" data-v="2020" aria-pressed="false">2020</button><button type="button" class="chip" data-act="annualyear" data-v="2021" aria-pressed="false">2021</button><button type="button" class="chip" data-act="annualyear" data-v="2022" aria-pressed="false">2022</button><button type="button" class="chip" data-act="annualyear" data-v="2023" aria-pressed="false">2023</button><button type="button" class="chip" data-act="annualyear" data-v="2024" aria-pressed="false">2024</button><button type="button" class="chip" data-act="annualyear" data-v="2025" aria-pressed="false">2025</button><button type="button" class="chip" data-act="annualyear" data-v="2026" aria-pressed="true">2026</button></div></div><button type="button" class="btn btn-ghost annual-export" data-act="annualexport">画像で保存</button><span class="annual-export-status" role="status" aria-live="polite"></span></div><article class="annual" aria-labelledby="annual-year"><div class="annual-head"><h2 class="annual-year" id="annual-year">2026</h2><div class="annual-head-body"><p class="annual-period">2026.01.01–2026.12.02 <span class="annual-partial">（途中）</span></p><p class="annual-summary">2026年は配信 445 本・1,402 時間。ストリートファイター6を最も長く遊び、Cerosと最も長くコラボ。66 回歌い、大会・企画 23 件で優勝 7 件。</p></div></div><section class="section"><div class="section-head"><h2>この年の数字</h2></div><div class="facts-grid annual-facts"><div class="fact"><span class="fact-label">配信時間</span><span class="fact-value">1,402 時間</span><span class="fact-sub">データは 2026.12.02 まで</span></div><div class="fact"><span class="fact-label">配信本数</span><span class="fact-value">445</span><span class="fact-sub">記録 904 件（切り抜き等を含む）</span></div><div class="fact"><span class="fact-label">歌</span><span class="fact-value">66</span><span class="fact-sub">オリジナル 33 ／ カバー 33</span></div><div class="fact"><span class="fact-label">大会・企画</span><span class="fact-value">23</span><span class="fact-sub">優勝 7 件</span></div><div class="fact"><span class="fact-label">コラボ相手</span><span class="fact-value">283</span><span class="fact-sub"><a href="/streams/?p=Ceros" lang="ja">Ceros</a>（150.9 時間）</span></div><div class="fact"><span class="fact-label">登録者増</span><span class="fact-value">+140,000</span><span class="fact-sub">2,250,000 人（2026.11.21 時点）</span></div></div></section><section class="section"><div class="section-head"><h2>月別の配信時間</h2></div><div class="chart" id="chart-annual"><svg viewBox="0 0 364 280" role="img" aria-labelledby="chart-annual-title chart-annual-desc"><title id="chart-annual-title">2026 年の月別配信時間</title><desc id="chart-annual-desc">2026 年の月別配信時間。最多は 1 月の 215.0 時間、縦軸は 0〜300 時間。</desc><line class="grid-line" x1="52" x2="348" y1="246.0" y2="246.0"></line><text x="44" y="250.0" text-anchor="end">0</text>,<line class="grid-line" x1="52" x2="348" y1="190.5" y2="190.5"></line><text x="44" y="194.5" text-anchor="end">75</text>,<line class="grid-line" x1="52" x2="348" y1="135.0" y2="135.0"></line><text x="44" y="139.0" text-anchor="end">150</text>,<line class="grid-line" x1="52" x2="348" y1="79.5" y2="79.5"></line><text x="44" y="83.5" text-anchor="end">225</text>,<line class="grid-line" x1="52" x2="348" y1="24.0" y2="24.0"></line><text x="44" y="28.0" text-anchor="end">300</text><text class="axis-unit" x="52" y="18">時間</text><line class="axis-line" x1="52" x2="348" y1="246.0" y2="246.0"></line><text x="52.0" y="270" text-anchor="middle">1月</text><text x="105.8" y="270" text-anchor="middle">3月</text><text x="159.6" y="270" text-anchor="middle">5月</text><text x="213.5" y="270" text-anchor="middle">7月</text><text x="267.3" y="270" text-anchor="middle">9月</text><text x="321.1" y="270" text-anchor="middle">11月</text><path class="series-area" d="M52.0 86.9 L78.9 121.9 L105.8 178.9 L132.7 168.3 L159.6 192.6 L186.5 126.3 L213.5 153.2 L240.4 190.0 L267.3 179.0 L294.2 110.3 L321.1 166.1 L348.0 241.0 L348.0 246.0 L52.0 246.0 Z"></path><path class="series-line" pathLength="1" d="M52.0 86.9 L78.9 121.9 L105.8 178.9 L132.7 168.3 L159.6 192.6 L186.5 126.3 L213.5 153.2 L240.4 190.0 L267.3 179.0 L294.2 110.3 L321.1 166.1 L348.0 241.0"></path><text class="callout" x="58.0" y="76.9" text-anchor="start">最多 1月 215.0 時間</text><circle class="year-peak-dot" cx="52.0" cy="86.9" r="4" data-tip="最多 1月 215.0 時間"><title>最多 1月 215.0 時間</title></circle><a href="#/streams?y=2026&amp;m=1" data-act="month" data-y="2026" data-m="1" tabindex="-1" aria-hidden="true"><circle class="hit" cx="52.0" cy="86.9" r="9"></circle><circle class="dot" cx="52.0" cy="86.9" r="3" data-tip="2026年1月 / 配信 215.0 時間（記録 101 件）"><title>2026年1月 / 配信 215.0 時間（記録 101 件）</title></circle></a><a href="#/streams?y=2026&amp;m=2" data-act="month" data-y="2026" data-m="2" tabindex="-1" aria-hidden="true"><circle class="hit" cx="78.9" cy="121.9" r="9"></circle><circle class="dot" cx="78.9" cy="121.9" r="3" data-tip="2026年2月 / 配信 167.7 時間（記録 76 件）"><title>2026年2月 / 配信 167.7 時間（記録 76 件）</title></circle></a><a href="#/streams?y=2026&amp;m=3" data-act="month" data-y="2026" data-m="3" tabindex="-1" aria-hidden="true"><circle class="hit" cx="105.8" cy="178.9" r="9"></circle><circle class="dot" cx="105.8" cy="178.9" r="3" data-tip="2026年3月 / 配信 90.6 時間（記録 63 件）"><title>2026年3月 / 配信 90.6 時間（記録 63 件）</title></circle></a><a href="#/streams?y=2026&amp;m=4" data-act="month" data-y="2026" data-m="4" tabindex="-1" aria-hidden="true"><circle class="hit" cx="132.7" cy="168.3" r="9"></circle><circle class="dot" cx="132.7" cy="168.3" r="3" data-tip="2026年4月 / 配信 105.0 時間（記録 65 件）"><title>2026年4月 / 配信 105.0 時間（記録 65 件）</title></circle></a><a href="#/streams?y=2026&amp;m=5" data-act="month" data-y="2026" data-m="5" tabindex="-1" aria-hidden="true"><circle class="hit" cx="159.6" cy="192.6" r="9"></circle><circle class="dot" cx="159.6" cy="192.6" r="3" data-tip="2026年5月 / 配信 72.2 時間（記録 83 件）"><title>2026年5月 / 配信 72.2 時間（記録 83 件）</title></circle></a><a href="#/streams?y=2026&amp;m=6" data-act="month" data-y="2026" data-m="6" tabindex="-1" aria-hidden="true"><circle class="hit" cx="186.5" cy="126.3" r="9"></circle><circle class="dot" cx="186.5" cy="126.3" r="3" data-tip="2026年6月 / 配信 161.7 時間（記録 132 件）"><title>2026年6月 / 配信 161.7 時間（記録 132 件）</title></circle></a><a href="#/streams?y=2026&amp;m=7" data-act="month" data-y="2026" data-m="7" tabindex="-1" aria-hidden="true"><circle class="hit" cx="213.5" cy="153.2" r="9"></circle><circle class="dot" cx="213.5" cy="153.2" r="3" data-tip="2026年7月 / 配信 125.5 時間（記録 84 件）"><title>2026年7月 / 配信 125.5 時間（記録 84 件）</title></circle></a><a href="#/streams?y=2026&amp;m=8" data-act="month" data-y="2026" data-m="8" tabindex="-1" aria-hidden="true"><circle class="hit" cx="240.4" cy="190.0" r="9"></circle><circle class="dot" cx="240.4" cy="190.0" r="3" data-tip="2026年8月 / 配信 75.7 時間（記録 62 件）"><title>2026年8月 / 配信 75.7 時間（記録 62 件）</title></circle></a><a href="#/streams?y=2026&amp;m=9" data-act="month" data-y="2026" data-m="9" tabindex="-1" aria-hidden="true"><circle class="hit" cx="267.3" cy="179.0" r="9"></circle><circle class="dot" cx="267.3" cy="179.0" r="3" data-tip="2026年9月 / 配信 90.5 時間（記録 57 件）"><title>2026年9月 / 配信 90.5 時間（記録 57 件）</title></circle></a><a href="#/streams?y=2026&amp;m=10" data-act="month" data-y="2026" data-m="10" tabindex="-1" aria-hidden="true"><circle class="hit" cx="294.2" cy="110.3" r="9"></circle><circle class="dot" cx="294.2" cy="110.3" r="3" data-tip="2026年10月 / 配信 183.4 時間（記録 113 件）"><title>2026年10月 / 配信 183.4 時間（記録 113 件）</title></circle></a><a href="#/streams?y=2026&amp;m=11" data-act="month" data-y="2026" data-m="11" tabindex="-1" aria-hidden="true"><circle class="hit" cx="321.1" cy="166.1" r="9"></circle><circle class="dot" cx="321.1" cy="166.1" r="3" data-tip="2026年11月 / 配信 107.9 時間（記録 67 件）"><title>2026年11月 / 配信 107.9 時間（記録 67 件）</title></circle></a><a href="#/streams?y=2026&amp;m=12" data-act="month" data-y="2026" data-m="12" tabindex="-1" aria-hidden="true"><circle class="hit" cx="348.0" cy="241.0" r="9"></circle><circle class="dot" cx="348.0" cy="241.0" r="3" data-tip="2026年12月 / 配信 6.8 時間（記録 1 件）"><title>2026年12月 / 配信 6.8 時間（記録 1 件）</title></circle></a></svg></div></section><section class="section"><div class="section-head"><h2>この年の内訳</h2></div><div class="annual-games-block"><div class="annual-subhead"><h3>よく遊んだゲーム</h3><span class="annual-subhead-meta">1,402 時間</span></div><div class="annual-wide annual-treemap"><div class="chart" id="chart-games"><svg viewBox="0 0 364 440" role="img" aria-labelledby="chart-games-title chart-games-desc"><title id="chart-games-title">2026 年の配信時間の内訳</title><desc id="chart-games-desc">2026 年の配信時間の内訳。最多のゲームは ストリートファイター6（19.8%）、その他は 38.9%。面積は配信時間に比例します。</desc><rect class="tm-cell tm-focal" x="0.5" y="0.5" width="221.2" height="141.8" data-share="19.81" data-tip="ストリートファイター6 ／ 277.8 時間（19.8%）"><title>ストリートファイター6 ／ 277.8 時間（19.8%）</title></rect><rect class="tm-cell tm-r1" x="0.5" y="143.3" width="131.8" height="180.7" data-share="15.07" data-tip="League of Legends ／ 211.3 時間（15.1%）"><title>League of Legends ／ 211.3 時間（15.1%）</title></rect><rect class="tm-cell tm-r2" x="133.3" y="143.3" width="88.4" height="180.7" data-share="10.14" data-tip="Ark: Survival Evolved ／ 142.2 時間（10.1%）"><title>Ark: Survival Evolved ／ 142.2 時間（10.1%）</title></rect><rect class="tm-cell tm-r3" x="0.5" y="325.0" width="127.6" height="114.5" data-share="9.27" data-tip="Grand Theft Auto V ／ 130.0 時間（9.3%）"><title>Grand Theft Auto V ／ 130.0 時間（9.3%）</title></rect><rect class="tm-cell tm-r4" x="129.1" y="325.0" width="92.7" height="114.5" data-share="6.75" data-tip="Overwatch2 ／ 94.7 時間（6.8%）"><title>Overwatch2 ／ 94.7 時間（6.8%）</title></rect><rect class="tm-cell tm-other" x="222.7" y="0.5" width="140.8" height="439.0" data-share="38.94" data-tip="その他（他のタイトル 39 件 ／ ゲーム以外 112.8 時間） ／ 546.0 時間（38.9%）"><title>その他（他のタイトル 39 件 ／ ゲーム以外 112.8 時間） ／ 546.0 時間（38.9%）</title></rect><text class="tm-name" x="8.5" y="22.5" style="font-size:14px">ストリートファイター6</text><text class="tm-val" x="8.5" y="40.5" style="font-size:9px">277.8 時間 · 19.8%</text><text class="tm-name" x="8.5" y="164.2943925233645" style="font-size:13px">League of</text><text class="tm-name" x="8.5" y="181.2943925233645" style="font-size:13px">Legends</text><text class="tm-val" x="8.5" y="198.2943925233645" style="font-size:9px">211.3 時間 · 15.1%</text><text class="tm-name" x="141.34255307128424" y="163.2943925233645" style="font-size:12px">Ark:</text><text class="tm-name" x="141.34255307128424" y="179.2943925233645" style="font-size:12px">Survival</text><text class="tm-name" x="141.34255307128424" y="195.2943925233645" style="font-size:12px">Evolved</text><text class="tm-val" x="141.34255307128424" y="211.2943925233645" style="font-size:9px">142.2 時間</text><text class="tm-name" x="8.5" y="346" style="font-size:13px">Grand Theft</text><text class="tm-name" x="8.5" y="363" style="font-size:13px">Auto V</text><text class="tm-val" x="8.5" y="380" style="font-size:9px">130.0 時間 · 9.3%</text><text class="tm-name" x="137.07822158820733" y="345" style="font-size:12px">Overwatch2</text><text class="tm-val" x="137.07822158820733" y="361" style="font-size:9px">94.7 時間 · 6.8%</text><text class="tm-name" x="230.74251069900134" y="21.5" style="font-size:13px">その他</text><text class="tm-val" x="230.74251069900134" y="38.5" style="font-size:9px">546.0 時間 · 38.9%</text><text class="tm-sub" x="230.74251069900134" y="50.5" style="font-size:9px">他のタイトル 39 件 ／ ゲーム</text><text class="tm-sub" x="230.74251069900134" y="61.5" style="font-size:9px">以外 112.8 時間</text></svg></div></div><p class="annual-note">面積＝配信時間（濃いほど大きい）。上位5タイトル以外と、雑談・企画・1時間未満のタイトルは右端の「その他」に合算。</p></div></section><section class="section"><div class="section-head annual-section-head"><h2>よくコラボする相手</h2><span class="annual-subhead-meta">コラボ本数 × コラボ時間</span></div><div class="annual-wide annual-scatter"><div class="chart" id="chart-partners"><svg viewBox="0 0 364 360" role="img" aria-labelledby="chart-partners-title chart-partners-desc"><title id="chart-partners-title">2026 年のよくコラボする相手。コラボ本数とコラボ時間。</title><desc id="chart-partners-desc">2026 年。上位10人。最多は Ceros で 150.9 時間。点はコラボ本数とコラボ時間。</desc><line class="grid-line" x1="44.0" x2="44.0" y1="24" y2="320"></line><text x="44.0" y="338" text-anchor="middle">10</text><line class="grid-line" x1="104.8" x2="104.8" y1="24" y2="320"></line><text x="104.8" y="338" text-anchor="middle">25</text><line class="grid-line" x1="165.6" x2="165.6" y1="24" y2="320"></line><text x="165.6" y="338" text-anchor="middle">40</text><line class="grid-line" x1="226.4" x2="226.4" y1="24" y2="320"></line><text x="226.4" y="338" text-anchor="middle">55</text><line class="grid-line" x1="287.2" x2="287.2" y1="24" y2="320"></line><text x="287.2" y="338" text-anchor="middle">70</text><line class="grid-line" x1="348.0" x2="348.0" y1="24" y2="320"></line><text x="348.0" y="338" text-anchor="middle">85</text><line class="grid-line" x1="44" x2="348" y1="320.0" y2="320.0"></line><text x="36" y="324.0" text-anchor="end">0</text><line class="grid-line" x1="44" x2="348" y1="246.0" y2="246.0"></line><text x="36" y="250.0" text-anchor="end">50</text><line class="grid-line" x1="44" x2="348" y1="172.0" y2="172.0"></line><text x="36" y="176.0" text-anchor="end">100</text><line class="grid-line" x1="44" x2="348" y1="98.0" y2="98.0"></line><text x="36" y="102.0" text-anchor="end">150</text><line class="grid-line" x1="44" x2="348" y1="24.0" y2="24.0"></line><text x="36" y="28.0" text-anchor="end">200</text><line class="axis-line" x1="44" x2="44" y1="24" y2="320"></line><line class="axis-line" x1="44" x2="348" y1="320" y2="320"></line><text class="axis-unit" x="44" y="14">コラボ時間</text><text class="axis-unit" x="196" y="354" text-anchor="middle">コラボ本数</text><line class="scatter-leader" x1="124.0" y1="110.4" x2="142.0" y2="110.4"></line><line class="scatter-leader" x1="102.5" y1="112.7" x2="86.1" y2="105.1"></line><line class="scatter-leader" x1="121.0" y1="94.7" x2="121.0" y2="76.7"></line><line class="scatter-leader" x1="104.9" y1="89.7" x2="95.5" y2="73.2"></line><line class="scatter-leader" x1="98.0" y1="133.9" x2="90.2" y2="152.4"></line><line class="scatter-leader" x1="100.7" y1="236.9" x2="100.7" y2="257.7"></line><line class="scatter-leader" x1="64.3" y1="223.9" x2="64.3" y2="199.8"></line><line class="scatter-leader" x1="133.2" y1="207.6" x2="133.2" y2="225.6"></line><line class="scatter-leader" x1="260.7" y1="121.0" x2="276.2" y2="111.2"></line><line class="scatter-leader" x1="317.1" y1="207.5" x2="321.3" y2="225.4"></line><g class="scatter-hit" tabindex="0" role="img" aria-label="Ceros ／ コラボ 26 本・150.9 時間" data-tip="Ceros ／ コラボ 26 本・150.9 時間"><circle class="scatter-hit-area" cx="108.9" cy="96.7" r="11"></circle><circle class="scatter-mask" cx="108.9" cy="96.7" r="7"></circle><circle class="scatter-point is-focal" cx="108.9" cy="96.7" r="6"></circle><title>Ceros ／ コラボ 26 本・150.9 時間</title></g><g class="scatter-hit" tabindex="0" role="img" aria-label="k4sen ／ コラボ 29 本・147.5 時間" data-tip="k4sen ／ コラボ 29 本・147.5 時間"><circle class="scatter-hit-area" cx="121.0" cy="101.7" r="11"></circle><circle class="scatter-mask" cx="121.0" cy="101.7" r="6"></circle><circle class="scatter-point" cx="121.0" cy="101.7" r="5"></circle><title>k4sen ／ コラボ 29 本・147.5 時間</title></g><g class="scatter-hit" tabindex="0" role="img" aria-label="昏昏アリア ／ コラボ 28 本・141.6 時間" data-tip="昏昏アリア ／ コラボ 28 本・141.6 時間"><circle class="scatter-hit-area" cx="117.0" cy="110.4" r="11"></circle><circle class="scatter-mask" cx="117.0" cy="110.4" r="6"></circle><circle class="scatter-point" cx="117.0" cy="110.4" r="5"></circle><title>昏昏アリア ／ コラボ 28 本・141.6 時間</title></g><g class="scatter-hit" tabindex="0" role="img" aria-label="ゆきお ／ コラボ 26 本・138.1 時間" data-tip="ゆきお ／ コラボ 26 本・138.1 時間"><circle class="scatter-hit-area" cx="108.9" cy="115.6" r="11"></circle><circle class="scatter-mask" cx="108.9" cy="115.6" r="6"></circle><circle class="scatter-point" cx="108.9" cy="115.6" r="5"></circle><title>ゆきお ／ コラボ 26 本・138.1 時間</title></g><g class="scatter-hit" tabindex="0" role="img" aria-label="イブラヒム ／ コラボ 62 本・131.9 時間" data-tip="イブラヒム ／ コラボ 62 本・131.9 時間"><circle class="scatter-hit-area" cx="254.8" cy="124.8" r="11"></circle><circle class="scatter-mask" cx="254.8" cy="124.8" r="6"></circle><circle class="scatter-point" cx="254.8" cy="124.8" r="5"></circle><title>イブラヒム ／ コラボ 62 本・131.9 時間</title></g><g class="scatter-hit" tabindex="0" role="img" aria-label="龍巻ちせ ／ コラボ 24 本・130.1 時間" data-tip="龍巻ちせ ／ コラボ 24 本・130.1 時間"><circle class="scatter-hit-area" cx="100.7" cy="127.5" r="11"></circle><circle class="scatter-mask" cx="100.7" cy="127.5" r="6"></circle><circle class="scatter-point" cx="100.7" cy="127.5" r="5"></circle><title>龍巻ちせ ／ コラボ 24 本・130.1 時間</title></g><g class="scatter-hit" tabindex="0" role="img" aria-label="SHAKA ／ コラボ 32 本・80.7 時間" data-tip="SHAKA ／ コラボ 32 本・80.7 時間"><circle class="scatter-hit-area" cx="133.2" cy="200.6" r="11"></circle><circle class="scatter-mask" cx="133.2" cy="200.6" r="6"></circle><circle class="scatter-point" cx="133.2" cy="200.6" r="5"></circle><title>SHAKA ／ コラボ 32 本・80.7 時間</title></g><g class="scatter-hit" tabindex="0" role="img" aria-label="叶 ／ コラボ 77 本・80.6 時間" data-tip="叶 ／ コラボ 77 本・80.6 時間"><circle class="scatter-hit-area" cx="315.6" cy="200.7" r="11"></circle><circle class="scatter-mask" cx="315.6" cy="200.7" r="6"></circle><circle class="scatter-point" cx="315.6" cy="200.7" r="5"></circle><title>叶 ／ コラボ 77 本・80.6 時間</title></g><g class="scatter-hit" tabindex="0" role="img" aria-label="うるか ／ コラボ 24 本・60.9 時間" data-tip="うるか ／ コラボ 24 本・60.9 時間"><circle class="scatter-hit-area" cx="100.7" cy="229.9" r="11"></circle><circle class="scatter-mask" cx="100.7" cy="229.9" r="6"></circle><circle class="scatter-point" cx="100.7" cy="229.9" r="5"></circle><title>うるか ／ コラボ 24 本・60.9 時間</title></g><g class="scatter-hit" tabindex="0" role="img" aria-label="弦月藤士郎 ／ コラボ 15 本・60.2 時間" data-tip="弦月藤士郎 ／ コラボ 15 本・60.2 時間"><circle class="scatter-hit-area" cx="64.3" cy="230.9" r="11"></circle><circle class="scatter-mask" cx="64.3" cy="230.9" r="6"></circle><circle class="scatter-point" cx="64.3" cy="230.9" r="5"></circle><title>弦月藤士郎 ／ コラボ 15 本・60.2 時間</title></g><rect class="scatter-label-mask" x="143.0" y="104.9" width="50.0" height="11"></rect><text class="scatter-label" x="145.5" y="113.9" style="font-size:9px">昏昏アリア</text><rect class="scatter-label-mask" x="53.2" y="93.7" width="32.0" height="11"></rect><text class="scatter-label" x="55.7" y="102.7" style="font-size:9px">ゆきお</text><rect class="scatter-label-mask" x="105.0" y="64.7" width="32.0" height="11"></rect><text class="scatter-label" x="107.5" y="73.7" style="font-size:9px">k4sen</text><rect class="scatter-label-mask" x="63.0" y="61.3" width="32.0" height="11"></rect><text class="scatter-label" x="65.5" y="70.3" style="font-size:9px">Ceros</text><rect class="scatter-label-mask" x="48.9" y="153.3" width="41.0" height="11"></rect><text class="scatter-label" x="51.4" y="162.3" style="font-size:9px">龍巻ちせ</text><rect class="scatter-label-mask" x="70.5" y="258.7" width="32.0" height="11"></rect><text class="scatter-label" x="73.0" y="267.7" style="font-size:9px">うるか</text><rect class="scatter-label-mask" x="54.8" y="187.8" width="50.0" height="11"></rect><text class="scatter-label" x="57.3" y="196.8" style="font-size:9px">弦月藤士郎</text><rect class="scatter-label-mask" x="117.2" y="226.6" width="32.0" height="11"></rect><text class="scatter-label" x="119.7" y="235.6" style="font-size:9px">SHAKA</text><rect class="scatter-label-mask" x="277.1" y="99.7" width="50.0" height="11"></rect><text class="scatter-label" x="279.6" y="108.7" style="font-size:9px">イブラヒム</text><rect class="scatter-label-mask" x="321.5" y="226.4" width="14.0" height="11"></rect><text class="scatter-label" x="324.0" y="235.4" style="font-size:9px">叶</text></svg></div></div><p class="annual-other-row">その他（273 人 ／ 1,351 時間）</p><p class="annual-note">右上ほど、コラボ本数が多く時間も長い相手です。</p><p class="annual-note">コラボ時間。2018–2022 は配信の長さから算出。上位10人を表示。</p></section><section class="section"><div class="section-head"><h2>年表</h2><span class="annual-subhead-meta">優勝 7 ／ ライブ 3 ／ 配信 1</span></div><ol class="annual-timeline" style="--timeline-date-w: 120px;"><li class="annual-timeline-item is-champion"><span class="annual-timeline-date">2026.04.06</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-champion">優勝</span><a class="annual-timeline-name" lang="ja" href="https://x.com/room_vault/status/2040395174866751994" target="_blank" rel="noopener noreferrer">VCC APEX</a></div></li><li class="annual-timeline-item is-champion"><span class="annual-timeline-date">2026.04.19</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-champion">優勝</span><a class="annual-timeline-name" lang="ja" href="https://x.com/yuika_siina/status/2045452317760409631" target="_blank" rel="noopener noreferrer">にじさんじスレスパ杯</a></div></li><li class="annual-timeline-item is-champion"><span class="annual-timeline-date">2026.04.25–26</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-champion">優勝</span><a class="annual-timeline-name" lang="ja" href="https://x.com/nijisanji_app/status/2043630523470520494" target="_blank" rel="noopener noreferrer">にじさんじスマブラ杯</a></div></li><li class="annual-timeline-item is-live"><span class="annual-timeline-date">2026.05.14</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-live">ライブ</span><a class="annual-timeline-name" lang="ja" href="https://fes.nijisanji.jp/2026/" target="_blank" rel="noopener noreferrer">VACHSS LIVE “THE TAKEOVER”</a></div></li><li class="annual-timeline-item is-champion"><span class="annual-timeline-date">2026.06.04</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-champion">優勝</span><a class="annual-timeline-name" lang="ja" href="https://x.com/room_vault/status/2061401887812022440" target="_blank" rel="noopener noreferrer">VCC INK FES</a></div></li><li class="annual-timeline-item is-champion"><span class="annual-timeline-date">2026.10.04</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-champion">優勝</span><a class="annual-timeline-name" lang="ja" href="https://x.com/crazyraccoon406/status/2104888961164595553" target="_blank" rel="noopener noreferrer">第11回 Crazy Raccoon Cup Apex Legends</a></div></li><li class="annual-timeline-item is-live"><span class="annual-timeline-date">2026.10.11</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-live">ライブ</span><a class="annual-timeline-name" lang="ja" href="https://www.nijisanji.jp/events/kenmochi_fes/" target="_blank" rel="noopener noreferrer">剣持刀也リアルソロライブ【虚空狂宴】</a></div></li><li class="annual-timeline-item is-live"><span class="annual-timeline-date">2026.10.12</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-live">ライブ</span><a class="annual-timeline-name" lang="ja" href="https://www.nijisanji.jp/events/kuzuha_bloodyalexandrite/" target="_blank" rel="noopener noreferrer">Kuzuha One-Man Live "Bloody Alexandrite"</a></div></li><li class="annual-timeline-item is-champion"><span class="annual-timeline-date">2026.10.15–11.22</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-champion">優勝</span><a class="annual-timeline-name" lang="ja" href="https://x.com/lolthek4sen/status/2107821109332894019" target="_blank" rel="noopener noreferrer">LTK Season: Finale</a></div></li><li class="annual-timeline-item is-youtube"><span class="annual-timeline-date">2026.11.10</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-youtube">配信</span><a class="annual-timeline-name" lang="ja" href="https://www.youtube.com/watch?v=pzXrwP6W_D4" target="_blank" rel="noopener noreferrer">新衣装お披露目</a></div></li><li class="annual-timeline-item is-champion"><span class="annual-timeline-date">2026.11.26</span><span class="annual-timeline-dot" aria-hidden="true"></span><div class="annual-timeline-body"><span class="annual-timeline-kind is-champion">優勝</span><a class="annual-timeline-name" lang="ja" href="https://x.com/honmono_ibrahim/status/2125484630682026280" target="_blank" rel="noopener noreferrer">にじさんじDAYZ : ONE LIFE</a></div></li></ol></section><section class="section"><div class="section-head"><h2>記録と成績</h2></div><div class="facts-grid annual-records"><div class="fact"><span class="fact-label">最長配信</span><span class="fact-value">12 時間 45 分</span><span class="fact-sub"><a href="https://www.youtube.com/watch?v=x2l7c414ijI" target="_blank" rel="noopener noreferrer" lang="ja" title="【ark】 ラストマロニー 【ロストコロニー #5】">【ark】 ラストマロニー 【ロストコロニー #5】</a> ／ 2026.01.11</span></div><div class="fact"><span class="fact-label">1日の最多配信時間</span><span class="fact-value">16 時間</span><span class="fact-sub">2026.10.23 ／ 2 本</span></div><div class="fact"><span class="fact-label">最長連続配信</span><span class="fact-value">21 日</span><span class="fact-sub">2026.10.07 – 2026.10.27</span></div></div><div class="annual-results"><div class="annual-subhead"><h3>大会・企画の成績</h3><span class="annual-subhead-meta">全 23 件</span></div><div class="results-bar" aria-hidden="true"><span class="results-seg results-seg--champion" style="width:30.43%" title="優勝 7"></span><span class="results-seg results-seg--third" style="width:8.70%" title="3位 2"></span><span class="results-seg results-seg--top10" style="width:17.39%" title="4〜10位 4"></span><span class="results-seg results-seg--out" style="width:4.35%" title="敗退・予選落ち 1"></span><span class="results-seg results-seg--other" style="width:39.13%" title="その他 9"></span></div><ul class="results-legend"><li><span class="results-swatch results-swatch--champion"></span><span class="results-label">優勝</span><span class="results-count">7</span></li><li><span class="results-swatch results-swatch--third"></span><span class="results-label">3位</span><span class="results-count">2</span></li><li><span class="results-swatch results-swatch--top10"></span><span class="results-label">4〜10位</span><span class="results-count">4</span></li><li><span class="results-swatch results-swatch--out"></span><span class="results-label">敗退・予選落ち</span><span class="results-count">1</span></li><li><span class="results-swatch results-swatch--other"></span><span class="results-label">その他</span><span class="results-count">9</span></li></ul><p class="annual-note">件数比。成績なし・その他は「その他」に合算。主催は別集計。</p></div></section></article></div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p data-i18n="footer.note">非公式アーカイブ ／ データ出典：葛葉倉庫 ／ 各動画・楽曲の権利は権利者に帰属します。</p>
+    <p class="footer-meta">
+      <span data-i18n="footer.updated">最終更新</span> <span id="build-date"></span>
+      <a class="footer-link" href="https://github.com/onayaaa/KZHREPO" target="_blank" rel="noopener">
+        <span data-i18n="footer.repo">GitHub リポジトリ</span>
+      </a>
+    </p>
+  </div>
+  <details class="data-notes">
+    <summary data-i18n="notes.title">データについて</summary>
+    <div class="data-notes-body">
+      <p data-note="scope"></p>
+      <p data-note="streams"></p>
+      <p data-note="songs"></p>
+      <p data-i18n="notes.source">データ出典：葛葉倉庫 2018-2026（ファン整理）。公式データではありません。</p>
+    </div>
+  </details>
+</footer>
+
+<button type="button" class="to-top" id="to-top" hidden data-i18n-aria="action.toTop" aria-label="ページ上部へ戻る">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+
+<div class="tooltip" id="tooltip" role="presentation" aria-hidden="true"></div>
+
+<script defer src="/assets/js/i18n.js?v=75"></script>
+<script defer src="/assets/js/icons.js?v=75"></script>
+<!-- ルートごとに必要なデータだけ app.js が遅延読み込みする（meta/stats は常に必要） -->
+<script defer src="/assets/data/meta.js?v=75"></script>
+<script defer src="/assets/data/stats.js?v=75"></script>
+<script defer src="/assets/js/charts.js?v=75"></script>
+<script defer src="/assets/js/app.js?v=75"></script>
+<!-- Vercel Web Analytics：纯 HTML 用通用路径；启用后的下一次部署注册该路由 -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
