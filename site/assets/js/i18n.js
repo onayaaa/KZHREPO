@@ -1,9 +1,7 @@
-/* 葛葉 データアーカイブ — i18n.js（ja/zh を対で持つ。キーの重複を避ける）
-   UI 文言のみ翻訳し、配信タイトル・人名・曲名などのデータは日本語のまま。 */
-window.KZI18N = (function () {
-  "use strict";
 
-  var P = {
+window.KZI18N=(function(){
+"use strict";
+var P={
 "doc.title":["{page}｜葛葉 データアーカイブ","{page}｜葛葉 数据档案"],
 "skip":["本文へ移動","跳到正文"],
 "nav.summary":["概要"],
@@ -151,9 +149,7 @@ window.KZI18N = (function () {
 "section.duration":["配信の長さ","直播时长分布"],
 "section.songStats":["年別の歌唱数","按年的歌唱数"],
 "section.topSongs":["よく歌った曲","常唱歌曲"],
-"section.allStreams":["配信一覧","直播列表"],
 "section.allSongs":["歌一覧","歌曲列表"],
-"section.longStreams":["長時間の配信","长时间直播"],
 "song.original":["オリジナル","原创"],
 "song.cover":["カバー","翻唱"],
 "annual.yearGroup":["年を選ぶ","选择年份"],
@@ -206,7 +202,6 @@ window.KZI18N = (function () {
 "annual.milestone.subs200":["登録者200万人達成","订阅者 200 万达成"],
 "annual.metaSep":[" ／ "," / "],
 "annual.timelineEmpty":["この年のイベント記録はありません。","暂无这一年的活动记录。"],
-"annual.export":["長い画像で保存","导出长图"],
 "annual.exportOpen":["画像で保存","导出图片"],
 "annual.exportTabs":["画像の種類","图片类型"],
 "annual.exportTabLong":["長い画像","长图"],
@@ -221,7 +216,6 @@ window.KZI18N = (function () {
 "annual.exportSave":["画像を保存","保存图片"],
 "annual.exportShare":["共有","分享"],
 "annual.exportError":["画像を作成できませんでした。通信環境を確認して、もう一度お試しください。","长图生成失败，请检查网络后重试。"],
-"annual.exportCut":["残り {n} 件はサイトでご覧ください。","其余 {n} 项请见网站。"],
 "record.longest":["最長配信","最长直播"],
 "record.dayMax":["1日の最多配信時間","单日最长直播时长"],
 "record.streak":["最長連続配信","最长连续直播"],
@@ -322,79 +316,70 @@ window.KZI18N = (function () {
 "footer.repo":["GitHub リポジトリ","GitHub 仓库"],
 "skeleton.streams":["配信データを読み込んでいます…","正在加载直播数据…"],
 "skeleton.partners":["コラボ相手の記録を読み込んでいます…","正在加载联动对象记录…"]
-  };
-
-  var lang = "ja";
-  try {
-    var saved = localStorage.getItem("kz-lang");
-    if (saved === "zh" || saved === "ja") lang = saved;
-  } catch (e) {}
-
-  function t(key, vars) {
-    var v = P[key];
-    if (!v) return key;
-    var i = lang === "zh" ? 1 : 0;
-    var s = v[i];
-    if (s == null) s = v[0];
-    if (vars) {
-      s = s.replace(/\{(\w+)\}/g, function (m, k) {
-        return vars[k] != null ? String(vars[k]) : "";
-      });
-    }
-    return s;
-  }
-
-  function applyStatic(root) {
-    var r = root || document;
-    if (r.querySelectorAll) {
-      r.querySelectorAll("[data-i18n]").forEach(function (el) {
-        el.textContent = t(el.getAttribute("data-i18n"));
-      });
-      r.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
-        el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
-      });
-      r.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
-        el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
-      });
-    }
-    if (document.documentElement) document.documentElement.lang = lang === "zh" ? "zh-CN" : "ja";
-    var toggle = document.getElementById("lang-toggle");
-    if (toggle) {
-      /* aria-label は付けない。可視文字「JA / ZH」を含まない名前になり、
-         Lighthouse の label-content-name-mismatch に引っかかるため、
-         読み上げ用の説明はボタン内の .sr-only が持つ。 */
-      toggle.querySelectorAll("[data-lang]").forEach(function (el) {
-        el.classList.toggle("is-on", el.getAttribute("data-lang") === lang);
-      });
-    }
-  }
-
-  function set(next) {
-    lang = next === "zh" ? "zh" : "ja";
-    try {
-      localStorage.setItem("kz-lang", lang);
-    } catch (e) {}
-    applyStatic();
-    if (typeof window.KZ_onLangChange === "function") window.KZ_onLangChange(lang);
-  }
-
-  window.KZ_onLangChange = null;
-
-  var exposed = null;
-  return {
-    get lang() { return lang; },
-    t: t,
-    set: set,
-    applyStatic: applyStatic,
-    get dict() {
-      if (!exposed) {
-        exposed = { ja: {}, zh: {} };
-        for (var k in P) {
-          exposed.ja[k] = P[k][0];
-          exposed.zh[k] = P[k][1] == null ? P[k][0] : P[k][1];
-        }
-      }
-      return exposed;
-    },
-  };
+};
+var lang="ja";
+try{
+var saved=localStorage.getItem("kz-lang");
+if(saved==="zh"||saved==="ja")lang=saved;
+}catch(e){}
+function t(key,vars){
+var v=P[key];
+if(!v)return key;
+var i=lang==="zh"?1:0;
+var s=v[i];
+if(s==null)s=v[0];
+if(vars){
+s=s.replace(/\{(\w+)\}/g,function(m,k){
+return vars[k]!=null?String(vars[k]):"";
+});
+}
+return s;
+}
+function applyStatic(root){
+var r=root||document;
+if(r.querySelectorAll){
+r.querySelectorAll("[data-i18n]").forEach(function(el){
+el.textContent=t(el.getAttribute("data-i18n"));
+});
+r.querySelectorAll("[data-i18n-aria]").forEach(function(el){
+el.setAttribute("aria-label",t(el.getAttribute("data-i18n-aria")));
+});
+r.querySelectorAll("[data-i18n-placeholder]").forEach(function(el){
+el.setAttribute("placeholder",t(el.getAttribute("data-i18n-placeholder")));
+});
+}
+if(document.documentElement)document.documentElement.lang=lang==="zh"?"zh-CN":"ja";
+var toggle=document.getElementById("lang-toggle");
+if(toggle){
+toggle.querySelectorAll("[data-lang]").forEach(function(el){
+el.classList.toggle("is-on",el.getAttribute("data-lang")===lang);
+});
+}
+}
+function set(next){
+lang=next==="zh"?"zh":"ja";
+try{
+localStorage.setItem("kz-lang",lang);
+}catch(e){}
+applyStatic();
+if(typeof window.KZ_onLangChange==="function")window.KZ_onLangChange(lang);
+}
+window.KZ_onLangChange=null;
+var exposed=null;
+return{
+get lang(){return lang;},
+t:t,
+set:set,
+applyStatic:applyStatic,
+get dict(){
+if(!exposed){
+exposed={ja:{},zh:{}};
+for(var k in P){
+exposed.ja[k]=P[k][0];
+exposed.zh[k]=P[k][1]==null?P[k][0]:P[k][1];
+}
+}
+return exposed;
+},
+};
 })();

@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 JS = os.path.join(SITE, "assets", "js")
 CSS = os.path.join(SITE, "assets", "css")
-VERSION_LINE = re.compile(r'var ASSET_V = "[^"]*";')
+VERSION_LINE = re.compile(r'var ASSET_V\s*=\s*"[^"]*";')
 ASSET_PATH = re.compile(r"^site/assets/(?:js|css)/[^/]+\.(?:js|css)$")
 # app.js carries the version itself; its version line is normalised before hashing.
 APP_JS = "site/assets/js/app.js"

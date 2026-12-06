@@ -31,6 +31,12 @@ function extract(svg) {
     .replace(/<\/svg>\s*$/, '')
     .replace(/#e4e4e7/gi, 'currentColor')
     .replace(/#E4E4E7/gi, 'currentColor')
+    // 18px 表示では 0.01 未満は見えないので、path/points の座標を 2 桁に丸めて転送量を削る
+    .replace(/\b(d|points)="([^"]*)"/g, (m, attr, val) =>
+      attr + '="' + val.replace(/-?\d+\.\d{3,}/g, (num) => {
+        let s = Number(num).toFixed(2).replace(/\.?0+$/, '');
+        return s === '-0' ? '0' : s;
+      }) + '"')
     .replace(/\s+/g, ' ')
     .trim();
   return { vb, body };
