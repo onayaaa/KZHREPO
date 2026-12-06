@@ -5,7 +5,7 @@ var Charts = window.KZCharts;
 var I18N = window.KZI18N;
 var ICON = window.KZIcon || function () { return ""; };
 var esc = Charts.esc;
-var ASSET_V = "62";
+var ASSET_V = "64";
 function t(key, vars) {
 return I18N ? I18N.t(key, vars) : key;
 }

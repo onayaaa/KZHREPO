@@ -827,17 +827,8 @@ y: (opts && opts.year) || "", name: topGame.fullName, share: topShare.toFixed(1)
 }
 function partnerScatter(el, items, opts) {
 if (!el) return;
-var rows = (items || [])
-.filter(function (p) { return p && p.name; })
-.slice()
-.sort(function (a, b) {
-return b.hours - a.hours || b.streams - a.streams || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-})
-.slice(0, 10);
-if (rows.length < 4) {
-el.innerHTML = "";
-return;
-}
+var rows = items || [];
+if (!rows.length) { el.innerHTML = ""; return; }
 var maxStreams = 0;
 var maxHours = 0;
 rows.forEach(function (p) {
@@ -857,6 +848,11 @@ var padB = narrow ? 40 : 44;
 var iw = W - padL - padR;
 var ih = H - padT - padB;
 var base = padT + ih;
+var PLOT = { x: padL, y: padT, w: iw, h: ih };
+var MIN_GAP = 21;
+var FONT = 8;
+var LINE_H = 11;
+var PAD = 5;
 function sx(v) { return padL + (v / maxX) * iw; }
 function sy(v) { return padT + ih - (v / maxY) * ih; }
 function textWidth(text, size) {
@@ -866,104 +862,236 @@ width += isWideChar(text.charAt(i)) ? size : size * 0.6;
 }
 return width;
 }
-function overlaps(a, b) {
-return ( a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+function rectsHit(a, b, infl) {
+var i = infl || 0;
+return ( a.x < b.x + b.w + i && b.x < a.x + a.w + i && a.y < b.y + b.h + i && b.y < a.y + a.h + i
 );
 }
+function segSeg(x1, y1, x2, y2, x3, y3, x4, y4) {
+function side(ax, ay, bx, by, cx, cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); }
+var d1 = side(x3, y3, x4, y4, x1, y1), d2 = side(x3, y3, x4, y4, x2, y2);
+var d3 = side(x1, y1, x2, y2, x3, y3), d4 = side(x1, y1, x2, y2, x4, y4);
+return ( (d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0)
+);
+}
+function segRect(x1, y1, x2, y2, rect, infl) {
+var i = infl || 0;
+var box = { x: rect.x - i, y: rect.y - i, w: rect.w + i * 2, h: rect.h + i * 2 };
+if (x1 >= box.x && x1 <= box.x + box.w && y1 >= box.y && y1 <= box.y + box.h) return true;
+if (x2 >= box.x && x2 <= box.x + box.w && y2 >= box.y && y2 <= box.y + box.h) return true;
+return ( segSeg(x1, y1, x2, y2, box.x, box.y, box.x + box.w, box.y) ||
+segSeg(x1, y1, x2, y2, box.x + box.w, box.y, box.x + box.w, box.y + box.h) ||
+segSeg(x1, y1, x2, y2, box.x + box.w, box.y + box.h, box.x, box.y + box.h) ||
+segSeg(x1, y1, x2, y2, box.x, box.y + box.h, box.x, box.y)
+);
+}
+function circleRect(cx, cy, r, rect, infl) {
+var i = infl || 0;
+var nx = Math.max(rect.x - i, Math.min(cx, rect.x + rect.w + i));
+var ny = Math.max(rect.y - i, Math.min(cy, rect.y + rect.h + i));
+var dx = cx - nx, dy = cy - ny;
+return dx * dx + dy * dy < r * r;
+}
+var tickBoxes = [];
 var grid = "";
 for (var t = 0; t <= 4; t++) {
 var xv = Math.round((maxX * t) / 4);
 var xp = sx(xv);
 grid += '<line class="grid-line" x1="' + xp.toFixed(1) + '" x2="' + xp.toFixed(1) + '" y1="' + padT + '" y2="' + base + '"/>' + '<text x="' + xp.toFixed(1) + '" y="' + (base + 18) + '" text-anchor="middle">' + num(xv) + "</text>";
+tickBoxes.push({ x: xp - 18, y: base + 8, w: 36, h: 14 });
 var yv = Math.round((maxY * t) / 4);
 var yp = sy(yv);
 grid += '<line class="grid-line" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yp.toFixed(1) + '" y2="' + yp.toFixed(1) + '"/>' + '<text x="' + (padL - 8) + '" y="' + (yp + 4).toFixed(1) + '" text-anchor="end">' + num(yv) + "</text>";
+tickBoxes.push({ x: padL - 38, y: yp - 7, w: 30, h: 14 });
 }
-var points = "";
-var occupied = [];
-var anchors = [];
-rows.forEach(function (p, i) {
-var cx = sx(p.streams);
-var cy = sy(p.hours);
-var focal = i === 0;
-var r = focal ? 6 : 5;
-anchors.push({ p: p, cx: cx, cy: cy, r: r, focal: focal });
-var tip = T("chart.partnersTip", {
-name: p.name, streams: num(p.streams), hours: num(p.hours, 1), });
-points += '<circle class="scatter-mask" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r + 1) + '"/>' + '<circle class="scatter-point' + (focal ? " is-focal" : "") + '" cx="' + cx.toFixed(1) + '" cy="' +
-cy.toFixed(1) + '" r="' + r + '" data-x="' + p.streams + '" data-y="' + p.hours + '" data-tip="' + esc(tip) + '"><title>' + esc(tip) + "</title></circle>";
-occupied.push({ x: cx - r - 2, y: cy - r - 2, w: (r + 2) * 2, h: (r + 2) * 2 });
+var anchors = rows.map(function (p, i) {
+var r = i === 0 ? 6 : 5;
+return { p: p, cx: sx(p.streams), cy: sy(p.hours), r: r, focal: i === 0, rank: i, label: p.name };
 });
+var gx = 0;
+var gy = 0;
+anchors.forEach(function (a) { gx += a.cx; gy += a.cy; });
+gx /= anchors.length;
+gy /= anchors.length;
+anchors.forEach(function (a) {
+var dx = a.cx - gx, dy = a.cy - gy;
+var len = Math.sqrt(dx * dx + dy * dy) || 1;
+a.ox = dx / len;
+a.oy = dy / len;
+});
+var ANGLES = [];
+for (var ang = 0; ang < 360; ang += 22.5) ANGLES.push((ang * Math.PI) / 180);
+var SIZES = [9, 8];
+function leaderFor(a, rect) {
+var nx = Math.max(rect.x, Math.min(a.cx, rect.x + rect.w));
+var ny = Math.max(rect.y, Math.min(a.cy, rect.y + rect.h));
+var dx = nx - a.cx, dy = ny - a.cy;
+var len = Math.sqrt(dx * dx + dy * dy) || 1;
+var ux = dx / len, uy = dy / len;
+var x1 = a.cx + ux * (a.r + 2), y1 = a.cy + uy * (a.r + 2);
+var x2 = nx - ux, y2 = ny - uy;
+return { x1: x1, y1: y1, x2: x2, y2: y2, len: Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) };
+}
+function anglePenalty(dir, a) {
+var dot = dir[0] * a.ox + dir[1] * a.oy;
+var deg = (Math.acos(Math.max(-1, Math.min(1, dot))) * 180) / Math.PI;
+return (3 * deg) / 30;
+}
+function candidatesFor(a, wide) {
+var out = [];
+for (var si = 0; si < SIZES.length; si++) {
+var size = SIZES[si];
+var tw = textWidth(a.label, size) + PAD;
+var th = size >= 9 ? LINE_H : LINE_H - 1;
+var gaps = size >= 9 ? (wide ? [21, 30, 40, 56, 72, 88] : [21, 30, 40, 56]) : (wide ? [21, 24, 30, 40, 56] : [21, 24, 30]);
+for (var ai = 0; ai < ANGLES.length; ai++) {
+var ux = Math.cos(ANGLES[ai]);
+var uy = Math.sin(ANGLES[ai]);
+var support = (tw / 2) * Math.abs(ux) + (th / 2) * Math.abs(uy);
+for (var gi = 0; gi < gaps.length; gi++) {
+var gap = gaps[gi];
+var d = a.r + gap + support;
+var ccx = a.cx + ux * d;
+var ccy = a.cy + uy * d;
+var rect = { x: ccx - tw / 2, y: ccy - th / 2, w: tw, h: th };
+if (rect.x < PLOT.x + 2 || rect.y < PLOT.y + 2 || rect.x + rect.w > PLOT.x + PLOT.w - 2 || rect.y + rect.h > PLOT.y + PLOT.h - 2) continue;
+var blocked = false;
+for (var i = 0; i < anchors.length && !blocked; i++) {
+var b = anchors[i];
+if (circleRect(b.cx, b.cy, b.r + 2, rect, 0)) blocked = true;
+}
+if (blocked) continue;
+for (var ti = 0; ti < tickBoxes.length; ti++) {
+if (rectsHit(rect, tickBoxes[ti], 1)) { blocked = true; break; }
+}
+if (blocked) continue;
+var lead = leaderFor(a, rect);
+for (var i2 = 0; i2 < anchors.length; i2++) {
+var bb = anchors[i2];
+if (bb === a) continue;
+if (segRect(lead.x1, lead.y1, lead.x2, lead.y2, { x: bb.cx - bb.r, y: bb.cy - bb.r, w: bb.r * 2, h: bb.r * 2 }, 1)) { blocked = true; break; }
+}
+if (blocked) continue;
+out.push({ rect: rect, gap: gap, size: size, dir: [ux, uy], lead: lead });
+}
+}
+}
+return out;
+}
+function fitFor(a, c, placed, cap) {
+if (c.gap > cap) return null;
+var rect = c.rect;
+var lead = c.lead;
+for (var k = 0; k < placed.length; k++) {
+if (rectsHit(rect, placed[k].rect, 1)) return null;
+var pl0 = placed[k].leader;
+if (pl0 && segRect(pl0.x1, pl0.y1, pl0.x2, pl0.y2, rect, 2)) return null;
+if (segRect(lead.x1, lead.y1, lead.x2, lead.y2, placed[k].rect, 2)) return null;
+var pl = placed[k].leader;
+if (pl && segSeg(lead.x1, lead.y1, lead.x2, lead.y2, pl.x1, pl.y1, pl.x2, pl.y2)) return null;
+}
+return {
+score: c.gap + (c.size < 9 ? 3 : 0) + 0.35 * lead.len + anglePenalty(c.dir, a) + 0.5 * a.rank,
+leader: lead, };
+}
+function solve(list, base, cap, skip, wide) {
+var BEAM = 48, KEEP = 5;
+var states = [{ placed: base, score: 0 }];
+list.forEach(function (a) {
+var cands = candidatesFor(a, wide);
+var next = [];
+states.forEach(function (st) {
+var fits = [];
+cands.forEach(function (c) {
+var res = fitFor(a, c, st.placed, cap);
+if (res) fits.push({ res: res, c: c });
+});
+fits.sort(function (p, q) { return p.res.score - q.res.score; });
+fits.slice(0, KEEP).forEach(function (f) {
+next.push({
+placed: st.placed.concat([{ a: a, rect: f.c.rect, leader: f.res.leader, gap: f.c.gap, size: f.c.size }]),
+score: st.score + f.res.score, });
+});
+next.push({ placed: st.placed, score: st.score + skip });
+});
+next.sort(function (p, q) { return p.score - q.score; });
+states = next.slice(0, BEAM);
+});
+return states[0].placed;
+}
+anchors.forEach(function (a) {
+var nearest = 1e9;
+anchors.forEach(function (b) {
+if (b === a) return;
+var dx = a.cx - b.cx, dy = a.cy - b.cy;
+var d = Math.sqrt(dx * dx + dy * dy);
+if (d < nearest) nearest = d;
+});
+a.nearest = nearest;
+});
+var order = anchors.slice().sort(function (a, b) { return a.nearest - b.nearest || a.rank - b.rank; });
+var bestPlaced = solve(order, [], 56, 200, false);
+var placedAnchors = bestPlaced.map(function (it) { return it.a; });
+var restAnchors = order.filter(function (a) { return placedAnchors.indexOf(a) < 0; });
+if (restAnchors.length) bestPlaced = solve(restAnchors, bestPlaced, 96, 1000, true);
+var bestState = { placed: bestPlaced };
+
+var points = "";
 var labelParts = "";
 var leaderParts = "";
-var placedLabels = [];
-anchors
-.slice()
-.sort(function (a, b) { return a.cy - b.cy || a.cx - b.cx; })
-.forEach(function (a) {
-var chosen = null;
-for (var attempt = 0; attempt < 2 && !chosen; attempt++) {
-var size = attempt === 0 ? 9 : 8;
-var tw = textWidth(a.p.name, size) + 6;
-var th = 12;
-var cands = [];
-var dirs = [
-[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1], ];
-var radii = [6, 18, 30, 44, 58, 72];
-dirs.forEach(function (dir) {
-radii.forEach(function (rad) {
-var px = a.cx + dir[0] * (a.r + rad);
-var py = a.cy + dir[1] * (a.r + rad);
-if (dir[0] > 0) px -= 0;
-else if (dir[0] < 0) px -= tw;
-else px -= tw / 2;
-if (dir[1] > 0) py -= 0;
-else if (dir[1] < 0) py -= th;
-else py -= th / 2;
-cands.push({ x: px, y: py });
+anchors.forEach(function (a) {
+var tip = T("chart.partnersTip", {
+name: a.p.name, streams: num(a.p.streams), hours: num(a.p.hours, 1), });
+points += '<g class="scatter-hit" tabindex="0" role="img" aria-label="' + esc(tip) + '" data-tip="' + esc(tip) + '">' +
+'<circle class="scatter-hit-area" cx="' + a.cx.toFixed(1) + '" cy="' + a.cy.toFixed(1) + '" r="11"/>' +
+'<circle class="scatter-mask" cx="' + a.cx.toFixed(1) + '" cy="' + a.cy.toFixed(1) + '" r="' + (a.r + 1) + '"/>' +
+'<circle class="scatter-point' + (a.focal ? " is-focal" : "") + '" cx="' + a.cx.toFixed(1) + '" cy="' +
+a.cy.toFixed(1) + '" r="' + a.r + '"/>' +
+"<title>" + esc(tip) + "</title></g>";
 });
-});
-for (var ci = 0; ci < cands.length; ci++) {
-var c = { x: cands[ci].x, y: cands[ci].y, w: tw, h: th };
-if ( c.x < padL || c.x + c.w > W - padR || c.y < padT || c.y + c.h > base
-) continue;
-var hit = false;
-for (var oi = 0; oi < occupied.length; oi++) {
-if (overlaps(c, occupied[oi])) { hit = true; break; }
+bestState.placed.forEach(function (item) {
+var r = item.rect;
+labelParts += '<rect class="scatter-label-mask" x="' + r.x.toFixed(1) + '" y="' + r.y.toFixed(1) + '" width="' + r.w.toFixed(1) + '" height="' + r.h + '"/>' +
+'<text class="scatter-label" x="' + (r.x + 2.5).toFixed(1) + '" y="' + (r.y + (item.size || FONT)).toFixed(1) + '" style="font-size:' + (item.size || FONT) + 'px">' + esc(item.a.label) + "</text>";
+if (item.leader && item.leader.len > 5) {
+leaderParts += '<line class="scatter-leader" x1="' + item.leader.x1.toFixed(1) + '" y1="' + item.leader.y1.toFixed(1) + '" x2="' + item.leader.x2.toFixed(1) + '" y2="' + item.leader.y2.toFixed(1) + '"/>';
 }
-if (!hit) {
-chosen = { x: c.x, y: c.y, w: c.w, h: c.h, size: size };
-break;
-}
-}
-}
-if (!chosen) {
-var fw = textWidth(a.p.name, 8) + 6;
-chosen = {
-x: Math.max(padL, Math.min(W - padR - fw, a.cx + a.r + 6)), y: Math.max(padT, Math.min(base - 12, a.cy - 6)), w: fw, h: 12, size: 8, };
-}
-occupied.push({ x: chosen.x, y: chosen.y, w: chosen.w, h: chosen.h });
-placedLabels.push({ a: a, chosen: chosen });
-labelParts += '<rect class="scatter-label-mask" x="' + chosen.x.toFixed(1) + '" y="' + chosen.y.toFixed(1) + '" width="' + chosen.w.toFixed(1) + '" height="' + chosen.h + '"/>' +
-'<text class="scatter-label" x="' + (chosen.x + 3).toFixed(1) + '" y="' + (chosen.y + chosen.size + 1).toFixed(1) + '" style="font-size:' + chosen.size + 'px">' + esc(a.p.name) + "</text>";
-});
-placedLabels.forEach(function (item) {
-var a = item.a;
-var chosen = item.chosen;
-var nx = Math.max(chosen.x, Math.min(a.cx, chosen.x + chosen.w));
-var ny = Math.max(chosen.y, Math.min(a.cy, chosen.y + chosen.h));
-var dx = nx - a.cx;
-var dy = ny - a.cy;
-var len = Math.sqrt(dx * dx + dy * dy) || 1;
-var sx = a.cx + (dx / len) * (a.r + 1);
-var sy = a.cy + (dy / len) * (a.r + 1);
-leaderParts += '<line class="scatter-leader" x1="' + sx.toFixed(1) + '" y1="' + sy.toFixed(1) + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '"/>';
 });
 el.innerHTML = svgHead("chart-partners", "chart.partners.aria", "chart.partners.desc", W, H, {
 y: (opts && opts.year) || "", name: rows[0].name, hours: num(rows[0].hours, 1), }) + grid + '<line class="axis-line" x1="' + padL + '" x2="' + padL + '" y1="' + padT + '" y2="' + base + '"/>' +
 '<line class="axis-line" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + base + '" y2="' + base + '"/>' + '<text class="axis-unit" x="' + padL + '" y="' + (padT - 10) + '">' + esc(T("chart.partners.y")) + "</text>" +
 '<text class="axis-unit" x="' + (padL + iw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(T("chart.partners.x")) + "</text>" + leaderParts + points + labelParts + "</svg>";
+if (!el.__kzScatterHover) {
+el.__kzScatterHover = true;
+var setActive = function (node) {
+var svg = el.querySelector("svg");
+if (!svg) return;
+var prev = svg.querySelector(".scatter-hit.is-active");
+if (prev === node) return;
+if (prev) prev.classList.remove("is-active");
+if (node) {
+node.classList.add("is-active");
+svg.classList.add("is-hover");
+} else {
+svg.classList.remove("is-hover");
 }
+};
+var pick = function (target) {
+return target && target.closest ? target.closest(".scatter-hit") : null;
+};
+el.addEventListener("pointerover", function (ev) { setActive(pick(ev.target)); });
+el.addEventListener("pointerout", function (ev) {
+var from = pick(ev.target);
+if (!from) return;
+var to = pick(ev.relatedTarget);
+if (to === from) return;
+setActive(to || null);
+});
+el.addEventListener("focusin", function (ev) { setActive(pick(ev.target)); });
+el.addEventListener("focusout", function () { setActive(null); });
+}
+}
+
 function tipEl() {
 return document.getElementById("tooltip");
 }

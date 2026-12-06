@@ -622,6 +622,13 @@ a.annual-timeline-name:hover,a.annual-timeline-name:focus-visible{text-decoratio
 .chart .scatter-label-mask{fill:var(--bg)}
 .chart .scatter-label{fill:var(--ink);font-weight:500}
 .chart .scatter-leader{stroke:var(--line-strong);stroke-width:1}
+.chart .scatter-hit-area{fill:transparent;pointer-events:all}
+.chart .scatter-hit{cursor:default;outline:none}
+.chart .scatter-point{transition:opacity var(--dur-micro) var(--ease)}
+.chart svg.is-hover .scatter-point{opacity:0.45}
+.chart svg.is-hover .scatter-hit.is-active .scatter-point{opacity:1;stroke:var(--ink);stroke-width:2}
+.chart svg.is-hover .scatter-hit.is-active .scatter-point.is-focal{stroke:var(--accent-ink);stroke-width:2.5}
+.chart .scatter-hit:focus-visible .scatter-point{stroke:var(--accent-ink);stroke-width:2.5}
 @media (max-width: 1023px){
 .annual-records{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
