@@ -5,7 +5,7 @@ var Charts = window.KZCharts;
 var I18N = window.KZI18N;
 var ICON = window.KZIcon || function () { return ""; };
 var esc = Charts.esc;
-var ASSET_V = "64";
+var ASSET_V = "65";
 function t(key, vars) {
 return I18N ? I18N.t(key, vars) : key;
 }
@@ -1852,13 +1852,12 @@ return ( pageHead("page.annual", annualRangeText(), ["notes.annualRule", "notes.
 '<h2 class="annual-year" id="annual-year">' + esc(d.year) + "</h2>" + '<div class="annual-head-body">' + '<p class="annual-period">' + esc(fdate(d.dates.start) + "–" + fdate(d.dates.end)) + (d.dates.partial
 ? ' <span class="annual-partial">' + esc(t("annual.inProgress")) + "</span>"
 : "") + "</p>" + '<p class="annual-summary">' + esc(annualSummary(d)) + "</p>" + "</div></div>" + '<section class="section">' + '<div class="section-head"><h2>' + esc(t("annual.section.numbers")) + "</h2></div>" +
-'<div class="facts-grid annual-facts">' + facts.join("") + "</div></section>" + '<section class="section">' + '<div class="section-head"><h2>' + esc(t("annual.section.shape")) + "</h2>" +
-'<a class="section-link" href="#/streams?y=' + encodeURIComponent(d.year) + '">' + esc(t("section.allStreams")) + "</a></div>" + '<div class="chart" id="chart-annual"></div></section>' + '<section class="section">' +
+'<div class="facts-grid annual-facts">' + facts.join("") + "</div></section>" + '<section class="section">' + '<div class="section-head"><h2>' + esc(t("annual.section.shape")) + "</h2></div>" + '<div class="chart" id="chart-annual"></div></section>' + '<section class="section">' +
 '<div class="section-head"><h2>' + esc(t("annual.section.breakdown")) + "</h2></div>" + gameBlock + "</section>" + '<section class="section">' + '<div class="section-head annual-section-head"><h2>' + esc(t("annual.partners")) + "</h2>" +
 '<span class="annual-subhead-meta">' + esc(partnersMeta) + "</span></div>" + '<div class="annual-wide annual-scatter"><div class="chart" id="chart-partners"></div></div>' + otherPartners +
 '<p class="annual-note">' + esc(t("annual.partnersRead")) + "</p>" + '<p class="annual-note">' + esc(t("annual.partnersNote")) + "</p></section>" + '<section class="section">' +
 '<div class="section-head"><h2>' + esc(t("annual.timeline")) + "</h2>" + '<span class="annual-subhead-meta">' + esc(timelineMeta) + "</span></div>" + timelineHtml + "</section>" + '<section class="section">' +
-'<div class="section-head"><h2>' + esc(t("annual.section.records")) + "</h2>" + '<a class="section-link" href="#/streams?sort=dur&y=' + encodeURIComponent(d.year) + '">' + esc(t("section.longStreams")) + "</a></div>" + records + results +
+'<div class="section-head"><h2>' + esc(t("annual.section.records")) + "</h2></div>" + records + results +
 "</section></article>"
 );
 }

@@ -119,7 +119,7 @@ python tools/build_site.py --google-sheet
 - **表格/弹窗**：仅保留日历下月度表；趋势/日别/订阅表用「数値を見る」按需打开 `#data-modal`，弹窗内滚动、表头 sticky。
 - **细节**：组合/成员为空时留空（不写「ソロ」）；`.more-tags` 常显；数据文本带 `lang="ja"`；歌页 `songs[].n` 生成活动筛选（`state.n` 要登记进 parseHash/sameState/currentHash/hasFilters/handleAction/clear）；`songRow(s,true)` 用于联动详情，歌页 `songGroupCard` 不传第二参；封面 `maxresdefault` → `hqdefault` → 占位；移动端抽屉 `#nav-toggle` + `#site-nav.is-open`（`html.js` 规则保证无脚本可见）。
 - **返回顶部**：`#to-top` 固定右下，滚动 >1 屏切换 `hidden`，无过渡动画，点击 `scrollTo({top:0})` 并聚焦 `#main`。
-- **版本串**：改前端资源后把 `index.html` 所有 `?v=N`（含 `<head>` 内 preload 路由表的 `?v=`）、`app.js` 的 `ASSET_V`、`404.html` 的样式表同时 +1（当前 64），否则会出现半更新。
+- **版本串**：改前端资源后把 `index.html` 所有 `?v=N`（含 `<head>` 内 preload 路由表的 `?v=`）、`app.js` 的 `ASSET_V`、`404.html` 的样式表同时 +1（当前 65），否则会出现半更新。
 - **书的样式**：`site.css` は 1 规则 1 行の圧縮形（`site/assets/css/site.css` に整形済みで、行数・空白を戻さない）。`app.js` / `charts.js` もコメント・空行・インデントを落とした圧縮形で、1 文 1 行・左揃え。可読性より転送量/実行時間を優先した形なので、差分レビューは関数単位で行う。
 - **ゲーム页**：构建用 `NON_GAME`（含告知・企画・衣装などの非ゲーム内容）与含 `/` 的多标题过滤，再取**1 時間以上**プレイした単一タイトル（約 330 個、`n/s/h/l/f`、`y`、`p` Top8）写出 `games.js`；`viewGames()` 复用 `.partner-row`、初始 60 件用 `state.limit` + `data-act="more"` 追加，`state.g` 要登记进 URL 相关函数，CTA `data-act="gamefilter"`。
 
