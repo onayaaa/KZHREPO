@@ -21,12 +21,63 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 // puppeteer-core は常設依存にしていない。必要なら `npm i puppeteer-core` するか、
 // PUPPETEER_CORE にそのディレクトリを渡す（CI では走らせない）。
-const puppeteer = require(process.env.PUPPETEER_CORE || 'puppeteer-core');
+// puppeteer は描画するときだけ読む。--check は CI（ブラウザ無し）で走るため、
+// ここで require すると MODULE_NOT_FOUND で落ちてしまう。
+let puppeteer = null;
+function needPuppeteer() {
+  if (!puppeteer) puppeteer = require(process.env.PUPPETEER_CORE || 'puppeteer-core');
+  return puppeteer;
+}
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const SITE = path.join(ROOT, 'site');
+const argVal = (name, fallback) => {
+  const i = process.argv.indexOf('--' + name);
+  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
+};
+// --dir は別ディレクトリに書き出すため（A/B 用）、--cards N は先頭 N 枚だけ残す。
+const SITE = path.resolve(ROOT, argVal('dir', 'site'));
+const CARDS = Number(argVal('cards', 0)) || 0;
 const ORIGIN = 'https://kzhrepo.vercel.app';
 const ROUTES = ['annual', 'streams', 'songs', 'events', 'collabs', 'games'];
+const CHECK = process.argv.includes('--check');
+
+/* データが変わるとスナップショットは古くなる。生成時に「どのデータで作ったか」を
+   焼き込み、--check で今の meta.js と突き合わせる（ブラウザ不要）。 */
+function readMeta(file) {
+  const src = fs.readFileSync(file, 'utf8');
+  const m = src.match(/window\.KZ\.meta\s*=\s*(\{[\s\S]*\});\s*$/);
+  if (!m) throw new Error('cannot parse ' + file);
+  return JSON.parse(m[1]);
+}
+
+function expectedStamp() {
+  const meta = readMeta(path.join(SITE, 'assets', 'data', 'meta.js'));
+  return `${meta.generated}|${meta.counts.streams}`;
+}
+
+function checkSnapshots() {
+  const want = expectedStamp();
+  let bad = 0;
+  for (const route of ROUTES) {
+    const file = path.join(SITE, route, 'index.html');
+    if (!fs.existsSync(file)) {
+      console.log(`MISSING  ${route}/index.html`);
+      bad++;
+      continue;
+    }
+    const html = fs.readFileSync(file, 'utf8');
+    const problems = [];
+    if (!html.includes(`window.__KZ_PRERENDER__="${route}"`)) problems.push('no __KZ_PRERENDER__');
+    if (!html.includes(`data-prerender="${route}"`)) problems.push('no data-prerender');
+    const stamp = (html.match(/data-prerender-stamp="([^"]*)"/) || [])[1];
+    if (!stamp) problems.push('no data-prerender-stamp');
+    else if (stamp !== want) problems.push(`stale stamp ${stamp} != ${want}`);
+    console.log(`${problems.length ? 'STALE  ' : 'ok     '}${route}/index.html${problems.length ? '  ' + problems.join(', ') : ''}`);
+    if (problems.length) bad++;
+  }
+  return bad;
+}
+
 
 const EDGE_CANDIDATES = [
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -75,7 +126,7 @@ function serve(dir, port) {
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
 }
 
-function pageFor(shell, route, fragment, title) {
+function pageFor(shell, route, fragment, title, extraAttrs) {
   const url = `${ORIGIN}/${route}/`;
   let page = shell;
   page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">');
@@ -84,11 +135,47 @@ function pageFor(shell, route, fragment, title) {
   page = page.replace(`<link rel="canonical" href="${ORIGIN}/">`, `<link rel="canonical" href="${url}">`);
   page = page.replace(`<meta property="og:url" content="${ORIGIN}/">`, `<meta property="og:url" content="${url}">`);
   page = page.replace('<div class="container" id="view"></div>', fragment);
-  page = page.replace('<script defer src="assets/js/i18n.js', `<script>window.__KZ_PRERENDER__="${route}";</script>\n<script defer src="assets/js/i18n.js`);
+  // #view には class が増えることがある（is-enter など）ので、属性の順序に依存しない
+  page = page.replace(/<div([^>]*\bid="view"[^>]*)>/, (m, inner) => `<div${inner}${extraAttrs || ''}>`);
+  page = page.replace(/<div([^>]*\bid="view"[^>]*)>/, (m, inner) => `<div${inner.replace(/\s*is-enter\b/, '')}>`);
+  // shell の資産パスは絶対（/assets/...）なので、相対・絶対どちらでも当たるようにする
+  const before = page;
+  page = page.replace(/(<script defer src="\/?assets\/js\/i18n\.js)/, `<script>window.__KZ_PRERENDER__="${route}";</script>\n$1`);
+  if (page === before) {
+    throw new Error('could not inject __KZ_PRERENDER__ (i18n.js script tag not found)');
+  }
   return page;
 }
 
+function trimCards(fragment, n) {
+  let seen = 0;
+  let out = fragment.replace(/<article class="card[\s\S]*?<\/article>/g, (m) => (++seen <= n ? m : ''));
+  if (seen <= n) return out;
+
+  const totalMatch = out.match(/([\d,]+)\s*本中\s*[\d,]+\s*本を表示/);
+  const total = totalMatch ? Number(totalMatch[1].replace(/,/g, '')) : 0;
+  if (total) {
+    out = out.replace(/(<span class="count-line"[^>]*>)([\s\S]*?)(<\/span>)/, (m, a, inner, c) =>
+      a + inner.replace(/本中\s*[\d,]+\s*本を表示/, `本中 ${n.toLocaleString('en-US')} 本を表示`) + c);
+    out = out.replace(/(<button[^>]*data-act="more"[^>]*>)([\s\S]*?)(<\/button>)/, (m, a, inner, c) =>
+      a + inner.replace(/[\d,]+/, (total - n).toLocaleString('en-US')) + c);
+  }
+  // 初期 limit を HTML 側にも書いておく（app.js が読む）
+  out = out.replace('<div class="container" id="view" data-prerender=', `<div class="container" id="view" data-prerender-limit="${n}" data-prerender=`);
+  return out;
+}
+
 async function main() {
+  if (CHECK) {
+    const bad = checkSnapshots();
+    if (bad) {
+      console.error(`\n${bad} snapshot(s) do not match the current data.`);
+      console.error('Regenerate with:  node tools/prerender_pages.mjs --cards 12');
+      process.exit(1);
+    }
+    console.log('\nall snapshots match the current data');
+    return;
+  }
   const browserPath = findBrowser();
   const shell = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
   if (!shell.includes('<div class="container" id="view"></div>')) {
@@ -97,7 +184,7 @@ async function main() {
 
   const port = 8800 + Math.floor(Math.random() * 90);
   const server = await serve(SITE, port);
-  const browser = await puppeteer.launch({
+  const browser = await needPuppeteer().launch({
     executablePath: browserPath,
     headless: 'new',
     args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
@@ -139,11 +226,21 @@ async function main() {
         return view.outerHTML;
       });
       const title = await page.title();
+      // 年別まとめは「どの年を焼いたか」を HTML に持たせる（URL の年が違えば描き直す）
+      const capturedYear = new URL(page.url()).searchParams.get('y') || '';
+      const stamp = await page.evaluate(() => {
+        const m = (window.KZ && window.KZ.meta) || {};
+        return `${m.generated || ''}|${(m.counts && m.counts.streams) || 0}`;
+      });
+      const extraAttrs =
+        (route === 'annual' && capturedYear ? ` data-prerender-year="${capturedYear}"` : '') +
+        ` data-prerender-stamp="${stamp}"`;
 
+      const trimmed = CARDS ? trimCards(fragment, CARDS) : fragment;
       fs.mkdirSync(dir, { recursive: true });
       const out = path.join(dir, 'index.html');
-      fs.writeFileSync(out, pageFor(shell, route, fragment, title));
-      const cards = (fragment.match(/<article class="card/g) || []).length;
+      fs.writeFileSync(out, pageFor(shell, route, trimmed, title, extraAttrs));
+      const cards = (trimmed.match(/<article class="card/g) || []).length;
       console.log(`wrote ${out} (${(fs.statSync(out).size / 1024).toFixed(0)} KB, ${cards} cards)`);
       await page.close();
     }

@@ -5,7 +5,7 @@ var Charts = window.KZCharts;
 var I18N = window.KZI18N;
 var ICON = window.KZIcon || function () { return ""; };
 var esc = Charts.esc;
-var ASSET_V = "75";
+var ASSET_V = "845b78f2";
 /* /streams/ には 60 件ぶんのカードが HTML に入っている（site/streams/index.html）。
    そのページでは、データが揃うまで既存の DOM を描き直さず、そのまま使う。 */
 var PRERENDER_ROUTE = typeof window.__KZ_PRERENDER__ === "string" ? window.__KZ_PRERENDER__ : "";
@@ -327,9 +327,15 @@ navigateTo(route, url.search);
 function setState(patch, opts) {
 var keys = patch ? Object.keys(patch) : [];
 var onlyMore = keys.length === 1 && keys[0] === "limit";
+var routeOnly = keys.length === 1 && keys[0] === "route";
 Object.assign(state, patch || {});
 syncUrl();
+/* 絞り込み・並べ替え・もっと見るは全期間のデータが要る。押された時点で初めて読む。 */
+if (!routeOnly && streamsNeedsAll()) {
+ensureAllStreams().then(renderRoute, renderRoute);
+} else {
 renderRoute();
+}
 if (opts && opts.scroll !== false && !onlyMore) {
 window.scrollTo({ top: 0, behavior: "auto" });
 }
@@ -435,52 +441,45 @@ try {
 render();
 } catch (e) {}
 }
-/* 残りの年は、最初のカード画像が表示されてから読み始める。
-   すぐ読み始めると細い回線で LCP 画像と帯域を取り合って LCP が遅れる。 */
-function afterFirstCardImage(cb) {
-var done = false;
-var fire = function () {
-if (done) return;
-done = true;
-cb();
-};
-var img = document.querySelector(".card-grid img");
-if (img && !img.complete) {
-img.addEventListener("load", function () { setTimeout(fire, 100); }, { once: true });
-img.addEventListener("error", function () { setTimeout(fire, 100); }, { once: true });
-setTimeout(fire, 1500);
-} else {
-setTimeout(fire, 150);
-}
-}
 function streamsListStable() {
 return !(state.q || state.y || state.m || state.c || state.t || state.p) && state.sort === "new";
 }
 function refreshStreamsCount() {
+var total = streamsTotal();
 var el = document.querySelector(".count-line");
 if (el && streams) {
-el.textContent = t("count.streams", { total: num(streams.length), shown: num(Math.min(state.limit, streams.length)) });
+el.textContent = t("count.streams", { total: num(total), shown: num(Math.min(state.limit, total)) });
 }
 var more = document.querySelector('[data-act="more"]');
 if (more && streams) {
-var rest = streams.length - Math.min(state.limit, streams.length);
+var rest = total - Math.min(state.limit, total);
 more.textContent = rest > 0 ? t("loadmore", { n: num(rest) }) : "";
 if (rest <= 0 && more.parentNode) more.parentNode.removeChild(more);
 }
 }
-function loadRestStreamYears(years) {
-var chain = Promise.resolve();
-years.slice(0, -1).reverse().forEach(function (y) {
-chain = chain.then(function () {
+/* 追加の年は「必要になったとき」に読む。以前は最初の画像のあと自動で
+   8 年ぶん（約 1.5 MB）を流していたが、回線と主スレッドを占有して
+   TTI が 14 秒まで悪化した。絞り込み・並べ替え・検索・もっと見るの
+   いずれかが起きたときだけ `ensureAllStreams()` を呼ぶ。 */
+function streamsTotal() {
+var m = window.KZ.streamsMeta || {};
+return m.total || (streams ? streams.length : 0);
+}
+function streamsNeedsAll() {
+return !streamsComplete && (state.route === "streams" || state.route === "collabs" || state.route === "games");
+}
+function ensureAllStreams() {
+if (streamsComplete) return Promise.resolve();
+return ensureStreams().then(function () {
+var years = (window.KZ.streamsMeta || {}).years || [];
+var pending = years.slice(0, -1).reverse().filter(function (y) {
+return !streamsYearWait[y];
+});
+return Promise.all(pending.map(function (y) {
 return loadStreamsYear(y).then(null, function () {});
-});
-});
-chain.then(function () {
+})).then(function () {
 streamsComplete = true;
-/* 一覧の並びが変わらない場合（既定の新しい順・絞り込みなし）は作り直さない。
-   作り直すと画像が再描画されて LCP が後ろにずれるため、件数表示だけ更新する。 */
-if (state.route === "streams" && streamsListStable()) refreshStreamsCount();
-else rerenderStreams();
+});
 });
 }
 function ensureStreams() {
@@ -491,9 +490,6 @@ var meta = window.KZ.streamsMeta || {};
 var years = (meta.years || []).slice();
 if (!years.length) throw new Error("streams-meta");
 return loadStreamsYear(years[years.length - 1]).then(function () {
-afterFirstCardImage(function () {
-loadRestStreamYears(years);
-});
 return true;
 });
 });
@@ -1704,8 +1700,8 @@ if (state.route === "collabs") return t("search.placeholder.collabs");
 if (state.route === "games") return t("search.placeholder.games");
 return t("search.placeholder");
 }
-function selectHtml(id, act, options, value) {
-return ( '<span class="select-wrap"><select class="select" id="' + id + '" data-act="' + act + '">' + options
+function selectHtml(id, act, options, value, label) {
+return ( '<span class="select-wrap"><select class="select" id="' + id + '" data-act="' + act + '"' + (label ? ' aria-label="' + esc(label) + '"' : "") + ">" + options
 .map(function (o) {
 return '<option value="' + o.v + '"' + (o.v === value ? " selected" : "") + ">" + esc(o.label) + "</option>";
 })
@@ -1748,14 +1744,25 @@ return parts.join("");
 }
 function streamCard(s, i) {
 var url = s.u || "";
-var thumb = thumbFor(s, "hqdefault");
+var thumb = thumbFor(s, "sddefault");
 var eager = typeof i === "number" && i < 3;
 var typeLabel = typeLabelOf(s);
+/* 480px(hq) 1 枚だと、Retina のカード枠（362 CSS px ≒ 724 物理 px）で
+   6 割しか埋まらずぼやける。密度はブラウザに選ばせる。 */
+var id = s.p === "youtube" && s.v ? s.v : "";
+var srcset = id
+/* 1280w(maxres, 270〜336 KB) は DPR2.625 の携帯で選ばれて LCP を 2 秒悪化させた。
+   640w(sddefault) までにしておくと、Retina デスクトップ（334 CSS px 枠で 668 物理 px）
+   なら 96% の密度になり、実測でも実用上は区別がつかない。 */
+? [ "mqdefault.jpg 320w", "hqdefault.jpg 480w", "sddefault.jpg 640w" ]
+.map(function (v) { return "https://i.ytimg.com/vi/" + id + "/" + v; })
+.join(", ")
+: "";
 var media;
 if (thumb) {
 media = '<a class="card-media" href="' + esc(url || "#") + '" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">' + '<span class="card-placeholder">' + ICON("play") + "<span>" + esc(typeLabel) + "</span></span>" +
-'<img src="' + thumb + '" width="640" height="360" loading="' + (eager ? "eager" : "lazy") + '"' + (eager ? ' fetchpriority="high"' : '') + ' decoding="async" referrerpolicy="no-referrer" alt=""' +
-' onerror="this.onerror=null;this.src=this.src.replace(\'/hqdefault.jpg\',\'/mqdefault.jpg\');this.onerror=function(){this.remove();};"' + ">" + '<span class="card-touch-play" aria-hidden="true">' + ICON("play") + "</span></a>";
+'<img src="' + thumb + '"' + (srcset ? ' srcset="' + srcset + '" sizes="(min-width: 1200px) 362px, (min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw"' : '') + ' width="640" height="360" loading="' + (eager ? "eager" : "lazy") + '"' + (eager ? ' fetchpriority="high"' : '') + ' decoding="async" referrerpolicy="no-referrer" alt=""' +
+' onerror="this.onerror=null;var s=this.src;this.removeAttribute(\'srcset\');this.src=s.indexOf(\'/maxresdefault.jpg\')>-1?s.replace(\'maxresdefault\',\'sddefault\'):s.replace(\'sddefault\',\'hqdefault\');this.onerror=function(){this.remove();};"' + ">" + '<span class="card-touch-play" aria-hidden="true">' + ICON("play") + "</span></a>";
 } else {
 media = '<span class="card-media"><span class="card-placeholder">' + ICON("play") + "<span>" + esc(typeLabel) + "</span></span></span>";
 }
@@ -1906,7 +1913,9 @@ var kpiHtml = kpi
 .map(function (k) {
 var inner = '<div class="kpi-value">' + k.value + "<small>" + esc(k.unit) + '</small></div><div class="kpi-label">' + esc(k.label) + "</div>";
 if (!k.href) return '<div class="kpi">' + inner + "</div>";
-return ( '<a class="kpi" href="' + esc(k.href) + '" aria-label="' + esc(k.label + " " + k.value + " " + k.unit) + '"' + (k.external ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + inner + "</a>"
+/* aria-label は付けない。可視の「5,472 本 配信アーカイブ」と語順が違う名前になり、
+   Lighthouse の label-content-name-mismatch に引っかかるため、可視テキストを名前にする。 */
+return ( '<a class="kpi" href="' + esc(k.href) + '"' + (k.external ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + inner + "</a>"
 );
 })
 .join("");
@@ -2285,7 +2294,6 @@ return [
 { key: "champion", count: d.timelineCounts.champion },
 { key: "host", count: d.timelineCounts.host },
 { key: "live", count: d.timelineCounts.live },
-{ key: "youtube", count: d.timelineCounts.youtube },
 { key: "anniversary", count: d.timelineCounts.anniversary },
 { key: "milestone", count: d.timelineCounts.milestone },
 ].filter(function (x) { return x.count > 0; }).map(function (x) {
@@ -2432,7 +2440,7 @@ var timelineHtml = annualTimelineHtml(d);
 var partnersMeta = t("annual.partnersMeta");
 var timelineMeta = [
 { key: "champion", count: d.timelineCounts.champion }, { key: "host", count: d.timelineCounts.host }, { key: "live", count: d.timelineCounts.live },
-{ key: "youtube", count: d.timelineCounts.youtube }, { key: "anniversary", count: d.timelineCounts.anniversary }, { key: "milestone", count: d.timelineCounts.milestone }, ]
+{ key: "anniversary", count: d.timelineCounts.anniversary }, { key: "milestone", count: d.timelineCounts.milestone }, ]
 .filter(function (x) { return x.count > 0; })
 .map(function (x) {
 return t("annual.timeline." + x.key) + " " + num(x.count);
@@ -2448,9 +2456,9 @@ return ( pageHead("page.annual", annualRangeText(), ["notes.annualRule", "notes.
 '<div class="section-head"><h2>' + esc(t("annual.section.breakdown")) + "</h2></div>" + gameBlock + "</section>" + '<section class="section">' + '<div class="section-head annual-section-head"><h2>' + esc(t("annual.partners")) + "</h2>" +
 '<span class="annual-subhead-meta">' + esc(partnersMeta) + "</span></div>" + '<div class="annual-wide annual-scatter"><div class="chart" id="chart-partners"></div></div>' + otherPartners +
 '<p class="annual-note">' + esc(t("annual.partnersRead")) + "</p>" + '<p class="annual-note">' + esc(t("annual.partnersNote")) + "</p></section>" + '<section class="section">' +
-'<div class="section-head"><h2>' + esc(t("annual.timeline")) + "</h2>" + '<span class="annual-subhead-meta">' + esc(timelineMeta) + "</span></div>" + timelineHtml + "</section>" + '<section class="section">' +
 '<div class="section-head"><h2>' + esc(t("annual.section.records")) + "</h2></div>" + records + results +
-"</section></article>"
+"</section>" + '<section class="section">' +
+'<div class="section-head"><h2>' + esc(t("annual.timeline")) + "</h2>" + '<span class="annual-subhead-meta">' + esc(timelineMeta) + "</span></div>" + timelineHtml + "</section></article>"
 );
 }
 function viewStreamsSkeleton() {
@@ -2464,13 +2472,16 @@ return ( '<div class="page-head">' + '<div class="page-head-main">' + "<h1>" + e
 function viewStreams() {
 var list = sortStreams(streamsFiltered());
 var shown = list.slice(0, state.limit);
+/* 全期間をまだ読んでいない既定表示では、件数は索引の総数を使う
+   （「904 件」と出しておいて実際は 5,472 件、という食い違いを避ける）。 */
+var total = hasFilters() || streamsComplete ? list.length : streamsTotal();
 var sorts = [
 { v: "new", label: t("sort.new") }, { v: "old", label: t("sort.old") }, { v: "dur", label: t("sort.dur") }, { v: "views", label: t("sort.views") }, ];
 return ( pageHead("page.streams", "", hasViewCounts() ? "notes.views" : "") + '<div class="toolbar">' + searchField(searchPlaceholder()) + '<span class="count-line" aria-live="polite">' +
-esc(t("count.streams", { total: num(list.length), shown: num(shown.length) })) + "</span>" + '<span class="spacer"></span>' + '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
-selectHtml("sort-streams", "sortsel", sorts, state.sort) + "</span></div>" + (list.length
-? '<div class="card-grid">' + shown.map(function (s, i) { return streamCard(s, i); }).join("") + "</div>" + (list.length > shown.length
-? '<button type="button" class="load-more" data-act="more">' + esc(t("loadmore", { n: num(list.length - shown.length) })) + "</button>"
+esc(t("count.streams", { total: num(total), shown: num(shown.length) })) + "</span>" + '<span class="spacer"></span>' + '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
+selectHtml("sort-streams", "sortsel", sorts, state.sort, t("sort.label")) + "</span></div>" + (list.length
+? '<div class="card-grid">' + shown.map(function (s, i) { return streamCard(s, i); }).join("") + "</div>" + (total > shown.length
+? '<button type="button" class="load-more" data-act="more">' + esc(t("loadmore", { n: num(total - shown.length) })) + "</button>"
 : "")
 : emptyState(t("empty.streams"), hasFilters()))
 );
@@ -2524,7 +2535,7 @@ return ( pageHead("page.songs") + '<section class="section"><div class="section-
 '<section class="section"><div class="section-head"><h2>' + esc(t("section.topSongs")) + "</h2>" + '<a class="section-link" href="/songs/">' + esc(t("section.allSongs")) + "</a></div>" +
 '<div class="bar-list">' + topBars + "</div></section>" + '<div style="margin-bottom:var(--s4)">' + kindChips + "</div>" + '<div class="toolbar">' + searchField(searchPlaceholder()) + '<span class="count-line" aria-live="polite">' +
 esc(t("count.songs", { groups: num(groups.length), list: num(list.length), shown: num(shown.length) })) + '</span><span class="spacer"></span>' + '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
-selectHtml("sort-songs", "sortsel", sorts, state.sort) + "</span></div>" + (list.length
+selectHtml("sort-songs", "sortsel", sorts, state.sort, t("sort.label")) + "</span></div>" + (list.length
 ? takesHead() + '<ol class="records">' + shown.map(songGroupCard).join("") + "</ol>" + (groups.length > shown.length
 ? '<button type="button" class="load-more" data-act="more">' + esc(t("loadmore", { n: num(groups.length - shown.length) })) + "</button>"
 : "")
@@ -2543,7 +2554,7 @@ esc(t("tab.events")) + "</button>" + '<button type="button" class="tab" data-act
 '<span class="count-line" aria-live="polite">' + esc(t(isGoods ? "count.goods" : "count.events", { total: num(list.length), shown: num(shown.length) })) + (isGoods || !champions
 ? ""
 : '<span class="sep" aria-hidden="true">／</span><span class="count-accent">' + esc(t("count.champions", { n: num(champions) })) + "</span>") + '</span><span class="spacer"></span>' +
-'<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" + selectHtml("sort-events", "sortsel", sorts, state.sort) + "</span></div>" + (list.length
+'<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" + selectHtml("sort-events", "sortsel", sorts, state.sort, t("sort.label")) + "</span></div>" + (list.length
 ? '<ol class="records">' + shown.map(isGoods ? goodsRow : eventRow).join("") + "</ol>" + (list.length > shown.length
 ? '<button type="button" class="load-more" data-act="more">' + esc(t("loadmore", { n: num(list.length - shown.length) })) + "</button>"
 : "")
@@ -2630,7 +2641,7 @@ var sorts = [
 return ( pageHead("page.collabs", "", "notes.partnersOld") + '<div class="toolbar">' + searchField(searchPlaceholder()) + '<span class="count-line" aria-live="polite">' +
 esc(y ? t("count.yearPartners", { y: y, total: num(list.length), shown: num(shown.length) })
 : t("count.partners", { total: num(list.length), shown: num(shown.length) })) + '</span><span class="spacer"></span>' + '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" +
-selectHtml("sort-collabs", "sortsel", sorts, state.sort) + "</span></div>" + (list.length
+selectHtml("sort-collabs", "sortsel", sorts, state.sort, t("sort.label")) + "</span></div>" + (list.length
 ? '<div class="partners">' + partnerHead("collabs") + rows + "</div>" + (list.length > shown.length
 ? '<button type="button" class="load-more" data-act="more">' + esc(t("loadmore", { n: num(list.length - shown.length) })) + "</button>"
 : "")
@@ -2727,7 +2738,7 @@ return ( pageHead("page.games") + '<div class="toolbar">' + searchField(searchPl
 ? t("game.countTotal", { total: num(list.length) })
 : t("game.count", { total: num(list.length), shown: num(shown.length) })
 ) + '</span><span class="spacer"></span>' + '<span class="sort"><span class="sr-only">' + esc(t("sort.label")) + "</span>" + selectHtml("sort-games", "sortsel", [
-{ v: "h", label: t("sort.gameHours") }, { v: "last", label: t("sort.gameRecent") }, { v: "name", label: t("sort.gameName") }, ], state.sort) + "</span></div>" + (list.length
+{ v: "h", label: t("sort.gameHours") }, { v: "last", label: t("sort.gameRecent") }, { v: "name", label: t("sort.gameName") }, ], state.sort, t("sort.label")) + "</span></div>" + (list.length
 ? '<div class="partners">' + partnerHead("games") + rows + "</div>" + (list.length > shown.length
 ? '<button type="button" class="load-more" data-act="more">' + esc(t("loadmore", { n: num(list.length - shown.length) })) + "</button>"
 : "")
@@ -3093,7 +3104,11 @@ var hadFocus = document.activeElement && document.activeElement.id === "search-i
 state.q = v;
 state.limit = 60;
 syncUrl();
+if (streamsNeedsAll()) {
+ensureAllStreams().then(renderContent, renderContent);
+} else {
 renderContent();
+}
 if (hadFocus) restoreSearchFocus();
 }
 // 日本語入力の変換中は描き直さない（入力欄が作り直されて変換が途切れるため）。
@@ -3206,6 +3221,11 @@ setStaticIcons();
 if (Charts && Charts.installTooltips) Charts.installTooltips();
 Object.assign(state, parseUrl());
 if (!state.heatYear) state.heatYear = latestYear();
+/* 预渲染ページは「先頭 N 枚」しか HTML に入っていない。枚数を揃えないと
+   件数表示と実際のカード数がずれるので、属性から初期 limit を取る。 */
+var prerenderedView = document.getElementById("view");
+var prerenderedLimit = prerenderedView && prerenderedView.getAttribute("data-prerender-limit");
+if (prerenderedLimit && Number(prerenderedLimit) > 0) state.limit = Number(prerenderedLimit);
 var bd = document.getElementById("build-date");
 if (bd) bd.textContent = fdate(meta.generated);
 var dbd = document.querySelector("[data-drawer-build-date]");

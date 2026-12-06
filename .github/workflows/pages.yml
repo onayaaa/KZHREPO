@@ -82,6 +82,26 @@ jobs:
         with:
           node-version: "22"
 
+      # --- 回归检查 -------------------------------------------------------
+      # 1) 资産の ?v= と ASSET_V が中身のハッシュと一致しているか。
+      #    ずれていると「キャッシュが古いまま」の事故になる。手元で
+      #    python tools/stamp_version.py を実行してから push すること。
+      - name: Check asset version stamp
+        run: python tools/stamp_version.py --check
+
+      # 2) 静的な冒烟测试（ブラウザ不要・数秒）。ルートが 200 か、预渲染页に
+      #    __KZ_PRERENDER__ が入っているか、卡片数・canonical・sitemap が
+      #    揃っているかを見る。ここが赤いままデプロイしない。
+      - name: Static smoke test
+        run: node tools/smoke.mjs
+
+      # 3) 预渲染快照が今のデータで作られたものか。データは 12 時間ごとに
+      #    変わるので、古いままだと HTML だけ古い数字になる。ここは
+      #    落とさず警告に留める（CI にブラウザが無いため再生成できない）。
+      - name: Prerender freshness (warning only)
+        continue-on-error: true
+        run: node tools/prerender_pages.mjs --check
+
       # Vercel プロジェクトは Git 連携せず、この CLI デプロイだけを使う（二重デプロイ防止）。
       # 失敗時は Vercel 側の直前の production deployment がそのまま残る。
       - name: Deploy to Vercel

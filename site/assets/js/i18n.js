@@ -360,7 +360,9 @@ window.KZI18N = (function () {
     if (document.documentElement) document.documentElement.lang = lang === "zh" ? "zh-CN" : "ja";
     var toggle = document.getElementById("lang-toggle");
     if (toggle) {
-      toggle.setAttribute("aria-label", t("lang.label"));
+      /* aria-label は付けない。可視文字「JA / ZH」を含まない名前になり、
+         Lighthouse の label-content-name-mismatch に引っかかるため、
+         読み上げ用の説明はボタン内の .sr-only が持つ。 */
       toggle.querySelectorAll("[data-lang]").forEach(function (el) {
         el.classList.toggle("is-on", el.getAttribute("data-lang") === lang);
       });
