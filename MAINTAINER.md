@@ -143,7 +143,7 @@ python tools/build_site.py --google-sheet
 - **表格/弹窗**：仅保留日历下月度表；趋势/日别/订阅表用「数値を見る」按需打开 `#data-modal`，弹窗内滚动、表头 sticky。
 - **细节**：组合/成员为空时留空（不写「ソロ」）；`.more-tags` 常显；数据文本带 `lang="ja"`；歌页 `songs[].n` 生成活动筛选（`state.n` 要登记进 parseHash/sameState/currentHash/hasFilters/handleAction/clear）；`songRow(s,true)` 用于联动详情，歌页 `songGroupCard` 不传第二参；封面 `maxresdefault` → `hqdefault` → 占位；移动端抽屉 `#nav-toggle` + `#site-nav.is-open`（`html.js` 规则保证无脚本可见）。
 - **返回顶部**：`#to-top` 固定右下，滚动 >1 屏切换 `hidden`，无过渡动画，点击 `scrollTo({top:0})` 并聚焦 `#main`。
-- **版本串**：不再手写。`python tools/stamp_version.py` 用 `site.css` / `i18n.js` / `icons.js` / `charts.js` / `poster.js` / `app.js` 的内容哈希（app.js 哈希前会先抹掉版本行本身）算出 8 位版本号，写进 `ASSET_V` 与所有 HTML 的 `?v=`；`--check` 供 CI 判定。只匹配 `/assets/...?v=`，不会误改 YouTube 的 `?videoId`。
+- **版本串**：不再手写。`python tools/stamp_version.py` 取 `git ls-files` 里的 `site/assets/{js,css}/*` 内容算 8 位哈希（app.js 先抹掉版本行本身；换行统一成 LF），写进 `ASSET_V` 与所有 HTML 的 `?v=`；`--check` 供 CI 判定。**两条规则别破坏**：①只算 git 追踪的文件——新增 js 没提交前不会进哈希，否则本地和 CI 会算出不同值（曾因此让 CI 红过一次）；②哈希前必须 LF 归一化，否则 Windows 工作区的 CRLF 和 Linux runner 的 LF 不一致。只匹配 `/assets/...?v=`，不会误改 YouTube 的 `?videoId`。
 - **书的样式**：`site.css` は 1 规则 1 行の圧縮形（`site/assets/css/site.css` に整形済みで、行数・空白を戻さない）。`app.js` / `charts.js` / `poster.js` もコメント・空行・インデントを落とした圧縮形で、1 文 1 行・左揃え。可読性より転送量/実行時間を優先した形なので、差分レビューは関数単位で行う。
 - **ゲーム页**：构建用 `NON_GAME`（含告知・企画・衣装などの非ゲーム内容）与含 `/` 的多标题过滤，再取**1 時間以上**プレイした単一タイトル（約 330 個、`n/s/h/l/f`、`y`、`p` Top8）写出 `games.js`；`viewGames()` 复用 `.partner-row`、初始 60 件用 `state.limit` + `data-act="more"` 追加，`state.g` 要登记进 URL 相关函数，CTA `data-act="gamefilter"`。
 

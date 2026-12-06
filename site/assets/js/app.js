@@ -5,7 +5,7 @@ var Charts = window.KZCharts;
 var I18N = window.KZI18N;
 var ICON = window.KZIcon || function () { return ""; };
 var esc = Charts.esc;
-var ASSET_V = "845b78f2";
+var ASSET_V = "a3df29f4";
 /* /streams/ には 60 件ぶんのカードが HTML に入っている（site/streams/index.html）。
    そのページでは、データが揃うまで既存の DOM を描き直さず、そのまま使う。 */
 var PRERENDER_ROUTE = typeof window.__KZ_PRERENDER__ === "string" ? window.__KZ_PRERENDER__ : "";
