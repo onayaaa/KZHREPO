@@ -136,7 +136,7 @@ GitHub Actions（push + 每 12 h）：装 openpyxl → 恢复 og/views 缓存 �
 | `site/sitemap.xml` | 每次构建重写（7 条 + lastmod） |
 | `site/robots.txt` | `Allow: /` + Sitemap 行 |
 | `site/assets/og/og.png` | 1200×630；数字变动后 `python tools/make_og.py`（Pillow，构建不依赖） |
-| `site/<route>/index.html` | 6 个预渲染快照；由 `node tools/prerender_pages.mjs` + 本机 Edge 重新生成（手动，CI 不跑；`npm i --no-save puppeteer-core` 或 `PUPPETEER_CORE`）。**卡片只铺首屏 12 张**（`--cards 12`，`data-prerender-limit` 告知初始 limit）：60→12 时 HTML 102→31 KB、长任务 622→86 ms、FCP 2.5→1.2 s、Performance 78→84；`window.__KZ_PRERENDER__` 让 app.js 在数据到齐前保留 DOM（目前仅 /streams/） |
+| `site/<route>/index.html` | 6 个预渲染快照；由 `node tools/prerender_pages.mjs` + 本机 Edge 重新生成（手动，CI 不跑；`npm i --no-save puppeteer-core` 或 `PUPPETEER_CORE`）。**卡片只铺首屏 12 张**（`--cards 12`，`data-prerender-limit` 告知初始 limit）：60→12 时 HTML 102→31 KB、长任务 622→86 ms、FCP 2.5→1.2 s、Performance 78→84；`window.__KZ_PRERENDER__` 让 app.js 在数据到齐前保留 DOM（目前仅 /streams/）。**快照过期会自愈**：`data-prerender-stamp` 与当前 `meta.generated\|counts.streams` 不一致时，app.js 放弃保活、用新数据重绘（不会继续显示旧内容）。这是**有意取舍**：CI 不装浏览器，所以数据更新后第一次访问会走重绘；要恢复保活收益就跑一次 `node tools/prerender_pages.mjs --cards 12` |
 
 首次发布：`npx.cmd vercel@68.4.0` → login → `project create kzhrepo` → `link --yes --project kzhrepo`（目录名大写会 400）→ 从 `.vercel/project.json` 取 orgId/projectId → Vercel Token → Secrets `VERCEL_TOKEN/VERCEL_ORG_ID/VERCEL_PROJECT_ID` → Run workflow；成功后将 Pages Source 设为 None。
 

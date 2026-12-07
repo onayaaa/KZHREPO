@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "dc7194e1";
+var ASSET_V = "2174adfd";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -2796,12 +2796,29 @@ return(pageHead("page.games")+'<div class="toolbar">'+searchField(searchPlacehol
 :emptyState(t("game.empty"),hasFilters()))
 );
 }
+/* 预渲染 HTML が「今のデータ」で作られたか。違えば保活をやめて描き直す。
+   古いまま残すと、刷新したのに件数・カードが前回ビルドのもの、という状態になる。 */
+function prerenderStampFresh(el){
+var stamp=el&&el.getAttribute("data-prerender-stamp");
+if(!stamp)return true;
+var m=(window.KZ&&window.KZ.meta)||{};
+var live=(m.generated||"")+"|"+((m.counts&&m.counts.streams)||0);
+return stamp===live;
+}
 function renderContent(){
 var view=document.getElementById("view");
 if(!view)return;
 var routeChanged=state.route!==lastRenderedRoute;
 lastRenderedRoute=state.route;
-if(PRERENDER_ROUTE==="streams"&&state.route==="streams"&&streamsListStable()&&view.getAttribute("data-prerender")==="streams"&&view.children.length){
+/* スナップショットが古いときは、保持をやめて普通に描き直す（印も外す）。
+   ただしデータが来るまでは古い DOM をそのまま出しておく——一度骨架屏に
+   差し替えてから描き直すと、ちらつきが増えるだけなので。 */
+if(PRERENDER_ROUTE==="streams"&&state.route==="streams"&&!prerenderStampFresh(view)){
+view.removeAttribute("data-prerender");
+view.removeAttribute("data-prerender-limit");
+if(!streams){ensureStreams().then(render).catch(function(){});return;}
+}
+if(PRERENDER_ROUTE==="streams"&&state.route==="streams"&&streamsListStable()&&prerenderStampFresh(view)&&view.getAttribute("data-prerender")==="streams"&&view.children.length){
 if(streams){
 view.removeAttribute("data-prerender");
 PRERENDER_ROUTE="";
