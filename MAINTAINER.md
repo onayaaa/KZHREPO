@@ -99,6 +99,7 @@ design-system/            ui-ux-pro-max 产物
 - **顶栏**：`.wordmark`「葛葉」+ 内联 SVG 蝙蝠（24×16 viewBox，18×12，`--accent`）；404 共用 CSS，改标记两处一起改。
 - **筛选**：桌面 `.filter`+`.filter-panel`（开 120 ms/关 250 ms + 安全三角区）；≤767 用 `.filter-open`+`#filter-sheet` 全屏（`renderFilters()`/`setFilterSheet()` 管焦点/Esc/滚动锁）。每组首项固定「すべて／全部」。
 - **列头/排序**：`.partner-head`（联动/游戏）、`.takes-head`（歌）；五列表共用 `data-act="sortsel"`，sort 入 URL；默认 collabs/games=`h`，其余 `new`；歌页 `songkind` chips（すべて/オリジナル/カバー，写 `c=`）。
+- **图表左侧留白**：窄屏图表字号 14px，`yearlyBars`（年別の配信時間）的 `padL` 必须按最长刻度（`2,000` 这类含千分位）留够——否则标签会越过 viewBox 被 `overflow:hidden` 裁掉；现为 `padL=narrow?56:44`，桌面保持 44、viewBox 仍 820。其他柱状图刻度短，暂用 44。
 - **播放量**：`streams[].vw` 构建写入；卡片 meta 序「日期/时长/种类/播放量」；`viewsText()` ≥1万 1 位小数「万」，否则千分位；`sort=views` 仅 streams、降序、同数按日期、无播放量最后；`notes.views` 仅在有播放量时显示。
 - **卡片备注与平台**：`streams[].fr` 构建期从備考抽出「◯◯枠」（`frame_label()`：去掉平台名与开始时刻，`Twitch k4sen枠、1:34:05~`→`k4sen枠`，`自枠無 …`→`自枠無`，不含「枠」的備考为空），卡片在协作者下一行显示；非 YouTube 且平台已知时，meta 的种类标签与缩略图占位改用平台名（`PLATFORM_LABEL`：Twitch/ニコニコ/ABEMA/X/TwitCasting/Instagram/radiko），`web`/`other` 保持原样。
 - **KPI**：`<a class="kpi">`，配信/时长→streams、歌→songs、大会→events、联动→collabs、订阅→官方 YouTube；記念日只留日期+标题。

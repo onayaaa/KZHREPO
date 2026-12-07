@@ -192,7 +192,8 @@ var CW=viewW(320);
 var narrow=CW<560;
 var padT=30;
 var padB=34;
-var padL=44;
+/* 窄屏は 14px 刻度＋桁区切り（「2,000」）で左端が足りなくなるので広めに取る */
+var padL=narrow?56:44;
 var padR=8;
 var height=220;
 var ih=height-padT-padB;
