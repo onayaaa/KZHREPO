@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "a30901f8";
+var ASSET_V = "dc7194e1";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -63,6 +63,9 @@ var YOUTUBE_TIMELINE={
 var state={
 route:"summary",p:"",y:"",m:"",c:"",t:"",q:"",sort:"new",tab:"events",limit:60,heatYear:"",r:"",n:"",g:"",dy:"",ry:"",};
 var expandedTags=Object.create(null);
+var expandedPlaylists=Object.create(null);
+var playlistLimits=Object.create(null);
+var playlistsLoad=null;
 var dataStamp=0;
 var lastRenderedRoute=null;
 var enterTimer=null;
@@ -149,6 +152,10 @@ if(s.c==="案件")return t("type.anken");
 if(s.c==="公式番組"||s.c==="番組")return t("type.bangumi");
 if(s.k==="live")return t("type.live");
 return s.c||t("type.live");
+}
+var PLATFORM_LABEL={twitch:"Twitch",niconico:"niconico",abema:"ABEMA",x:"X",twitcasting:"TwitCasting",instagram:"Instagram",radiko:"radiko"};
+function platformLabel(p){
+return PLATFORM_LABEL[p]||"";
 }
 function partnerLink(name){
 return"/streams/?p="+encodeURIComponent(name);
@@ -1710,6 +1717,9 @@ var url=s.u||"";
 var thumb=thumbFor(s,"sddefault");
 var eager=typeof i==="number"&&i<3;
 var typeLabel=typeLabelOf(s);
+var plat=platformLabel(s.p);
+/* 非 YouTube は「配信」より平台名のほうが有用なので种类标签を置き換える */
+var tagLabel=plat||typeLabel;
 var id=s.p==="youtube"&&s.v?s.v:"";
 var srcset=id
 ?["mqdefault.jpg 320w","hqdefault.jpg 480w","sddefault.jpg 640w"]
@@ -1718,20 +1728,21 @@ var srcset=id
 :"";
 var media;
 if(thumb){
-media='<a class="card-media" href="'+esc(url||"#")+'" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">'+'<span class="card-placeholder">'+ICON("play")+"<span>"+esc(typeLabel)+"</span></span>"+
+media='<a class="card-media" href="'+esc(url||"#")+'" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">'+'<span class="card-placeholder">'+ICON("play")+"<span>"+esc(tagLabel)+"</span></span>"+
 '<img src="'+thumb+'"'+(srcset?' srcset="'+srcset+'" sizes="(min-width: 1200px) 362px, (min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw"':'')+' width="640" height="360" loading="'+(eager?"eager":"lazy")+'"'+(eager?' fetchpriority="high"':'')+' decoding="async" referrerpolicy="no-referrer" alt=""'+
 ' onerror="this.onerror=null;var s=this.src;this.removeAttribute(\'srcset\');this.src=s.indexOf(\'/maxresdefault.jpg\')>-1?s.replace(\'maxresdefault\',\'sddefault\'):s.replace(\'sddefault\',\'hqdefault\');this.onerror=function(){this.remove();};"'+">"+'<span class="card-touch-play" aria-hidden="true">'+ICON("play")+"</span></a>";
 }else{
-media='<span class="card-media"><span class="card-placeholder">'+ICON("play")+"<span>"+esc(typeLabel)+"</span></span></span>";
+media='<span class="card-media"><span class="card-placeholder">'+ICON("play")+"<span>"+esc(tagLabel)+"</span></span></span>";
 }
 var meta=[esc(fdate(s.d))];
 if(s.m)meta.push(esc(dur(s.m)));
-meta.push(esc(typeLabel));
+meta.push(plat?'<span class="card-platform">'+esc(plat)+"</span>":esc(typeLabel));
 var views=viewsText(s.vw);
 if(views)meta.push(esc(views));
 return('<article class="card'+(url?" is-linked":"")+'">'+media+'<div class="card-body">'+"<h2 class=\"card-title\" lang=\"ja\">"+
 (url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.t)+"</a>":esc(s.t))+"</h2>"+'<p class="card-meta">'+meta.map(function(x){return"<span>"+x+"</span>";}).join("")+"</p>"+
-(s.r&&s.r.length?'<p class="card-partners">'+streamTagsHtml(s)+"</p>":"")+(url
+(s.r&&s.r.length?'<p class="card-partners">'+streamTagsHtml(s)+"</p>":"")+
+(s.fr?'<p class="card-note" lang="ja">'+esc(s.fr)+"</p>":"")+(url
 ?'<div class="card-actions"><a class="card-watch" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(t("video.watch"))+"</a></div>"
 :"")+"</div></article>"
 );
@@ -1788,15 +1799,102 @@ var resultHtml="";
 if(e.result){
 resultHtml='<span class="record-result'+(rk==="champion"?" is-champion":rk==="host"?" is-host":"")+'" lang="ja">'+esc(String(e.result).trim())+"</span>";
 }
+var plSide="";
+if(e.pn){
+var open=!!expandedPlaylists[e.i];
+plSide='<button type="button" class="record-link record-toggle" data-act="pl" data-v="'+esc(e.i)+'" aria-expanded="'+(open?"true":"false")+'" aria-controls="pl-'+esc(e.i)+'">'+esc(t("section.collections"))+'<span class="pl-count">'+esc(t("events.playlistCount",{n:num(e.pn)}))+'</span><span class="record-toggle-caret" aria-hidden="true">'+ICON("chevron-down")+"</span></button>";
+}else if(e.playlist){
+plSide='<a class="record-link" href="'+esc(e.playlist)+'" target="_blank" rel="noopener noreferrer">'+esc(t("section.collections"))+"</a>";
+}
+var panel="";
+if(e.pn){
+var panelBody=open
+?(window.KZ.playlists?playlistPanelHtml(e):'<p class="pl-empty">'+esc(t("events.playlistLoading"))+"</p>")
+:"";
+panel='<div class="record-pl" id="pl-'+esc(e.i)+'"'+(open?"":' hidden')+">"+panelBody+"</div>";
+}
 return('<li class="record has-thumb'+(rk==="champion"?" is-champion":rk==="host"?" is-host":"")+'">'+'<span class="record-date">'+esc(e.dateText||fdate(e.date))+"</span>"+thumbHtml(e.m,e.content||e.result)+
 '<div class="record-main">'+'<h3 class="record-title" lang="ja">'+(e.announce?'<a href="'+esc(e.announce)+'" target="_blank" rel="noopener noreferrer">'+esc(e.name)+"</a>":esc(e.name))+"</h3>"+
-'<span class="record-side">'+resultHtml+(e.playlist
-?'<a class="record-link" href="'+esc(e.playlist)+'" target="_blank" rel="noopener noreferrer">'+esc(t("section.collections"))+"</a>"
-:"")+"</span></div>"+'<p class="record-sub">'+(e.content?'<span><span class="k">'+esc(t("filter.content"))+'</span><span class="v">'+esc(e.content)+"</span></span>":"")+
+'<span class="record-side">'+resultHtml+plSide+"</span></div>"+'<p class="record-sub">'+(e.content?'<span><span class="k">'+esc(t("filter.content"))+'</span><span class="v">'+esc(e.content)+"</span></span>":"")+
 (e.team?'<span><span class="k">'+esc(t("field.team"))+'</span><span class="v">'+esc(e.team)+"</span></span>":"")+
 (e.members.length?'<span><span class="k">'+esc(t("filter.member"))+'</span><span class="v">'+esc(e.members.join("、"))+"</span></span>":"")+
-(e.note?'<span><span class="k">'+esc(t("field.note"))+'</span><span class="v">'+esc(e.note)+"</span></span>":"")+"</p></li>"
+(e.note?'<span><span class="k">'+esc(t("field.note"))+'</span><span class="v">'+esc(e.note)+"</span></span>":"")+"</p>"+panel+"</li>"
 );
+}
+/* 大会の再生リスト（playlists.js はクリック時に初めて読む） */
+function ensurePlaylists(){
+if(window.KZ.playlists)return Promise.resolve();
+if(playlistsLoad)return playlistsLoad;
+playlistsLoad=new Promise(function(resolve,reject){
+var s=document.createElement("script");
+s.src="/assets/data/playlists.js?v="+ASSET_V;
+s.onload=function(){
+resolve();
+};
+s.onerror=function(){
+playlistsLoad=null;
+reject(new Error("playlists"));
+};
+document.body.appendChild(s);
+});
+return playlistsLoad;
+}
+function eventById(id){
+for(var i=0;i<(events||[]).length;i++){
+if(events[i].i===id)return events[i];
+}
+return null;
+}
+function playlistPanelHtml(e){
+var rows=((window.KZ.playlists||{})[e.i]||[]);
+if(!rows.length)return'<p class="pl-empty">'+esc(t("events.playlistFail"))+"</p>";
+var limit=playlistLimits[e.i]||8;
+var shown=rows.slice(0,limit);
+var items=shown.map(function(r){
+var meta=esc(dur(r[2]))+(r[3]?" ／ "+esc(r[3]):"");
+return'<li class="pl-item"><a class="pl-link" href="https://www.youtube.com/watch?v='+esc(r[0])+'" target="_blank" rel="noopener noreferrer">'+
+'<span class="pl-thumb"><img src="https://i.ytimg.com/vi/'+esc(r[0])+"/mqdefault.jpg\" width=\"320\" height=\"180\" loading=\"lazy\" decoding=\"async\" referrerpolicy=\"no-referrer\" alt=\"\""+
+' onerror="this.parentNode.classList.add(\'is-empty\');this.remove();"></span>'+
+'<span class="pl-body"><span class="pl-title" lang="ja">'+esc(r[1])+"</span>"+'<span class="pl-meta">'+meta+"</span></span></a></li>";
+}).join("");
+var more=rows.length>limit
+?'<button type="button" class="pl-more" data-act="plmore" data-v="'+esc(e.i)+'">'+esc(t("events.playlistMore",{n:num(rows.length-limit)}))+"</button>"
+:"";
+var foot=e.playlist
+?'<a class="pl-open" href="'+esc(e.playlist)+'" target="_blank" rel="noopener noreferrer">'+esc(t("events.playlistOpen"))+"</a>"
+:"";
+return'<ul class="pl-list">'+items+"</ul>"+more+foot;
+}
+function togglePlaylist(btn,id){
+var panel=document.getElementById("pl-"+id);
+if(!panel)return;
+var open=btn.getAttribute("aria-expanded")==="true";
+if(open){
+btn.setAttribute("aria-expanded","false");
+delete expandedPlaylists[id];
+panel.hidden=true;
+panel.innerHTML="";
+return;
+}
+btn.setAttribute("aria-expanded","true");
+expandedPlaylists[id]=1;
+panel.hidden=false;
+var paint=function(){
+var p=document.getElementById("pl-"+id);
+if(!p)return;
+p.innerHTML=playlistPanelHtml(eventById(id)||{i:id,playlist:""});
+};
+if(window.KZ.playlists){
+paint();
+return;
+}
+panel.innerHTML='<p class="pl-empty">'+esc(t("events.playlistLoading"))+"</p>";
+ensurePlaylists().then(function(){
+if(expandedPlaylists[id])paint();
+}).catch(function(){
+var p=document.getElementById("pl-"+id);
+if(p)p.innerHTML='<p class="pl-empty">'+esc(t("events.playlistFail"))+"</p>";
+});
 }
 function goodsRow(g){
 return('<li class="record has-thumb">'+'<span class="record-date">'+esc(fdate(g.d))+"</span>"+thumbHtml(g.m,g.k)+'<div class="record-main"><h3 class="record-title" lang="ja">'+(g.u
@@ -2924,6 +3022,17 @@ setState({c:v===state.c?"":v});
 setState({u:v===state.u?"":v});
 }else if(act==="event"){
 setState({n:v===state.n?"":v,limit:60});
+}else if(act==="pl"){
+togglePlaylist(el,v);
+}else if(act==="plmore"){
+var shownBefore=playlistLimits[v]||8;
+playlistLimits[v]=999;
+var pPanel=document.getElementById("pl-"+v);
+if(pPanel){
+pPanel.innerHTML=playlistPanelHtml(eventById(v)||{i:v,playlist:""});
+var pLinks=pPanel.querySelectorAll(".pl-link");
+if(pLinks[shownBefore])pLinks[shownBefore].focus();
+}
 }else if(act==="tags"){
 if(expandedTags[v])delete expandedTags[v];
 else expandedTags[v]=1;

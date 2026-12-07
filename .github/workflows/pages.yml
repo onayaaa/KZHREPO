@@ -55,6 +55,15 @@ jobs:
           key: yt-views-${{ github.run_id }}
           restore-keys: yt-views-
 
+      # 大会の再生リストのキャッシュ（7 日 TTL、tools/playlists.json はコミット済み）。
+      # 更新分はコミットしないので、actions/cache で次回に引き継いで全件再取得を避ける。
+      - name: Restore playlist cache
+        uses: actions/cache@v4
+        with:
+          path: tools/playlists.json
+          key: playlists-${{ github.run_id }}
+          restore-keys: playlists-
+
       - name: Build data from Google Sheet
         env:
           KZ_SHEET_URL: ${{ github.event.inputs.sheet_url }}

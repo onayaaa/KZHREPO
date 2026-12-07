@@ -11,7 +11,7 @@ site/                     Vercel 发布目录
   <route>/index.html      6 个预渲染页（annual/streams/songs/events/collabs/games）
   assets/css|fonts|js     样式、Geist woff2、app/i18n/icons/charts/poster
   assets/js/vendor        SnapDOM 3.9.0（MIT，导出长图时按需加载）
-  assets/data/*.js        生成数据 + build-report.txt（按路由懒加载）
+  assets/data/*.js        生成数据 + build-report.txt（按路由懒加载；playlists.js 仅大会展开时加载）
   sitemap.xml / robots.txt / assets/og/og.png
 tools/build_site.py       xlsx → 数据（openpyxl）
 tools/build_icons.mjs     reicon → icons.js
@@ -43,6 +43,12 @@ design-system/            ui-ux-pro-max 产物
 - 缓存 `.cache/yt-views.json`（`{"ts":epoch,"v":{id:views}}`，TTL 6h，未过期只补新 ID，`--refresh-views` 全量）；CI 用 actions/cache。
 - 取不到保留旧值/留空（前端不显示），失败不阻塞构建；报告第九节记对象数/缓存/请求/成功/缺失（key 不落日志）。
 - 首次配置：Google Cloud 启用该 API → 建 key（只限此 API）→ Secrets 加 `KZ_YT_API_KEY`。
+
+**大会の再生リスト（YouTube 動画一覧，API キー不要）**
+- innertube `browse`（`VL<playlistId>`、WEB/hl=ja）取列表内动画：ID/标题/时长/频道/`配信済み` 徽标；112 本・约 1,200 条。
+- 缓存 `tools/playlists.json`（入库，TTL 7 天，`--refresh-playlists` 全量）；失败沿用旧缓存，报告第十节列失败列表。CI 用 actions/cache 延续（不回写仓库），否则缓存过期后每次构建都要全量重抓（112 本约 1–2 分钟）。
+- 只留带 `配信済み` 的（Shorts/切り抜き/剪辑约占 22%）；某列表一条都判不出时保留全部，避免整页空白。
+- 输出 `site/assets/data/playlists.js`：`{eventId: [[videoId, 标题, 分钟, 频道], …]}`，事件页首次展开再生リスト时才加载（懒加载，不进 `DATA_ROUTES`）。
 
 ## 3. 数据口径（改脚本前必读）
 
@@ -94,6 +100,7 @@ design-system/            ui-ux-pro-max 产物
 - **筛选**：桌面 `.filter`+`.filter-panel`（开 120 ms/关 250 ms + 安全三角区）；≤767 用 `.filter-open`+`#filter-sheet` 全屏（`renderFilters()`/`setFilterSheet()` 管焦点/Esc/滚动锁）。每组首项固定「すべて／全部」。
 - **列头/排序**：`.partner-head`（联动/游戏）、`.takes-head`（歌）；五列表共用 `data-act="sortsel"`，sort 入 URL；默认 collabs/games=`h`，其余 `new`；歌页 `songkind` chips（すべて/オリジナル/カバー，写 `c=`）。
 - **播放量**：`streams[].vw` 构建写入；卡片 meta 序「日期/时长/种类/播放量」；`viewsText()` ≥1万 1 位小数「万」，否则千分位；`sort=views` 仅 streams、降序、同数按日期、无播放量最后；`notes.views` 仅在有播放量时显示。
+- **卡片备注与平台**：`streams[].fr` 构建期从備考抽出「◯◯枠」（`frame_label()`：去掉平台名与开始时刻，`Twitch k4sen枠、1:34:05~`→`k4sen枠`，`自枠無 …`→`自枠無`，不含「枠」的備考为空），卡片在协作者下一行显示；非 YouTube 且平台已知时，meta 的种类标签与缩略图占位改用平台名（`PLATFORM_LABEL`：Twitch/ニコニコ/ABEMA/X/TwitCasting/Instagram/radiko），`web`/`other` 保持原样。
 - **KPI**：`<a class="kpi">`，配信/时长→streams、歌→songs、大会→events、联动→collabs、订阅→官方 YouTube；記念日只留日期+标题。
 - **i18n**：`window.KZI18N`，`P[key]=[ja,zh]`（键只写一次）、`t(key,{var})` 插值；`localStorage["kz-lang"]`；`applyStatic()` 处理 `data-i18n`/`-aria`/`-placeholder`；只译界面，数据保持日文；`dict` getter 兼容旧用法。
 - **图标**：`node tools/build_icons.mjs` 从 reicon 生成（24×24、1.5px、currentColor；路径坐标保留 2 位小数），勿手改；`KZIcon.sprite()` 在 body 首插一次 `<symbol>`，各处以 `<use href="#kz-名">` 引用。
@@ -104,6 +111,7 @@ design-system/            ui-ux-pro-max 产物
 - **共演時間**：联动/概要/个人页直接用 `p.h`/`p.y`（个人页分年柱也读 `p.y`），不在 app.js 按 stream 重算；表中没有的相手显示「0 時間・N 回」属预期。
 - **种类**：`stats.types` 的 live/bangumi/song/clip/short 互斥，合计=总数（3783+480+122+985+102=5472）；`ライブ`/`案件` 是 live 子类；案件=`内容=案件`或备注含「案件」（歌/番組除外）写 `a:1`；`meta.counts.live/hours` 不含番組/歌。
 - **大会/成绩**：`normalize_date_text()` 统一 `2019.11.23–24`；`resultRank()` 先主催、再準優勝，`優勝/1位/チャンピオン/MVP/勝利`=champion；0 件不显示「優勝 N 件」；冠军=朱色实填（标题左朱条保留）、主催=墨色实填、ライブ=空心描边；成绩条主催用与其它成绩相同的墨色阶（0.24）。
+- **大会的再生リスト**：`events[].pn` = 只含配信存档的本数（0 则维持原来的外链）。行右侧「再生リスト（N 本）」按钮（`data-act="pl"`）在行内展开视频列表（缩略图 `mqdefault` + 标题 + 时长 ／ 频道，点击跳 YouTube），`data-act="plmore"` 一次展开全部（首屏 8 条）；状态在 `expandedPlaylists`/`playlistLimits`，`aria-expanded`/`aria-controls` 同步、键盘 Enter/Space 可用；≤767px 隐藏本数、面板拉通整行；懒加载 `playlists.js`，失败显示「无法加载」。
 - **表格/弹窗**：仅日历下月度表常驻；趋势/日别/订阅表用「数値を見る」开 `#data-modal`（内滚、表头 sticky）。
 - **细节**：组合/成员为空留空（不写「ソロ」）；`.more-tags` 常显；数据文本 `lang="ja"`；歌页 `songs[].n` 生成活动筛选（`state.n` 需登记进 parseHash/sameState/currentHash/hasFilters/handleAction/clear）；`songRow(s,true)` 用于联动详情，歌页 `songGroupCard` 不传第二参；封面 `maxresdefault`→`hqdefault`→占位；移动抽屉 `#nav-toggle`+`#site-nav.is-open`（`html.js` 保证无脚本可见）。
 - **返回顶部**：`#to-top` 固定右下，>1 屏出现，无过渡；点击 scrollTo 0 并聚焦 `#main`。
@@ -172,6 +180,8 @@ python -m http.server 8000 --directory site
 - 长图：`/annual/?y=2026` 点「画像で保存」应出弹层；默认「長い画像」1080×10974，可保存/分享；切「4枚+年表」应 5 张预览（4×1080×1350 + 年表长图），只有「5枚を保存」，点击下载 5 个文件，无分享/文案/Alt；年表输出全量。
 - 年表：2018 应有 VTuberデビュー/ChroNoiR結成/にじさんじゲーマーズデビュー/ド葛本社結成 4 个記念日 + 11/26 新衣装；2019 YouTube 仅 11/26；2021 有 09/02 100万 + 10/31 サーニャお披露目 + 12/27；2024 有 04/01 サーニャ新衣装、12/29 EXゲーマーズ；2025 有 06/03 200万 + 06/11/09/28；长图标题年份不换行、meta 一行放下；年表在记录/成绩之后；meta 不出现「配信 N」。
 - 懒加载：每个路由（含直接 URL）都能画出内容；断网/缺文件出现「再试」；hover 预取生效。
+- 大会再生リスト：行内展开/收起、`残り N 本を表示`、列表外链；390/320 无横向溢出、标题不被压成单列（`.record-pl` 移动端 `grid-column:1 / -1` 必须写在基础规则之后）。
+- 人物卡片（配信）：`◯◯枠` 备注行只在有「枠」时出现；Twitch 等非 YouTube 卡片的 meta 与占位显示平台名。
 - 真实渲染回归：本地起服务逐路由检查（jsdom/截图脚本不入库）。
 - 性能：冷启动看 DCL/FCP，首屏不应出现 streams；配信切年份/搜索/弹窗不应有 >100 ms 长任务；字节用 `Get-ChildItem site/assets/js,site/assets/css | Measure-Object Length -Sum`。
 - 不要用 PowerShell `Get-Content/Set-Content` 改含中日文的 UTF-8 文件（会按 GBK 重编码）。

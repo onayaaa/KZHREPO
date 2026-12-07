@@ -21,6 +21,7 @@ import datetime
 import html as htmlmod
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -46,6 +47,19 @@ VIEWS_CACHE = os.path.join(ROOT, ".cache", "yt-views.json")
 YT_API_URL = "https://www.googleapis.com/youtube/v3/videos"
 YT_VIEWS_TTL = 6 * 3600  # 全量刷新间隔（秒）
 YT_VIEWS_BATCH = 50  # videos.list 单次 id 上限
+# 大会の再生リスト一覧：构建时抓一次，写 tools/playlists.json（入库，与 og-images.json 同扱い）。
+# 112 件の大会が再生リストを持つ（2026-12 時点）。API キー不要の innertube browse を使う。
+PLAYLISTS_CACHE = os.path.join(ROOT, "tools", "playlists.json")
+PLAYLISTS_TTL = 7 * 86400
+INNERTUBE_URL = "https://www.youtube.com/youtubei/v1/browse"
+INNERTUBE_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
+INNERTUBE_CLIENT = {
+    "clientName": "WEB",
+    "clientVersion": "2.20240726.00.00",
+    "hl": "ja",
+    "gl": "JP",
+}
+PLAYLISTS_MAX_PAGES = 6  # 1 回の browse で 100 件前後。超过时用 continuation 追加取得。
 REPORT = []
 
 # 线上年册数据源：公開 Google 表格（--google-sheet 时才下载）
@@ -345,6 +359,29 @@ def classify(content, title):
     return "live"
 
 
+# 備考（G 列）から「谁の枠か」だけを取り出す。例:
+#   "椎名唯華枠" -> "椎名唯華枠"
+#   "Twitch k4sen枠、1:34:05~" -> "k4sen枠"（平台名と开始时刻は出さない）
+#   "自枠無 デュオ→ソロ" -> "自枠無"
+FRAME_PLATFORM_PREFIX = re.compile(
+    r"^\s*(?:Twitch|twitch|YouTube|youtube|ニコニコ|niconico|ABEMA|abema|"
+    r"Twitter|X|TwitCasting|twitcasting|Instagram|instagram)\s+"
+)
+FRAME_TOKEN = re.compile(r"([^\s、,，/／]{1,20}枠)")
+
+
+def frame_label(note):
+    """備考から枠ラベルだけを返す（枠でない備考は空文字）。"""
+    s = norm(note)
+    if not s or "枠" not in s:
+        return ""
+    s = FRAME_PLATFORM_PREFIX.sub("", s)
+    if s.startswith("自枠無"):
+        return "自枠無"
+    m = FRAME_TOKEN.search(s)
+    return m.group(1) if m else ""
+
+
 def num(v):
     if isinstance(v, bool):
         return None
@@ -439,6 +476,7 @@ def parse_month_sheet(ws, year, month, ctx):
                 "e": norm(e),
                 "r": partners,
                 "n": norm(g),
+                "fr": frame_label(g),
                 "k": classify(c, b),
                 "g": [],
             }
@@ -839,6 +877,285 @@ def attach_og_images(jobs, refresh=False):
     return stats
 
 
+# ------------------------------------------- 大会の再生リスト（YouTube 動画一覧）
+# 再生リストを持つ大会は 112 件（2026-12 時点）。ページの HTML を解析する代わりに
+# innertube browse（API キー不要）で動画を取る。取得結果は tools/playlists.json に
+# 7 日キャッシュし、失敗したリストは上次のキャッシュをそのまま使う（构建不中断）。
+
+
+def _walk_find(node, key, out=None):
+    """任意の入れ子から key を持つ値を全部集める（順序は JSON の並び順）。"""
+    if out is None:
+        out = []
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == key:
+                out.append(v)
+            _walk_find(v, key, out)
+    elif isinstance(node, list):
+        for v in node:
+            _walk_find(v, key, out)
+    return out
+
+
+def _yt_text(node):
+    if isinstance(node, str):
+        return node
+    if not isinstance(node, dict):
+        return ""
+    if isinstance(node.get("content"), str):
+        return node["content"]
+    if "simpleText" in node:
+        return node["simpleText"]
+    if "runs" in node:
+        return "".join(r.get("text", "") for r in node["runs"])
+    return ""
+
+
+def _dur_minutes(text):
+    m = re.fullmatch(r"(\d+):(\d{2})(?::(\d{2}))?", (text or "").strip())
+    if not m:
+        return 0.0
+    a, b, c = int(m.group(1)), int(m.group(2)), m.group(3)
+    if c is None:
+        return round(a + b / 60.0, 2)
+    return round(a * 60 + b + int(c) / 60.0, 2)
+
+
+def _innertube(body, timeout=25):
+    payload = dict(body)
+    payload["context"] = {"client": dict(INNERTUBE_CLIENT)}
+    req = urllib.request.Request(
+        INNERTUBE_URL + "?key=" + INNERTUBE_KEY,
+        data=json.dumps(payload, separators=(",", ":")).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": OG_UA,
+            "Accept-Language": "ja",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        # 100 件超の再生リストは 1 MB を超える。16 MB まで読めば十分。
+        return json.loads(resp.read(16000000).decode("utf-8", "ignore"))
+
+
+def _playlist_items(data):
+    """browse 応答から再生リスト内の動画を拾う。live=「配信済み」バッジ付き。
+
+    YouTube の一覧は 2024 以降 lockupViewModel、以前的板は playlistVideoRenderer。
+    両方拾っておけば页面改版的其中一方失效时还有兜底。
+    """
+    items = []
+    for lk in _walk_find(data, "lockupViewModel"):
+        meta = (lk.get("metadata") or {}).get("lockupMetadataViewModel") or {}
+        title = _yt_text(meta.get("title", {}))
+        rows = []
+        for block in _walk_find(meta, "contentMetadataViewModel"):
+            for row in block.get("metadataRows", []):
+                parts = [_yt_text(p.get("text", {})) for p in row.get("metadataParts", [])]
+                joined = " ".join([p for p in parts if p]).strip()
+                if joined:
+                    rows.append(joined)
+        duration = ""
+        for badge in _walk_find(lk, "thumbnailBadgeViewModel"):
+            text = badge.get("text", "")
+            if re.fullmatch(r"\d+:\d+(?::\d+)?", (text or "").strip()):
+                duration = text
+                break
+        live = any("配信済み" in r for r in rows)
+        items.append(
+            {
+                "id": lk.get("contentId") or "",
+                "t": title,
+                "m": _dur_minutes(duration),
+                "ch": rows[0] if rows else "",
+                "live": live,
+            }
+        )
+    for pv in _walk_find(data, "playlistVideoRenderer"):
+        items.append(
+            {
+                "id": pv.get("videoId") or "",
+                "t": _yt_text(pv.get("title", {})),
+                "m": _dur_minutes(_yt_text(pv.get("lengthText", {}))),
+                "ch": _yt_text((pv.get("shortBylineText") or {})),
+                "live": "配信済み" in _yt_text(pv.get("videoInfo", {})),
+            }
+        )
+    tokens = []
+    for cont in _walk_find(data, "continuationCommand"):
+        if cont.get("token"):
+            tokens.append(cont["token"])
+    return items, tokens
+
+
+def fetch_playlist_items(pid, timeout=25):
+    """1 本の再生リストを全件取得（最大 PLAYLISTS_MAX_PAGES ページ）。失败时抛异常。"""
+    data = _innertube({"browseId": "VL" + pid}, timeout=timeout)
+    items, tokens = _playlist_items(data)
+    pages = 0
+    while tokens and pages < PLAYLISTS_MAX_PAGES:
+        data = _innertube({"continuation": tokens[0]}, timeout=timeout)
+        more, tokens = _playlist_items(data)
+        if not more:
+            break
+        items.extend(more)
+        pages += 1
+    seen = set()
+    out = []
+    for it in items:
+        vid = it.get("id") or ""
+        if len(vid) != 11 or vid in seen:
+            continue
+        seen.add(vid)
+        out.append(it)
+    return out
+
+
+def _load_playlists_cache():
+    cache = {"ts": 0, "pl": {}}
+    if not os.path.exists(PLAYLISTS_CACHE):
+        return cache
+    try:
+        with open(PLAYLISTS_CACHE, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:
+        return cache
+    if not isinstance(data, dict):
+        return cache
+    ts = data.get("ts")
+    if isinstance(ts, (int, float)) and not isinstance(ts, bool):
+        cache["ts"] = int(ts)
+    raw = data.get("pl")
+    if isinstance(raw, dict):
+        for pid, ent in raw.items():
+            if isinstance(pid, str) and isinstance(ent, dict) and isinstance(ent.get("items"), list):
+                cache["pl"][pid] = ent
+    return cache
+
+
+def _save_playlists_cache(cache):
+    try:
+        tmp = PLAYLISTS_CACHE + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(
+                {"ts": int(cache.get("ts") or 0), "pl": dict(sorted(cache["pl"].items()))},
+                fh,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            )
+            fh.write("\n")
+        os.replace(tmp, PLAYLISTS_CACHE)
+        return True
+    except Exception:
+        return False
+
+
+def attach_playlist_items(events, refresh=False):
+    """大会の再生リストから「配信済み」動画だけ抜き、events[].pn と {eid: rows} を作る。
+
+    返回 info（构建报告用）。rows は [動画ID, タイトル, 分, チャンネル] の配列。
+    """
+    info = {
+        "events": len(events),
+        "with_link": 0,
+        "playlists": 0,
+        "attempted": 0,
+        "fetched": 0,
+        "from_cache": 0,
+        "failed": [],
+        "items": 0,
+        "live": 0,
+        "events_ok": 0,
+        "saved": False,
+        "ts": 0,
+    }
+    by_event = {}
+    pids = []
+    for ev in events:
+        match = re.search(r"[?&]list=([A-Za-z0-9_-]+)", ev.get("playlist") or "")
+        if not match:
+            continue
+        info["with_link"] += 1
+        by_event[ev["i"]] = match.group(1)
+        pids.append(match.group(1))
+    pids = sorted(set(pids))
+    info["playlists"] = len(pids)
+    if not pids:
+        info["out"] = {}
+        return info
+
+    cache = _load_playlists_cache()
+    now = int(time.time())
+    todo = []
+    for pid in pids:
+        ent = cache["pl"].get(pid) or {}
+        fresh = bool(ent.get("items") is not None and (now - int(ent.get("ts") or 0)) < PLAYLISTS_TTL)
+        if refresh or not fresh:
+            todo.append(pid)
+        else:
+            info["from_cache"] += 1
+    info["attempted"] = len(todo)
+
+    if todo:
+        print("playlists: fetching {} list(s)".format(len(todo)))
+
+        def work(pid):
+            err = ""
+            for attempt in range(3):
+                try:
+                    return pid, fetch_playlist_items(pid), ""
+                except Exception as exc:  # 网络/页面结构变化都当作可重试失败
+                    err = "{}: {}".format(type(exc).__name__, exc)
+                    time.sleep(1.5 * (attempt + 1) + random.random())
+            return pid, None, err
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+            for pid, items, err in pool.map(work, todo):
+                if items is None:
+                    info["failed"].append((pid, err))
+                    continue
+                cache["pl"][pid] = {"ts": now, "items": items}
+                info["fetched"] += 1
+        cache["pl"] = {pid: ent for pid, ent in cache["pl"].items() if pid in set(pids)}
+        cache["ts"] = now
+        info["saved"] = _save_playlists_cache(cache)
+
+    out = {}
+    total_items = 0
+    total_live = 0
+    seen_pids = set()
+    for ev in events:
+        pid = by_event.get(ev["i"])
+        if not pid:
+            continue
+        items = (cache["pl"].get(pid) or {}).get("items") or []
+        live = [it for it in items if it.get("live")]
+        if items and not live:
+            # 「配信済み」バッジが取れない＝YouTube 側の表記変更。全部残して空表示を避ける。
+            live = list(items)
+        rows = [
+            [it["id"], it["t"], it["m"], it["ch"]]
+            for it in live
+            if it.get("id") and it.get("t") and it.get("m")
+        ]
+        if pid not in seen_pids:
+            # 複数の大会が同じ再生リストを共有する場合があるので、集計は 1 本 1 回だけ。
+            seen_pids.add(pid)
+            total_items += len(items)
+            total_live += len(live)
+        if rows:
+            out[ev["i"]] = rows
+            ev["pn"] = len(rows)
+            info["events_ok"] += 1
+    info["items"] = total_items
+    info["live"] = total_live
+    info["out"] = out
+    info["ts"] = cache["ts"]
+    return info
+
+
 # ---------------------------------------------------- 播放量（YouTube Data API）
 
 def _load_views_cache():
@@ -1203,6 +1520,7 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     refresh_og_images = "--refresh-og-images" in argv or "--refresh-goods-images" in argv
     refresh_views = "--refresh-views" in argv
+    refresh_playlists = "--refresh-playlists" in argv
     use_google_sheet = "--google-sheet" in argv
     sheet_paths = {}
     years = local_years()
@@ -1327,6 +1645,13 @@ def main(argv=None):
         print("views: {} ids, {} attached, {} missing, {} requests (status: {})".format(
             views_info["ids"], views_info["attached"], views_info["missing"],
             views_info["requests"], views_info["status"]))
+
+    # 大会の再生リスト：配信済み動画だけを取って events[].pn と playlists.js にする
+    pl_info = attach_playlist_items(events, refresh=refresh_playlists)
+    if pl_info["playlists"]:
+        print("playlists: {} list(s), {} event(s) expandable, {} videos ({} live), fetched {} / failed {}".format(
+            pl_info["playlists"], pl_info["events_ok"], pl_info["items"], pl_info["live"],
+            pl_info["fetched"], len(pl_info["failed"])))
 
     # ------------------------------------------------------------- aggregates
     live = [s for s in streams if s["k"] == "live"]
@@ -1641,6 +1966,7 @@ def main(argv=None):
     write_js("partners.js", "partners", partners)
     write_js("songs.js", "songs", songs)
     write_js("events.js", "events", events)
+    write_js("playlists.js", "playlists", pl_info["out"])
     write_js("goods.js", "goods", goods)
     write_js("games.js", "games", games_detail)
     write_streams(streams)
@@ -1770,8 +2096,18 @@ def main(argv=None):
     else:
         log("  状态: 没有可处理的视频")
     log("")
-    log("== 十、输出文件 ==")
-    for name in ("meta.js", "stats.js", "partners.js", "songs.js", "events.js", "goods.js", "streams.js"):
+    log("== 十、再生リスト（大会・企画の動画） ==")
+    log("  リンクあり: {with_link} / {events} 件（ユニーク再生リスト {playlists} 本）".format(**pl_info))
+    log("  取得: 今回 {fetched} 本（キャッシュ {from_cache} 本）| 失敗 {failed}".format(
+        fetched=pl_info["fetched"], from_cache=pl_info["from_cache"], failed=len(pl_info["failed"])))
+    if pl_info["failed"]:
+        for pid, err in pl_info["failed"][:5]:
+            log("    - {}: {}".format(pid, err))
+    log("  動画: 全 {items} 本 / 配信のみ {live} 本（「配信済み」バッジ以外は除外）".format(**pl_info))
+    log("  展開できる大会: {events_ok} 件".format(**pl_info))
+    log("")
+    log("== 十一、输出文件 ==")
+    for name in ("meta.js", "stats.js", "partners.js", "songs.js", "events.js", "playlists.js", "goods.js", "streams.js"):
         p = os.path.join(OUT_DIR, name)
         log("  {:<12} {:>8} KB".format(name, round(os.path.getsize(p) / 1024.0, 1)))
     log("  README: {}".format("、".join(readme_updated) + " の件数表を更新" if readme_updated else "変更なし"))
