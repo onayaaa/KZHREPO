@@ -760,6 +760,79 @@ lines[lines.length-1]=(last.length>1?last.slice(0,-1):"")+"…";
 }
 return lines;
 }
+function fitSegLabels(el){
+var segs=el.querySelectorAll(".gm-seg");
+for(var i=0;i<segs.length;i++){
+var seg=segs[i];
+var span=seg.querySelector("span");
+if(!span)continue;
+var h=seg.clientHeight;
+if(h<16){
+seg.removeChild(span);
+continue;
+}
+var fs=9;
+span.style.fontSize=fs+"px";
+while(fs>8&&span.scrollHeight>h-2){
+fs-=1;
+span.style.fontSize=fs+"px";
+}
+if(span.scrollHeight>h-2)seg.removeChild(span);
+}
+}
+function gameMonths(el,model,year){
+if(!el||!model)return;
+var a=model.a||[];
+var b=model.b||[];
+var o=model.o||[];
+var max=0;
+for(var i=0;i<12;i++){
+var t=(a[i]?a[i][1]:0)+(b[i]?b[i][1]:0)+(o[i]||0);
+if(t>max)max=t;
+}
+if(max<=0){
+el.innerHTML='<p class="skeleton">'+esc(T("annual.gamesEmpty"))+"</p>";
+return;
+}
+var top=max*1.06;
+var step=max>320?100:(max>120?50:25);
+var ticks=[];
+for(var v=0;v<=max+0.001;v+=step)ticks.push(v);
+if(ticks.length<2)ticks.push(step);
+var lines="";
+var axis="";
+for(var ti=0;ti<ticks.length;ti++){
+var pct=ticks[ti]/top*100;
+lines+='<span class="gm-line" style="bottom:'+pct.toFixed(2)+'%"></span>';
+axis+='<span class="gm-tick" style="bottom:'+pct.toFixed(2)+'%">'+num(ticks[ti])+"</span>";
+}
+function unit(){
+return T("chart.hoursUnit");
+}
+function seg(rank,item,cls,m){
+if(!item||!item[0]||!item[1])return"";
+var pct=item[1]/top*100;
+var tip=year+"."+(m<9?"0":"")+(m+1)+" "+item[0]+" "+num(item[1],1)+" "+unit();
+var href="/streams/?y="+year+"&m="+(m+1)+"&c="+encodeURIComponent(item[0]);
+return '<a class="gm-seg '+cls+'" href="'+href+'" style="height:'+pct.toFixed(2)+'%" data-tip="'+esc(tip)+'"><span>'+esc(item[0])+"</span></a>";
+}
+var bars="";
+for(var m=0;m<12;m++){
+var other=o[m]||0;
+var op=other>0?other/top*100:0;
+bars+='<div class="gm-bar">'+seg(1,a[m],"is-a",m)+seg(2,b[m],"is-b",m)+(op>0
+?'<span class="gm-seg is-o" style="height:'+op.toFixed(2)+'%" data-tip="'+esc(T("annual.others")+" "+num(other,1)+" "+unit())+'"></span>'
+:"")+'<span class="gm-m">'+esc(T("filter.monthValue",{m:m+1}))+"</span></div>";
+}
+el.innerHTML='<p class="sr-only" id="chart-gm-title">'+esc(T("annual.gamesMonth")+" "+year)+'</p>'+
+'<p class="sr-only" id="chart-gm-desc">'+esc(T("annual.gamesMonthDesc"))+'</p>'+
+'<div class="gm-wrap"><div class="gm" role="img" aria-labelledby="chart-gm-title chart-gm-desc">'+
+'<span class="gm-unit">'+esc(T("chart.hoursUnit"))+"</span>"+
+'<div class="gm-axis">'+axis+"</div>"+
+'<div class="gm-plot"><div class="gm-grid">'+lines+'</div><div class="gm-bars">'+bars+"</div></div>"+
+"</div></div>";
+fitSegLabels(el);
+}
 function gameTreemap(el,cells,opts){
 if(!el)return;
 var opt=opts||{};
@@ -1236,6 +1309,6 @@ document.addEventListener("focusout",hideTip);
 window.addEventListener("scroll",hideTip,{passive:true});
 }
 return{
-trend:trend,yearlyBars:yearlyBars,heatmap:heatmap,subscribers:subscribers,durationBars:durationBars,songYearBars:songYearBars,yearLine:yearLine,gameTreemap:gameTreemap,partnerScatter:partnerScatter,
+trend:trend,yearlyBars:yearlyBars,heatmap:heatmap,subscribers:subscribers,durationBars:durationBars,songYearBars:songYearBars,yearLine:yearLine,gameMonths:gameMonths,gameTreemap:gameTreemap,partnerScatter:partnerScatter,
 installTooltips:installTooltips,hideTip:hideTip,num:num,hours:hours,esc:esc,ACCENT:ACCENT,};
 })();

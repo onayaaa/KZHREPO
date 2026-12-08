@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "275d3098";
+var ASSET_V = "b941939f";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -2284,7 +2284,7 @@ acc+=pct;
 return{
 year:y,yearly:yearly,months:months,hours:Number(yearly.lh)||0,streams:Number(yearly.live)||0,records:Number(yearly.n)||0,songs:songsInYear.length,originals:originals,covers:covers,events:eventsInYear.length,
 champions:championEvents.length,championEvents:championEvents,hostEvents:hostEvents,liveEvents:liveEvents,timeline:timeline,timelineCounts:timelineCounts,partners:partnerRows.length,topPartners:topPartners,
-otherPartners:{count:restPartners.length,hours:otherPartnerHours},games:gameRows,topGames:topGames,gameCells:gameCells,gameTotal:gameTotal,nonGameHours:nonGameHours,recordsByYear:(stats.recordsByYear||{})[y]||null,
+otherPartners:{count:restPartners.length,hours:otherPartnerHours},games:gameRows,topGames:topGames,gameCells:gameCells,gameTotal:gameTotal,nonGameHours:nonGameHours,gameMonths:(stats.gamesMonthly||{})[y]||null,recordsByYear:(stats.recordsByYear||{})[y]||null,
 peak:peak,dates:{start:start,end:end,partial:partial},lastSub:lastSub,subGain:subGain,yoy:yoy,results:results,resultTotal:resultTotal,};
 }
 function annualSummary(d){
@@ -2366,7 +2366,7 @@ year:d.year,period:showPeriod?fdate(d.dates.start)+"–"+fdate(d.dates.end):"",p
 numbers:{title:t("annual.section.numbers"),items:posterFacts(d)},
 months:{title:t("annual.section.shape"),meta:hoursText(d.hours),unit:t("chart.hoursUnit"),peakLabel:d.peak?t("chart.yearPeak",{m:d.peak.m,h:num(d.peak.lh,1)}):"",rows:d.months},
 games:{title:t("annual.games"),meta:hoursText(d.gameTotal),total:d.gameTotal,rows:d.gameCells,note:t("annual.gamesNote")},
-partners:{title:t("annual.partners"),meta:t("annual.partnersMeta"),rows:d.topPartners,read:t("annual.partnersRead"),note:t("annual.partnersNote"),other:d.otherPartners.count>0?t("annual.otherPartners",{n:num(d.otherPartners.count),h:hoursText(d.otherPartners.hours)}):""},
+partners:{title:t("annual.partners"),meta:t("annual.partnersMeta"),rows:d.topPartners,read:t("annual.partnersRead"),note:annualPartnersRule(d.year),other:d.otherPartners.count>0?t("annual.otherPartners",{n:num(d.otherPartners.count),h:hoursText(d.otherPartners.hours)}):""},
 results:{title:t("annual.results"),meta:t("annual.resultsTotal",{n:num(d.resultTotal)}),rows:d.results,note:t("annual.resultsNote")},
 records:{title:t("annual.section.records"),rows:posterRecords(d)},
 timeline:{title:t("annual.timeline"),meta:posterTimelineMeta(d),rows:d.timeline.map(function(ev){return{date:ev.dateText,kind:ev.kind,kindLabel:t("annual.timeline."+ev.kind),name:ev.name};})},
@@ -2443,6 +2443,10 @@ cells.push(recordCell(t("record.streak"),num(r.streak.days)+" "+esc(t("record.da
 }
 return cells.length?'<div class="facts-grid annual-records">'+cells.join("")+"</div>":"";
 }
+function annualPartnersRule(year){
+/* 2023 以后取「联动20XX」表，不再按配信长度自算，2018–2022 的注释只在那些年显示 */
+return t(Number(year)<=2022?"annual.partnersNoteOld":"annual.partnersNote");
+}
 function viewAnnual(){
 var years=annualYears();
 if(!years.length){
@@ -2480,10 +2484,15 @@ recordCell(t("annual.f.hours"),esc(hoursText(d.hours)),hoursSub),recordCell(t("a
 ),];
 var gameBlock;
 if(d.gameCells.length>=4){
-gameBlock='<div class="annual-games-block">'+'<div class="annual-subhead"><h3>'+esc(t("annual.games"))+"</h3>"+'<span class="annual-subhead-meta">'+esc(hoursText(d.gameTotal))+"</span></div>"+
+gameBlock='<div class="annual-games-block">'+
 '<div class="annual-wide annual-treemap"><div class="chart" id="chart-games"></div></div>'+'<p class="annual-note">'+esc(t("annual.gamesNote"))+"</p></div>";
 }else{
 gameBlock='<p class="annual-note">'+esc(t("annual.gamesEmpty"))+"</p>";
+}
+var gameMonthBlock="";
+if(d.gameMonths&&d.gameCells.length>=4){
+gameMonthBlock='<div class="annual-games-block">'+'<div class="annual-subhead"><h3>'+esc(t("annual.gamesMonth"))+"</h3></div>"+
+'<div class="annual-wide"><div class="chart" id="chart-games-month"></div></div>'+"</div>";
 }
 var otherPartners=d.otherPartners.count>0
 ?'<p class="annual-other-row">'+esc(t("annual.otherPartners",{n:num(d.otherPartners.count),h:hoursText(d.otherPartners.hours)}))+"</p>"
@@ -2500,16 +2509,16 @@ var timelineMeta=[
 return t("annual.timeline."+x.key)+" "+num(x.count);
 })
 .join(t("annual.metaSep"));
-return(pageHead("page.annual",annualRangeText(),["notes.annualRule","notes.partnersOld"])+'<div class="annual-tools">'+annualYearsChipsHtml(year)+
+return(pageHead("page.annual",annualRangeText(),Number(year)<=2022?["notes.annualRule","notes.partnersOld"]:["notes.annualRule"])+'<div class="annual-tools">'+annualYearsChipsHtml(year)+
 '<button type="button" class="btn btn-ghost annual-export" data-act="annualexport">'+esc(t("annual.exportOpen"))+'</button>'+
 '<span class="annual-export-status" role="status" aria-live="polite"></span></div>'+'<article class="annual" aria-labelledby="annual-year">'+'<div class="annual-head">'+
 '<h2 class="annual-year" id="annual-year">'+esc(d.year)+"</h2>"+'<div class="annual-head-body">'+'<p class="annual-period">'+esc(fdate(d.dates.start)+"–"+fdate(d.dates.end))+(d.dates.partial
 ?' <span class="annual-partial">'+esc(t("annual.inProgress"))+"</span>"
 :"")+"</p>"+'<p class="annual-summary">'+esc(annualSummary(d))+"</p>"+"</div></div>"+'<section class="section">'+'<div class="section-head"><h2>'+esc(t("annual.section.numbers"))+"</h2></div>"+
 '<div class="facts-grid annual-facts">'+facts.join("")+"</div></section>"+'<section class="section">'+'<div class="section-head"><h2>'+esc(t("annual.section.shape"))+"</h2></div>"+'<div class="chart" id="chart-annual"></div></section>'+'<section class="section">'+
-'<div class="section-head"><h2>'+esc(t("annual.section.breakdown"))+"</h2></div>"+gameBlock+"</section>"+'<section class="section">'+'<div class="section-head annual-section-head"><h2>'+esc(t("annual.partners"))+"</h2>"+
+'<div class="section-head annual-section-head"><h2>'+esc(t("annual.games"))+'</h2><span class="annual-subhead-meta">'+esc(hoursText(d.gameTotal))+"</span></div>"+gameBlock+gameMonthBlock+"</section>"+'<section class="section">'+'<div class="section-head annual-section-head"><h2>'+esc(t("annual.partners"))+"</h2>"+
 '<span class="annual-subhead-meta">'+esc(partnersMeta)+"</span></div>"+'<div class="annual-wide annual-scatter"><div class="chart" id="chart-partners"></div></div>'+otherPartners+
-'<p class="annual-note">'+esc(t("annual.partnersRead"))+"</p>"+'<p class="annual-note">'+esc(t("annual.partnersNote"))+"</p></section>"+'<section class="section">'+
+'<p class="annual-note">'+esc(t("annual.partnersRead"))+"</p>"+'<p class="annual-note">'+esc(annualPartnersRule(d.year))+"</p></section>"+'<section class="section">'+
 '<div class="section-head"><h2>'+esc(t("annual.section.records"))+"</h2></div>"+records+results+
 "</section>"+'<section class="section">'+
 '<div class="section-head"><h2>'+esc(t("annual.timeline"))+"</h2>"+'<span class="annual-subhead-meta">'+esc(timelineMeta)+"</span></div>"+timelineHtml+"</section></article>"
@@ -2715,6 +2724,13 @@ var hb=state.y?(b.y[state.y]||[0,0])[1]:b.h;
 return hb-ha;
 });
 }
+function gameYearPartners(g,y){
+/* 构建时写入的 g.py: {年: [[名前, 本数, 時間], …]}（その年の上位 8 人） */
+var rows=(g.py&&g.py[y])||[];
+return rows.map(function(r){
+return{n:r[0],s:r[1],h:r[2]};
+});
+}
 function gameDetail(g){
 var y=state.y;
 var stat=y?g.y[y]||[0,0]:[g.s,g.h];
@@ -2743,20 +2759,21 @@ return s.k==="live"&&s.c===g.n&&(!y||s.d.slice(0,4)===y);
 .sort(function(a,b){return a.d>b.d?-1:1;})
 .slice(0,6);
 }
-var maxP=g.p&&g.p.length?g.p[0].h:1;
+var partners=y?gameYearPartners(g,y):(g.p||[]);
+var maxP=partners.length?partners[0].h:1;
 return('<div class="page-head page-head--detail">'+'<div class="page-head-main">'+'<h1 lang="ja">'+esc(g.n)+"</h1>"+pageNote()+"</div>"+
 (y?'<span class="page-meta">'+esc(t("partner.yearOption",{y:y}))+"</span>":"")+"</div>"+'<div class="stat-line">'+"<span>"+esc(t("game.liveCount"))+" <b>"+num(stat[0])+"</b></span>"+
 "<span>"+esc(t("game.hours"))+" <b>"+esc(hoursText(stat[1]))+"</b></span>"+"<span>"+esc(t("game.first"))+" <b>"+esc(fdate(g.l))+"</b></span>"+"<span>"+esc(t("game.last"))+" <b>"+esc(fdate(g.f))+"</b></span>"+
 "</div>"+chipsHtml(yearItems,"year",state.y)+'<div class="bar-list bar-list--detail" style="margin-top:var(--s6)">'+miniBars+"</div>"+'<div class="detail-actions">'+
-'<button type="button" class="btn btn-primary" data-act="gamefilter" data-v="'+esc(g.n)+'">'+esc(t("game.filter"))+"</button>"+'<a class="btn-text" href="/games/">'+esc(t("game.back"))+"</a></div>"+(g.p&&g.p.length
-?'<section class="section"><div class="section-head"><h2>'+esc(t("game.topPartners"))+"</h2></div>"+'<div class="partners">'+g.p
+'<button type="button" class="btn btn-primary" data-act="gamefilter" data-v="'+esc(g.n)+'">'+esc(t("game.filter"))+"</button>"+'<a class="btn-text" href="/games/">'+esc(t("game.back"))+"</a></div>"+(partners.length
+?'<section class="section"><div class="section-head"><h2>'+esc(t("game.topPartners"))+"</h2></div>"+'<div class="partners">'+partners
 .map(function(p){
 return('<a class="partner-row" href="'+partnerLink(p.n)+'">'+'<span class="p-name" lang="ja">'+esc(p.n)+"</span>"+'<span class="p-metrics">'+esc(hoursText(p.h))+" ／ "+num(p.s)+" "+esc(t("unit.times"))+"</span>"+
 '<span class="p-more"></span><span class="p-bar"><i style="width:'+Math.max(2,(p.h/(maxP||1))*100).toFixed(1)+'%"></i></span></a>'
 );
 })
 .join("")+"</div></section>"
-:"")+'<section class="section"><div class="section-head"><h2>'+esc(t("game.recent"))+"</h2>"+'<span class="section-link">'+esc(t("partner.recentCount",{total:num(stat[0]),shown:num(recent.length)}))+"</span></div>"+
+:(y?'<section class="section"><div class="section-head"><h2>'+esc(t("game.topPartners"))+"</h2></div>"+'<p class="empty">'+esc(t("game.partnersEmpty"))+"</p></section>":""))+'<section class="section"><div class="section-head"><h2>'+esc(t("game.recent"))+"</h2>"+'<span class="section-link">'+esc(t("partner.recentCount",{total:num(stat[0]),shown:num(recent.length)}))+"</span></div>"+
 (recent.length
 ?'<div class="card-grid">'+recent.map(streamCard).join("")+"</div>"
 :'<p class="empty">'+esc(t("skeleton.streams"))+"</p>")+"</section>"
@@ -2904,6 +2921,9 @@ total:d.hours,});
 if(Charts.gameTreemap&&d.gameCells.length>=4){
 Charts.gameTreemap(document.getElementById("chart-games"),d.gameCells,{year:d.year,total:d.gameTotal}
 );
+}
+if(Charts.gameMonths&&d.gameMonths&&d.gameCells.length>=4){
+Charts.gameMonths(document.getElementById("chart-games-month"),d.gameMonths,d.year);
 }
 if(Charts.partnerScatter&&d.topPartners.length>=4){
 Charts.partnerScatter(document.getElementById("chart-partners"),d.topPartners,{year:d.year}

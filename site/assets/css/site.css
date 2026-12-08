@@ -597,6 +597,28 @@ body{color:var(--print-ink);background:var(--print-paper)}
 .annual-partial{color:var(--ink-3)}
 .annual-summary{max-width:64ch;margin:var(--s3) 0 0;font-size:16px;line-height:1.8;color:var(--ink-2)}
 .annual-games-block{margin-bottom:var(--s8)}
+.gm-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:var(--s2)}
+.gm{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);min-width:0;margin-top:18px}
+.gm-unit{position:absolute;left:34px;top:-16px;font-size:10px;color:var(--ink-3);letter-spacing:0}
+.gm-axis{position:relative;height:276px}
+.gm-tick{position:absolute;right:6px;transform:translateY(50%);font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.gm-plot{position:relative;height:300px;padding-bottom:24px}
+.gm-grid{position:absolute;inset:0 0 24px 0;pointer-events:none}
+.gm-line{position:absolute;left:0;right:0;border-top:1px dashed var(--line-soft)}
+.gm-bars{position:absolute;inset:0 0 24px 0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;border-left:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
+.gm-bar{position:relative;display:flex;flex-direction:column-reverse;height:100%}
+.gm-seg{display:flex;align-items:center;justify-content:center;width:100%;overflow:hidden;padding:0 3px;text-decoration:none;border-top:1px solid var(--bg)}
+.gm-seg span{display:block;overflow:hidden;font-size:9px;line-height:1.1;text-align:center;color:var(--bg);word-break:normal;overflow-wrap:break-word}
+.gm-seg.is-a{background:var(--bar-fill)}
+.gm-seg.is-b{background:var(--bar)}
+.gm-seg.is-o{background:var(--line-strong)}
+.gm-seg.is-a span,.gm-seg.is-b span{color:var(--bg)}
+.gm-seg:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+a.gm-seg:hover{box-shadow:inset 0 0 0 1px var(--ink-3)}
+.gm-m{position:absolute;left:0;right:0;bottom:-22px;text-align:center;font-size:11px;color:var(--ink-3)}
+@media (max-width: 767px){
+.gm{min-width:720px}
+}
 .annual-wide{width:100%;overflow:visible}
 .annual-wide .chart,.annual-wide svg{width:100%;min-width:0}
 .chart .tm-cell{fill:var(--ink);stroke:var(--line-strong);stroke-width:1}

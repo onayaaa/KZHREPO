@@ -1746,13 +1746,16 @@ def main(argv=None):
             continue
         g = game_map.setdefault(
             name,
-            {"n": name, "s": 0, "h": 0.0, "l": "", "f": "", "y": defaultdict(lambda: [0, 0.0]), "p": defaultdict(lambda: [0, 0.0])},
+            {"n": name, "s": 0, "h": 0.0, "l": "", "f": "", "y": defaultdict(lambda: [0, 0.0]), "ym": defaultdict(lambda: [0, 0.0]), "p": defaultdict(lambda: [0, 0.0]), "py": defaultdict(lambda: defaultdict(lambda: [0, 0.0]))},
         )
         g["s"] += 1
         g["h"] += s["m"] / 60.0
         yr = s["d"][:4]
+        ym = s["d"][:7]
         g["y"][yr][0] += 1
         g["y"][yr][1] += s["m"] / 60.0
+        g["ym"][ym][0] += 1
+        g["ym"][ym][1] += s["m"] / 60.0
         if not g["l"] or s["d"] < g["l"]:
             g["l"] = s["d"]
         if s["d"] > g["f"]:
@@ -1760,6 +1763,9 @@ def main(argv=None):
         for nm in s["r"]:
             g["p"][nm][0] += 1
             g["p"][nm][1] += s["m"] / 60.0
+            # 年份筛选时的「よく一緒に遊ぶ相手」用（年 → 相手 → [本数, 分]）
+            g["py"][yr][nm][0] += 1
+            g["py"][yr][nm][1] += s["m"] / 60.0
     games_detail = []
     # ゲーム页は「1 時間以上プレイした単一タイトル」を出し、前端は 60 件ずつ「さらに表示」する。
     # 0 分の告知・VTR・CM など（内容欄がゲーム名でない行）を落とすための下限。
@@ -1778,8 +1784,36 @@ def main(argv=None):
                     {"n": n, "s": v[0], "h": round(v[1], 1)}
                     for n, v in sorted(g["p"].items(), key=lambda kv: (-kv[1][1], -kv[1][0]))[:8]
                 ],
+                # 年別ページ用：年ごとの上位 8 人（[名前, 本数, 時間] の配列でサイズを抑える）
+                "py": {
+                    yr: [
+                        [n, v[0], round(v[1], 1)]
+                        for n, v in sorted(vals.items(), key=lambda kv: (-kv[1][1], -kv[1][0]))[:8]
+                    ]
+                    for yr, vals in sorted(g["py"].items())
+                },
             }
         )
+
+    # 年度页「月別のゲーム」用：各年の各月トップ 2 タイトル＋その他。
+    # games_detail と同じ「1 時間以上」のゲームだけを対象にする（非ゲーム・雑談は含めない）。
+    games_monthly = {}
+    for y in range(min(years), max(years) + 1):
+        a_list, b_list, o_list = [], [], []
+        for m in range(1, 13):
+            ym = "{}-{:02d}".format(y, m)
+            rows = [
+                (g["n"], g["ym"][ym][1], g["ym"][ym][0])
+                for g in game_map.values()
+                if g["h"] >= 1.0 and g["ym"].get(ym) and g["ym"][ym][1] > 0
+            ]
+            rows.sort(key=lambda kv: (-kv[1], -kv[2]))
+            a = [rows[0][0], round(rows[0][1], 1)] if rows else ["", 0.0]
+            b = [rows[1][0], round(rows[1][1], 1)] if len(rows) > 1 else ["", 0.0]
+            a_list.append(a)
+            b_list.append(b)
+            o_list.append(round(sum(r[1] for r in rows[2:]), 1))
+        games_monthly[str(y)] = {"a": a_list, "b": b_list, "o": o_list}
 
     partner_map = defaultdict(
         lambda: {"n": "", "s": 0, "h": 0.0, "so": 0, "ev": 0, "l": "", "f": "", "y": defaultdict(lambda: [0, 0.0]), "yc": defaultdict(int)}
@@ -1793,7 +1827,9 @@ def main(argv=None):
             # 年度总结的「コラボ本数」：切片（clip）と番組（公式番組/番組）を除く。Shorts は含める。
             if s["k"] != "clip" and not (s["k"] == "live" and s["c"] in ("公式番組", "番組")):
                 p["yc"][s["d"][:4]] += 1
-            if s["k"] == "live":
+            # 年度总结「よくコラボする相手」の時間は番組（公式番組/番組）を含めない。
+            # 2023 年以后取「联动20XX」表的值，这里只影响 2022 以前的自算口径。
+            if s["k"] == "live" and s["c"] not in ("公式番組", "番組"):
                 p["h"] += s["m"] / 60.0
                 p["y"][s["d"][:4]][1] += s["m"] / 60.0
             if not p["l"] or s["d"] < p["l"]:
@@ -1930,6 +1966,7 @@ def main(argv=None):
         "records": records,
         "recordsByYear": records_by_year,
         "games": games,
+        "gamesMonthly": games_monthly,
         "types": [
             {"k": "live", "n": len(live_only), "h": round(sum(s["m"] for s in live_only) / 60.0, 1)},
             {"k": "clip", "n": len(clips), "h": round(sum(s["m"] for s in clips) / 60.0, 1)},
