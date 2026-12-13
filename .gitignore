@@ -13,3 +13,6 @@ Thumbs.db
 
 .vercel
 .env*
+
+.mnemon/
+node_modules/

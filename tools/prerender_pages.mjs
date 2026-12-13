@@ -19,17 +19,36 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-// puppeteer-core は常設依存にしていない。必要なら `npm i puppeteer-core` するか、
-// PUPPETEER_CORE にそのディレクトリを渡す（CI では走らせない）。
-// puppeteer は描画するときだけ読む。--check は CI（ブラウザ無し）で走るため、
-// ここで require すると MODULE_NOT_FOUND で落ちてしまう。
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+// puppeteer-core は常設依存にしていない（CI では走らせない）。描画するときだけ読む。
+// --check はブラウザ無しで走るので、ここで require してはいけない。
+// 解決順: PUPPETEER_CORE → 通常の node_modules → リポジトリ内 .tmp/pptr。
 let puppeteer = null;
 function needPuppeteer() {
-  if (!puppeteer) puppeteer = require(process.env.PUPPETEER_CORE || 'puppeteer-core');
-  return puppeteer;
+  if (puppeteer) return puppeteer;
+  const candidates = [
+    process.env.PUPPETEER_CORE,
+    'puppeteer-core',
+    path.join(ROOT, '.tmp', 'pptr', 'node_modules', 'puppeteer-core'),
+    path.join(ROOT, 'node_modules', 'puppeteer-core'),
+  ].filter(Boolean);
+  for (const c of candidates) {
+    try {
+      puppeteer = require(c);
+      return puppeteer;
+    } catch {
+      /* 次の候補へ */
+    }
+  }
+  throw new Error(
+    'puppeteer-core が見つかりません。どちらかで入れてから再実行してください:\n' +
+      '    npm i --no-save puppeteer-core\n' +
+      '  もしくは既にどこかに入っている場合:\n' +
+      '    set PUPPETEER_CORE=<.../node_modules/puppeteer-core>   (PowerShell: $env:PUPPETEER_CORE="...")\n' +
+      '  試した場所: ' + candidates.join(' / '),
+  );
 }
-
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const argVal = (name, fallback) => {
   const i = process.argv.indexOf('--' + name);
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;

@@ -32,7 +32,17 @@ import urllib.request
 from collections import Counter, OrderedDict, defaultdict
 from urllib.parse import urlencode, urljoin, urlsplit
 
-import openpyxl
+try:
+    import openpyxl
+except ImportError:  # pragma: no cover - 環境依存のセットアップ案内
+    raise SystemExit(
+        "openpyxl が見つかりません。次のどちらかで入れてから再実行してください:\n"
+        "\n"
+        "    python -m pip install openpyxl\n"
+        "\n"
+        "  pip が使えない環境なら、DSH 同梱の python（openpyxl 3.1 入り）で同じコマンドを実行できます:\n"
+        "    \"<DSH_INSTALL>\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe\" tools\\build_site.py\n"
+    )
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "kzhdata")
