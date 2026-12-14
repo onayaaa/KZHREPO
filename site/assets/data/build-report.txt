@@ -1,6 +1,6 @@
 sitemap.xml: D:\DSH\KZHREPO\site\sitemap.xml
 葛葉仓库 2018-2026 → 站点数据 构建报告
-生成时间: 2026-12-13
+生成时间: 2026-12-14
 数据区间: 2018-03-08 〜 2026-12-13
 
 == 一、各文件解析情况 ==
@@ -81,7 +81,7 @@ sitemap.xml: D:\DSH\KZHREPO\site\sitemap.xml
 == 八、画像（og:image） ==
   グッズ: 取得 199 / リンク 222 件（全 223 件）
   大会・企画: 取得 131 / リンク 167 件（全 219 件）
-  今回の新規取得: 63 ページ
+  今回の新規取得: 0 ページ
   取得不可の主なホスト(グッズ): collabo.karaokemanekineko.jp=3, shop.nijisanji.jp=3, pubgmobile.jp=2, www.round1.co.jp=1, www.at-raku.com=1
   取得不可の主なホスト(大会): www.youtube.com=17, crcup.jp=14, vtuber-esports.jp=2, beast-cup.com=1, playpoints.withgoogle.com=1
   画像は各リンク先の og:image を保存し、ブラウザで直リンク表示（ダウンロードなし）。
@@ -90,17 +90,18 @@ sitemap.xml: D:\DSH\KZHREPO\site\sitemap.xml
   对象: 5000 行 / 4997 个唯一 ID
   缓存: 前 0 条 → 后 0 条 | 上次全量刷新: 未执行
   附着: 0 行 / 未取得 5000 行 | 本次请求 0 次、取得 0 条
+  可访问状态: 公開中 0 / 非公開 0 / 削除済み 0 / 未確認 5000
   状态: 未设置 KZ_YT_API_KEY，只使用缓存（0 条可用）
 
 == 十、再生リスト（大会・企画の動画） ==
   リンクあり: 114 / 219 件（ユニーク再生リスト 113 本）
-  取得: 今回 1 本（キャッシュ 112 本）| 失敗 0
+  取得: 今回 0 本（キャッシュ 113 本）| 失敗 0
   動画: 全 1197 本 / 配信のみ 936 本（「配信済み」バッジ以外は除外）
   展開できる大会: 114 件
 
 == 十一、输出文件 ==
   meta.js          28.1 KB
-  stats.js         74.8 KB
+  stats.js         74.9 KB
   partners.js     126.5 KB
   songs.js         67.3 KB
   events.js        81.9 KB

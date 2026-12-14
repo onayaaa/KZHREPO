@@ -1169,8 +1169,12 @@ def attach_playlist_items(events, refresh=False):
 # ---------------------------------------------------- 播放量（YouTube Data API）
 
 def _load_views_cache():
-    """读取 .cache/yt-views.json；缺失或损坏时返回空缓存（不抛异常）。"""
-    cache = {"ts": 0, "v": {}, "corrupt": False}
+    """读取 .cache/yt-views.json；缺失或损坏时返回空缓存（不抛异常）。
+
+    v:  视频 ID → 播放量
+    av: 视频 ID → "ok" | "private" | "deleted"（只有 API 成功判定过的 ID 才在）
+    """
+    cache = {"ts": 0, "v": {}, "av": {}, "avts": 0, "corrupt": False}
     if not os.path.exists(VIEWS_CACHE):
         return cache
     try:
@@ -1185,6 +1189,9 @@ def _load_views_cache():
     ts = data.get("ts")
     if isinstance(ts, (int, float)) and not isinstance(ts, bool):
         cache["ts"] = int(ts)
+    avts = data.get("avts")
+    if isinstance(avts, (int, float)) and not isinstance(avts, bool):
+        cache["avts"] = int(avts)
     raw = data.get("v")
     if isinstance(raw, dict):
         for vid, n in raw.items():
@@ -1195,6 +1202,11 @@ def _load_views_cache():
                 and n >= 0
             ):
                 cache["v"][vid] = n
+    raw_av = data.get("av")
+    if isinstance(raw_av, dict):
+        for vid, st in raw_av.items():
+            if isinstance(vid, str) and st in ("ok", "private", "deleted"):
+                cache["av"][vid] = st
     return cache
 
 
@@ -1207,7 +1219,12 @@ def _save_views_cache(cache):
         tmp = VIEWS_CACHE + ".tmp"
         with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(
-                {"ts": int(cache.get("ts") or 0), "v": cache.get("v") or {}},
+                {
+                    "ts": int(cache.get("ts") or 0),
+                    "v": cache.get("v") or {},
+                    "av": cache.get("av") or {},
+                    "avts": int(cache.get("avts") or 0),
+                },
                 fh,
                 ensure_ascii=False,
                 separators=(",", ":"),
@@ -1223,13 +1240,19 @@ def _save_views_cache(cache):
 def fetch_youtube_views(ids, key, timeout=20):
     """按 50 个 ID 一批取 statistics.viewCount。
 
-    返回 (results, error, requests)。error 已脱敏（不含 key / 完整 URL）；
-    任一批次失败时中止后续批次，保留已成功取到的部分。
+    返回 (results, found, missing, error, requests)：
+    - results: {id: 播放量}（有统计数字的）
+    - found:   响应里出现的 id 集合（视频存在、公开可访问）
+    - missing: 请求了但响应里没有的 id（已删除 / 非公开 / 不可访问）
+    - error 已脱敏（不含 key / 完整 URL）；任一批次失败时中止后续批次，
+      保留已成功取到的部分（此时 missing 不完整，调用方不要当成全量结果）。
     """
     results = {}
+    found = set()
+    missing = []
     requests = 0
     if not ids or not key:
-        return results, "", 0
+        return results, found, missing, "", 0
     for start in range(0, len(ids), YT_VIEWS_BATCH):
         chunk = ids[start:start + YT_VIEWS_BATCH]
         query = urlencode(
@@ -1251,33 +1274,75 @@ def fetch_youtube_views(ids, key, timeout=20):
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 payload = json.loads(resp.read(2000000).decode("utf-8", "ignore"))
         except urllib.error.HTTPError as exc:
-            return results, "HTTP {}（第 {} 批起中止）".format(exc.code, requests), requests
+            return results, found, missing, "HTTP {}（第 {} 批起中止）".format(exc.code, requests), requests
         except Exception as exc:
-            return results, "{}（第 {} 批起中止）".format(type(exc).__name__, requests), requests
+            return results, found, missing, "{}（第 {} 批起中止）".format(type(exc).__name__, requests), requests
         items = payload.get("items") if isinstance(payload, dict) else None
         if not isinstance(items, list):
-            return results, "响应格式异常（第 {} 批起中止）".format(requests), requests
+            return results, found, missing, "响应格式异常（第 {} 批起中止）".format(requests), requests
+        got = set()
         for item in items:
             if not isinstance(item, dict):
                 continue
             vid = item.get("id")
+            if not isinstance(vid, str) or not vid:
+                continue
+            got.add(vid)
             stats = item.get("statistics")
             raw = stats.get("viewCount") if isinstance(stats, dict) else None
             try:
                 n = int(raw)
             except (TypeError, ValueError):
                 continue
-            if isinstance(vid, str) and vid and n >= 0:
+            if n >= 0:
                 results[vid] = n
+        found.update(got)
+        missing.extend(vid for vid in chunk if vid not in got)
         time.sleep(0.05)
-    return results, "", requests
+    return results, found, missing, "", requests
+
+
+# oEmbed で「非公開」と「削除/利用不可」を分けるための補助。
+# 200=そのまま視聴可、401/403=非公開・メンバー限定など、404/410=削除・存在しない。
+# 通常の公開動画でも 401 になるのは「埋め込み禁止」だけなので、API で欠落した ID にだけ使う。
+def _oembed_state(vid, timeout=10):
+    url = "https://www.youtube.com/oembed?" + urlencode(
+        {"url": "https://www.youtube.com/watch?v=" + vid, "format": "json"}
+    )
+    req = urllib.request.Request(url, headers={"User-Agent": OG_UA, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            resp.read(2048)
+            return "ok"
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            return "private"
+        if exc.code in (400, 404, 410):
+            return "deleted"
+        return ""
+    except Exception:
+        return ""
+
+
+def classify_missing_youtube(ids):
+    """对 API 缺失的 ID 做一次 oEmbed 分类；取不到结果的 ID 不写入。"""
+    out = {}
+    if not ids:
+        return out
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        for vid, st in zip(ids, pool.map(_oembed_state, ids)):
+            if st:
+                out[vid] = st
+    return out
 
 
 def attach_view_counts(streams, refresh=False):
-    """为 streams 中的 YouTube 行补 vw（播放量）。
+    """为 streams 中的 YouTube 行补 vw（播放量）与 av（可访问状态）。
 
     - 缓存新鲜时只补抓缓存里没有的新视频；超过 TTL 或 refresh 时全量刷新。
-    - 无 key 时只读缓存；API 失败保留旧缓存，构建继续。
+    - 无 key 时只读缓存（av 也来自缓存）；API 失败保留旧缓存，构建继续。
+    - av: "ok"（API 返回）/ "private"（API 缺失且 oEmbed 401/403）/
+          "deleted"（API 缺失且 oEmbed 400/404/410）；判不出来的不写。
     """
     rows = [s for s in streams if s.get("p") == "youtube" and s.get("v")]
     ids = sorted({s["v"] for s in rows})
@@ -1295,6 +1360,8 @@ def attach_view_counts(streams, refresh=False):
         "ts": 0,
         "saved": False,
         "corrupt": False,
+        "avail": {"ok": 0, "private": 0, "deleted": 0, "unknown": 0},
+        "checked": 0,
     }
     if not ids:
         return info
@@ -1307,20 +1374,32 @@ def attach_view_counts(streams, refresh=False):
     now = int(time.time())
     full = refresh or not cache["ts"] or (now - cache["ts"]) >= YT_VIEWS_TTL
     targets = ids if full else [vid for vid in ids if vid not in cache["v"]]
+    av = dict(cache.get("av") or {})
 
     if key and targets:
-        results, error, requests = fetch_youtube_views(targets, key)
+        results, found, missing, error, requests = fetch_youtube_views(targets, key)
         info["requests"] = requests
         info["error"] = error
         info["fetched"] = len(results)
         if results:
             cache["v"].update(results)
-            if full and not error:
-                cache["ts"] = now
-                info["ts"] = now
+        if full and not error:
+            cache["ts"] = now
+            info["ts"] = now
+            cache["v"] = {vid: n for vid, n in cache["v"].items() if vid in ids}
+        if not error:
+            # 状态判定只在这一轮所有批次都成功时更新，避免把部分缺失当成全量缺失
+            for vid in targets:
+                if vid in found:
+                    av[vid] = "ok"
+            if missing:
+                for vid, st in classify_missing_youtube(missing).items():
+                    av[vid] = st
             if full:
-                cache["v"] = {vid: n for vid, n in cache["v"].items() if vid in ids}
-            info["saved"] = _save_views_cache(cache)
+                av = {vid: av[vid] for vid in ids if vid in av}
+            cache["av"] = av
+            cache["avts"] = now
+        info["saved"] = _save_views_cache(cache)
         if error:
             info["status"] = "error"
         elif full:
@@ -1332,12 +1411,26 @@ def attach_view_counts(streams, refresh=False):
     else:
         info["status"] = "no-key"
 
+    counts = Counter()
     for s in rows:
         if s["v"] in cache["v"]:
             s["vw"] = cache["v"][s["v"]]
             info["attached"] += 1
+        st = av.get(s["v"])
+        if st:
+            s["av"] = st
+            counts[st] += 1
+        else:
+            counts["unknown"] += 1
     info["missing"] = info["rows"] - info["attached"]
     info["cache_size"] = len(cache["v"])
+    info["avail"] = {
+        "ok": counts["ok"],
+        "private": counts["private"],
+        "deleted": counts["deleted"],
+        "unknown": counts["unknown"],
+    }
+    info["checked"] = counts["ok"] + counts["private"] + counts["deleted"]
     return info
 
 
@@ -1977,6 +2070,7 @@ def main(argv=None):
         "recordsByYear": records_by_year,
         "games": games,
         "gamesMonthly": games_monthly,
+        "avail": views_info["avail"],
         "types": [
             {"k": "live", "n": len(live_only), "h": round(sum(s["m"] for s in live_only) / 60.0, 1)},
             {"k": "clip", "n": len(clips), "h": round(sum(s["m"] for s in clips) / 60.0, 1)},
@@ -2127,6 +2221,8 @@ def main(argv=None):
         views_info["cached_before"], views_info["cache_size"], _fmt_views_ts(views_info["ts"])))
     log("  附着: {} 行 / 未取得 {} 行 | 本次请求 {} 次、取得 {} 条".format(
         views_info["attached"], views_info["missing"], views_info["requests"], views_info["fetched"]))
+    log("  可访问状态: 公開中 {ok} / 非公開 {private} / 削除済み {deleted} / 未確認 {unknown}".format(
+        **views_info["avail"]))
     if views_info["corrupt"]:
         log("  缓存文件损坏，已按空缓存处理")
     status = views_info["status"]

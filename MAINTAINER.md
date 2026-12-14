@@ -40,8 +40,9 @@ design-system/            ui-ux-pro-max 产物
 **播放量（YouTube Data API v3）**
 - `videos.list` `part=statistics`，每批 50 ID；约 4,960 个唯一 ID、全量约 100 次请求、约 200 单位/天（配额 10,000）。
 - key 读 `KZ_YT_API_KEY`（CI secret；本地 `$env:KZ_YT_API_KEY="<key>"` + `--refresh-views`）。
-- 缓存 `.cache/yt-views.json`（`{"ts":epoch,"v":{id:views}}`，TTL 6h，未过期只补新 ID，`--refresh-views` 全量）；CI 用 actions/cache。
+- 缓存 `.cache/yt-views.json`（`{"ts":epoch,"v":{id:views},"av":{id:状态},"avts":epoch}`，TTL 6h，未过期只补新 ID，`--refresh-views` 全量）；CI 用 actions/cache。
 - 取不到保留旧值/留空（前端不显示），失败不阻塞构建；报告第九节记对象数/缓存/请求/成功/缺失（key 不落日志）。
+- 同一调用顺带判 YouTube 可访问状态：本轮 API 全部成功时，响应里缺失的 ID 再用 oEmbed 分类（401/403→`private` 非公開，400/404/410→`deleted` 削除済み，200→`ok`），写 `streams[].av` 与 `stats.avail` 计数；API 出错不动旧状态。本地无 key 时只用缓存（通常为空，配信页「状態」筛选组不显示）。
 - 首次配置：Google Cloud 启用该 API → 建 key（只限此 API）→ Secrets 加 `KZ_YT_API_KEY`。
 
 **大会の再生リスト（YouTube 動画一覧，API キー不要）**
@@ -97,7 +98,7 @@ design-system/            ui-ux-pro-max 产物
 - **年度图片导出**：年度页右上 `data-act="annualexport"` 开 `#export-modal`；`#export-tabs` 切「長い画像 / 4枚+年表」。`viewAnnual()` 用 `.annual-tools` 包年份 chips；`posterModel(d)` 只生成字符串模型；`loadExportKit()` 按需加载 `vendor/snapdom-3.9.0.js` 再加载 `poster.js?v=ASSET_V`；SnapDOM 固定 3.9.0（MIT，LICENSE 随附）。**不要把游戏/联动改成横条**：海报调 `Charts.gameTreemap()`（Top5+其他 476×500）与 `Charts.partnerScatter()`（Top10、点名+引线，476×540、padL 44），只传 `width/height/fontScale/idPrefix/static/tickFont/axisFont`；页面调用不传。年度页桌面树图/散点 640×320、窄屏 342×440（<340 为 480）/342×360；散点 x 轴从数据最小场次按 10 取整（2026=10、2024=20、2018=0），`niceStep()` 圆整。海报 `scale:2` → 1080×H，`fitHeight()` 上限 6800 CSS（约 13600px），超高裁时间线并加「其余 N 项」；年表日期列 140px、长日期在「–」后换行、右侧列不压。年表除赛事/主催/Live 外读 `YOUTUBE_TIMELINE` 白名单加精选 YouTube 事件（新衣装/3D/组合 Live/大型企划；不铺日常直播、固定节目；生日/周年/里程碑只保留选定场次；2024-12-29 仅「EXゲーマーズ24時間リレー」），2018 从 `meta.milestones` 取 4 个结成年/出道纪念日（初ツイート与生日不算），并从 `meta.subscribers` 首次 100/200 万生成 `milestone`。**新事件命名**（规则注释在 `YOUTUBE_TIMELINE` 上方）：不用直播标题，只写事件简称；新衣装→`新衣装お披露目`、初次3D→`3Dお披露目`、新3D→`新3Dお披露目`、组合音乐→`ド葛本社MUSICLIVE`、组合3D→`ド葛本社3Dライブ`、EXゲーマーズ→`ゲマズライブ`（按年 `ゲマズライブ2023`）；已定 `2021-10-31 サーニャお披露目`、`2024-04-01 サーニャ新衣装お披露目`、`2025-06-11 200万人記念3Dライブ`；标签日文「配信」/中文「直播」。增改事件必须同步 `annualTimelineMeta`、`posterTimelineMeta`、`.is-*` 样式。**顺序**：年度页在记录/成绩之后，长图在 footer 前，套装第 5 张。计数只显示優勝/主催/ライブ/記念日/マイルストーン（`timelineCounts.youtube` 保留但不进 meta，配信不计数）。页眉只留年份，完整年份不显示日期区间（2018 与进行中年份保留）；页脚保留 `notes.source`、`notes.page`、`kzhrepo.vercel.app`，不输出最终更新。**4枚+年表**：`renderSet()` 依次 4 张 540×675 CSS（1080×1350；封面/数字+月度/游戏+成绩/联动，卡片页脚只留域名）+ 1 张全量年表长图（`renderTimeline()`，不精选），弹层只显示「5枚を保存」，无分享/推文/Alt；长图保留保存/分享。预览 `#export-modal` 管单图/多图与保存；语言、hashchange、年份/路由变化用 `exportToken` 丢弃在途并 revoke URL。弹层锁滚动、Esc/遮罩关闭、焦点回导出按钮。
 - **页面注释**：`pageNote(extraKey)` 13px 弱化小字；默认 `notes.page`，数组可多项；联动列表/个人页加 `notes.partnersOld`（2018–2022 偏大），年度页加 `notes.annualRule`。
 - **顶栏**：`.wordmark`「葛葉」+ 内联 SVG 蝙蝠（24×16 viewBox，18×12，`--accent`）；404 共用 CSS，改标记两处一起改。
-- **筛选**：桌面 `.filter`+`.filter-panel`（开 120 ms/关 250 ms + 安全三角区）；≤767 用 `.filter-open`+`#filter-sheet` 全屏（`renderFilters()`/`setFilterSheet()` 管焦点/Esc/滚动锁）。每组首项固定「すべて／全部」。
+- **筛选**：桌面 `.filter`+`.filter-panel`（开 120 ms/关 250 ms + 安全三角区）；≤767 用 `.filter-open`+`#filter-sheet` 全屏（`renderFilters()`/`setFilterSheet()` 管焦点/Esc/滚动锁）。每组首项固定「すべて／全部」。配信页有「状態」组（`av=ok|private|deleted`，数据来自 `stats.avail`；没有任何已知状态时整组隐藏）：只匹配 YouTube 行（`s.av`），非 YouTube 只在「すべて」出现；卡片在 meta 前加 `.card-flag` 标签（非公開/削除済み），链接仍可点。直接打开带筛选的 streams URL 时 `ensureStreamsForView()` 会先加载全部年份再渲染（否则只加载最新年，筛出 0 条）。
 - **列头/排序**：`.partner-head`（联动/游戏）、`.takes-head`（歌）；五列表共用 `data-act="sortsel"`，sort 入 URL；默认 collabs/games=`h`，其余 `new`；歌页 `songkind` chips（すべて/オリジナル/カバー，写 `c=`）。
 - **图表左侧留白**：窄屏图表字号 14px，`yearlyBars`（年別の配信時間）的 `padL` 必须按最长刻度（`2,000` 这类含千分位）留够——否则标签会越过 viewBox 被 `overflow:hidden` 裁掉；现为 `padL=narrow?56:44`，桌面保持 44、viewBox 仍 820。其他柱状图刻度短，暂用 44。
 - **播放量**：`streams[].vw` 构建写入；卡片 meta 序「日期/时长/种类/播放量」；`viewsText()` ≥1万 1 位小数「万」，否则千分位；`sort=views` 仅 streams、降序、同数按日期、无播放量最后；`notes.views` 仅在有播放量时显示。
