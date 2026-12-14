@@ -364,6 +364,7 @@ to{stroke-dashoffset:0}}
 @starting-style{.card-media img { opacity:0;}}
 .card-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:var(--s2);font-size:13px;letter-spacing:0;color:var(--ink-3)}
 .card-body{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+.card-content{font-size:12px;line-height:1.4;color:var(--ink-2)}
 .card-title{display:-webkit-box;overflow:hidden;font-size:16px;font-weight:500;line-height:1.6;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:wrap}
 .card-title a{color:var(--ink);text-decoration:none}
 .card-title a:hover{text-decoration:underline;text-underline-offset:3px}

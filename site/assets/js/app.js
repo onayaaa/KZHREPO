@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "4b010a86";
+var ASSET_V = "b5cd704a";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -152,6 +152,12 @@ if(s.c==="案件")return t("type.anken");
 if(s.c==="公式番組"||s.c==="番組")return t("type.bangumi");
 if(s.k==="live")return t("type.live");
 return s.c||t("type.live");
+}
+/* 卡片标题下的「内容」：有空显示，但歌/ライブ/案件/番組/公式切り抜き/Shorts 与种类标签重复时不显示 */
+var CONTENT_DUP={"歌":1,"歌ってみた":1,"ライブ":1,"案件":1,"公式番組":1,"番組":1,"公式切り抜き":1,"Shorts":1};
+function contentLabelOf(s){
+var c=(s.c||"").trim();
+return c&&!CONTENT_DUP[c]?c:"";
 }
 var PLATFORM_LABEL={twitch:"Twitch",niconico:"niconico",abema:"ABEMA",x:"X",twitcasting:"TwitCasting",instagram:"Instagram",radiko:"radiko"};
 function platformLabel(p){
@@ -1761,8 +1767,11 @@ meta.push(plat?'<span class="card-platform">'+esc(plat)+"</span>":esc(typeLabel)
 var views=viewsText(s.vw);
 if(views)meta.push(esc(views));
 if(s.av==="private"||s.av==="deleted")meta.unshift('<span class="card-flag is-'+s.av+'">'+esc(t("avail."+s.av))+"</span>");
+var content=contentLabelOf(s);
 return('<article class="card'+(url?" is-linked":"")+'">'+media+'<div class="card-body">'+"<h2 class=\"card-title\" lang=\"ja\">"+
-(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.t)+"</a>":esc(s.t))+"</h2>"+'<p class="card-meta">'+meta.map(function(x){return"<span>"+x+"</span>";}).join("")+"</p>"+
+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.t)+"</a>":esc(s.t))+"</h2>"+
+(content?'<p class="card-content" lang="ja"><button type="button" class="p-link" data-act="content" data-v="'+esc(content)+'">'+esc(content)+"</button></p>":"")+
+'<p class="card-meta">'+meta.map(function(x){return"<span>"+x+"</span>";}).join("")+"</p>"+
 (s.r&&s.r.length?'<p class="card-partners">'+streamTagsHtml(s)+"</p>":"")+
 (s.fr?'<p class="card-note" lang="ja">'+esc(s.fr)+"</p>":"")+(url
 ?'<div class="card-actions"><a class="card-watch" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(t("video.watch"))+"</a></div>"

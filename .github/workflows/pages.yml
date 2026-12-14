@@ -3,10 +3,9 @@ name: Deploy to Vercel
 on:
   push:
     branches: [main, master]
-  # 12 時間ごと :17（UTC 00:17 / 12:17 = JST 09:17 / 21:17）に Google スプレッドシートから
-  # 最新の年冊を取り直して再ビルド（年は月表から自動判定）
-  schedule:
-    - cron: "17 */12 * * *"
+  # 12 時間ごと（北京 12:00 / 24:00）の定期ビルドは GitHub の schedule ではなく、
+  # 外部の Cloudflare Workers Cron Trigger から workflow_dispatch で起動する（tools/cf-cron/）。
+  # GitHub 自带 schedule 在整点高峰会延迟甚至丢任务，见 actions 文档。
   workflow_dispatch:
     inputs:
       sheet_url:

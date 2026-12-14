@@ -127,11 +127,12 @@ design-system/            ui-ux-pro-max 产物
 
 ## 7. 发布（Vercel）
 
-GitHub Actions（push + 每 12 h）：装 openpyxl → 恢复 og/views 缓存 → `build_site.py --google-sheet` → README 有变化自动提交 → `vercel deploy --prod`。不用 GitHub Pages。
+GitHub Actions（push + 每 12 h，后者由 Cloudflare Worker Cron 调 `workflow_dispatch`）：装 openpyxl → 恢复 og/views 缓存 → `build_site.py --google-sheet` → README 有变化自动提交 → `vercel deploy --prod`。不用 GitHub Pages。
 
 | 文件 | 作用 |
 | --- | --- |
-| `.github/workflows/pages.yml` | 文件名沿用（避免 cron 重注册） |
+| `.github/workflows/pages.yml` | 文件名沿用；`push` + `workflow_dispatch` 触发（GitHub 自带 `schedule` 已删，整点高峰会延迟/丢任务） |
+| `tools/cf-cron/` | Cloudflare Worker Cron Trigger：`0 4,16 * * *`（UTC = 北京 12:00/24:00）→ 调 GitHub API 触发 `pages.yml`；Worker Secret `GITHUB_TOKEN`（fine-grained PAT，Actions: Read and write），可选 `CRON_KEY` 用于手动测试 `/run`；部署步骤见该目录 README.md |
 | `vercel.json` | Framework=Other、跳过构建、outputDirectory=site；data 缓存 300 s，js/css/fonts 一年 immutable |
 | `.vercelignore` | 只传 site/ 与 vercel.json |
 | `site/404.html` | `<base href="/">` 适配任意路径 |
@@ -142,10 +143,10 @@ GitHub Actions（push + 每 12 h）：装 openpyxl → 恢复 og/views 缓存 �
 
 首次发布：`npx.cmd vercel@68.4.0` → login → `project create kzhrepo` → `link --yes --project kzhrepo`（目录名大写会 400）→ 从 `.vercel/project.json` 取 orgId/projectId → Vercel Token → Secrets `VERCEL_TOKEN/VERCEL_ORG_ID/VERCEL_PROJECT_ID` → Run workflow；成功后将 Pages Source 设为 None。
 
-更新：改线上表格后不用 push，最多 12 h 生效（UTC 00:17/12:17）；立即发布 Run workflow（可填 sheet_url）；本地 xlsx 改完仍需 push。页脚年份由 `meta.years` 生成；数据 `max-age=300`，看不到变化 Ctrl+F5。
+更新：改线上表格后不用 push，最多 12 h 生效（Cloudflare Worker Cron 在北京 12:00/24:00 触发 `workflow_dispatch`）；立即发布 Run workflow（可填 sheet_url）；本地 xlsx 改完仍需 push。页脚年份由 `meta.years` 生成；数据 `max-age=300`，看不到变化 Ctrl+F5。
 
 - 失败保留上次成功部署；看 Actions 或 build-error.txt。
-- 公开仓库 60 天无提交会停 schedule：`gh workflow enable pages.yml` 或随便 push；改 schedule 后 cron 可能延迟数小时。
+- 定时是外部 Cloudflare Worker（`tools/cf-cron/`，UTC 04:00/16:00）；Worker 失败时构建不会跑，但 push / 手动 Run workflow 仍可部署。改触发时间：改 `tools/cf-cron/wrangler.toml`（或 Cloudflare 控制台 Cron Triggers）并重新部署 Worker。
 - `tools/og-images.json`、`.cache/yt-views.json` 用 actions/cache；README 自动提交需 Workflow permissions = Read and write。
 - Hobby：100 部署/天（当前 2/天 + push）。
 
