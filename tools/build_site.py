@@ -59,8 +59,11 @@ YT_VIEWS_TTL = 6 * 3600  # 全量刷新间隔（秒）
 YT_VIEWS_BATCH = 50  # videos.list 单次 id 上限
 # 大会の再生リスト一覧：构建时抓一次，写 tools/playlists.json（入库，与 og-images.json 同扱い）。
 # 112 件の大会が再生リストを持つ（2026-12 時点）。API キー不要の innertube browse を使う。
+# CI は actions/cache の結果を .cache/playlists.json に置き、読み込み時にエントリ単位で
+# ts が新しい方を採用する（CI の古いキャッシュがコミット済みの新しいキャッシュを上書きしないように）。
 PLAYLISTS_CACHE = os.path.join(ROOT, "tools", "playlists.json")
-PLAYLISTS_TTL = 7 * 86400
+PLAYLISTS_CI_CACHE = os.path.join(ROOT, ".cache", "playlists.json")
+PLAYLISTS_TTL = 86400
 INNERTUBE_URL = "https://www.youtube.com/youtubei/v1/browse"
 INNERTUBE_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
 INNERTUBE_CLIENT = {
@@ -1022,12 +1025,12 @@ def fetch_playlist_items(pid, timeout=25):
     return out
 
 
-def _load_playlists_cache():
+def _read_playlists_file(path):
     cache = {"ts": 0, "pl": {}}
-    if not os.path.exists(PLAYLISTS_CACHE):
+    if not os.path.exists(path):
         return cache
     try:
-        with open(PLAYLISTS_CACHE, "r", encoding="utf-8") as fh:
+        with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
     except Exception:
         return cache
@@ -1044,22 +1047,43 @@ def _load_playlists_cache():
     return cache
 
 
-def _save_playlists_cache(cache):
+def _load_playlists_cache():
+    """读仓库里的 tools/playlists.json 与 CI 缓存 .cache/playlists.json，按每个播放列表的 ts 取较新的。
+
+    这样 CI 里较旧的 actions/cache 不会覆盖仓库里较新的缓存；ts 相同则保留仓库里的那条。
+    """
+    cache = {"ts": 0, "pl": {}}
+    for path in (PLAYLISTS_CACHE, PLAYLISTS_CI_CACHE):
+        part = _read_playlists_file(path)
+        if part["ts"] > cache["ts"]:
+            cache["ts"] = part["ts"]
+        for pid, ent in part["pl"].items():
+            old = cache["pl"].get(pid)
+            if old is None or int(ent.get("ts") or 0) > int(old.get("ts") or 0):
+                cache["pl"][pid] = ent
+    return cache
+
+
+def _write_playlists_file(path, data):
     try:
-        tmp = PLAYLISTS_CACHE + ".tmp"
+        parent = os.path.dirname(path)
+        if parent and not os.path.isdir(parent):
+            os.makedirs(parent)
+        tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-            json.dump(
-                {"ts": int(cache.get("ts") or 0), "pl": dict(sorted(cache["pl"].items()))},
-                fh,
-                ensure_ascii=False,
-                separators=(",", ":"),
-                sort_keys=True,
-            )
+            json.dump(data, fh, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
             fh.write("\n")
-        os.replace(tmp, PLAYLISTS_CACHE)
+        os.replace(tmp, path)
         return True
     except Exception:
         return False
+
+
+def _save_playlists_cache(cache):
+    data = {"ts": int(cache.get("ts") or 0), "pl": dict(sorted(cache["pl"].items()))}
+    ok = _write_playlists_file(PLAYLISTS_CACHE, data)
+    _write_playlists_file(PLAYLISTS_CI_CACHE, data)
+    return ok
 
 
 def attach_playlist_items(events, refresh=False):

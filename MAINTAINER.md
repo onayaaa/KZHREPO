@@ -47,7 +47,7 @@ design-system/            ui-ux-pro-max 产物
 
 **大会の再生リスト（YouTube 動画一覧，API キー不要）**
 - innertube `browse`（`VL<playlistId>`、WEB/hl=ja）取列表内动画：ID/标题/时长/频道/`配信済み` 徽标；112 本・约 1,200 条。
-- 缓存 `tools/playlists.json`（入库，TTL 7 天，`--refresh-playlists` 全量）；失败沿用旧缓存，报告第十节列失败列表。CI 用 actions/cache 延续（不回写仓库），否则缓存过期后每次构建都要全量重抓（112 本约 1–2 分钟）。
+- 缓存 `tools/playlists.json`（入库，TTL 1 天，`--refresh-playlists` 全量）；失败沿用旧缓存，报告第十节列失败列表。CI 另用 actions/cache 把结果放 `.cache/playlists.json`；加载时两份文件**按每个播放列表的 `ts` 取较新**合并，避免 CI 旧缓存覆盖仓库里较新的缓存（12 月 ev2 曾因此只显示 1 条），否则缓存过期后每次构建都要全量重抓（112 本约 1–2 分钟）。
 - 只留带 `配信済み` 的（Shorts/切り抜き/剪辑约占 22%）；某列表一条都判不出时保留全部，避免整页空白。
 - 输出 `site/assets/data/playlists.js`：`{eventId: [[videoId, 标题, 分钟, 频道], …]}`，事件页首次展开再生リスト时才加载（懒加载，不进 `DATA_ROUTES`）。
 
@@ -147,7 +147,7 @@ GitHub Actions（push + 每 12 h，后者由 Cloudflare Worker Cron 调 `workflo
 
 - 失败保留上次成功部署；看 Actions 或 build-error.txt。
 - 定时是外部 Cloudflare Worker（`tools/cf-cron/`，UTC 04:00/16:00）；Worker 失败时构建不会跑，但 push / 手动 Run workflow 仍可部署。改触发时间：改 `tools/cf-cron/wrangler.toml`（或 Cloudflare 控制台 Cron Triggers）并重新部署 Worker。
-- `tools/og-images.json`、`.cache/yt-views.json` 用 actions/cache；README 自动提交需 Workflow permissions = Read and write。
+- `tools/og-images.json`、`.cache/yt-views.json`、`.cache/playlists.json` 用 actions/cache；README 自动提交需 Workflow permissions = Read and write。
 - Hobby：100 部署/天（当前 2/天 + push）。
 
 **访问统计**：Vercel Analytics 通用脚本（`window.va` + `/_vercel/insights/script.js`，在 `</body>` 前）；Hobby 5 万 events/月、保留 1 个月；单页只记 `/`，custom events 需 Pro；无 Cookie；要 LCP/INP 再开 Speed Insights。启用后不要写「无访问统计」。

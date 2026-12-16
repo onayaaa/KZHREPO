@@ -54,12 +54,13 @@ jobs:
           key: yt-views-${{ github.run_id }}
           restore-keys: yt-views-
 
-      # 大会の再生リストのキャッシュ（7 日 TTL、tools/playlists.json はコミット済み）。
-      # 更新分はコミットしないので、actions/cache で次回に引き継いで全件再取得を避ける。
+      # 大会の再生リストのキャッシュ（1 日 TTL、tools/playlists.json はコミット済み）。
+      # CI の結果は .cache/playlists.json に置き、ビルド時にエントリ単位で ts の新しい方を採用する
+      # （古い CI キャッシュがコミット済みの新しいキャッシュを上書きしないように）。
       - name: Restore playlist cache
         uses: actions/cache@v4
         with:
-          path: tools/playlists.json
+          path: .cache/playlists.json
           key: playlists-${{ github.run_id }}
           restore-keys: playlists-
 
