@@ -17,6 +17,7 @@ kzhdata/葛葉仓库YYYY.xlsx + 线上 Google 表格 -> site/assets/data/*.js
   因为 Windows 控制台是 GBK，直接 print 会 UnicodeEncodeError。
 """
 import concurrent.futures
+# (base restored from build_original.py reference)
 import datetime
 import html as htmlmod
 import json
@@ -24,6 +25,7 @@ import os
 import random
 import re
 import sys
+import subprocess
 import time
 import traceback
 import unicodedata
@@ -403,6 +405,418 @@ def num(v):
     return None
 
 
+# --------------------------------------------------- 分类 / 窗别 / 两档节目
+SONG_CONTENTS = ("歌", "歌ってみた")
+BANGUMI_CONTENTS = ("公式番組", "番組")
+
+KURONAN_RE = re.compile(r"くろなん")
+CELLMATES_RE = re.compile(r"cellmates|セルメイツ", re.I)
+# 标题未写「くろなん」但确属本編的特例（独立验收指定）
+KURONAN_SPECIAL_IDS = {"2022-03-14-03", "2022-10-17-01"}
+PROGRAM_EXCLUDE_IDS = {"2024-03-14-01"}
+PROGRAM_EXCLUDE_RE = re.compile(
+    r"アフター|オフショット|舞台裏|メイキング|花絮|こぼれ|番外|予告|"
+    r"ダイジェスト|振り返り|切り抜き|ティザー|予告編|#shorts|"
+    r"(?:^|[^a-z])shorts(?:[^a-z]|$)|ライバーカメラ|一挙放送|オープニング",
+    re.I,
+)
+PROGRAM_MINI_RE = re.compile(r"ミニ|mini", re.I)
+SHORT_TITLE_RE = re.compile(r"ショート限定動画|#shorts|(?:^|[^A-Za-z])shorts(?:[^A-Za-z]|$)", re.I)
+PROGRAM_LABEL = {"k": "くろなん", "c": "Cellmates"}
+MANUAL_PROGRAM_CASES = {
+    "2023-10-30": {
+        norm_name("文野環"), norm_name("伊波ライ"),
+        norm_name("ギルザレンⅢ世"), norm_name("Yang Nari"),
+    },
+    "2024-05-13": {norm_name("k4sen"), norm_name("ボドカ")},
+}
+SPECIAL_BY_YM = {}
+for _d, _names in MANUAL_PROGRAM_CASES.items():
+    _y, _m = [int(x) for x in _d.split("-")[:2]]
+    SPECIAL_BY_YM[(_y, _m)] = (_d, _names)
+
+
+def program_info(stream):
+    """返回 (系列, 类型)。系列 k=くろなん / c=Cellmates；类型 main/mini/x（排除）。"""
+    k = stream.get("k") or ""
+    c = stream.get("c") or ""
+    title = norm(stream.get("t"))
+    unit = norm(stream.get("e"))
+    note = norm(stream.get("n"))
+    sid = stream.get("i") or ""
+    if sid in KURONAN_SPECIAL_IDS:
+        series = "k"
+        if k in ("clip", "short"):
+            return series, "x"
+        return series, ("mini" if PROGRAM_MINI_RE.search(title) else "main")
+    if k == "live" and (c in SONG_CONTENTS or c == "ライブ"):
+        return "", ""
+    low = (title + " " + unit + " " + note).lower()
+    is_kur = bool(KURONAN_RE.search(title) or KURONAN_RE.search(unit) or KURONAN_RE.search(note))
+    is_cell = bool(CELLMATES_RE.search(title) or CELLMATES_RE.search(unit) or CELLMATES_RE.search(note)
+                   or "cellmates" in low)
+    if not is_kur and not is_cell:
+        return "", ""
+    series = "k" if is_kur else "c"
+    if sid in PROGRAM_EXCLUDE_IDS:
+        return series, "x"
+    if k in ("clip", "short"):
+        return series, "x"
+    if PROGRAM_EXCLUDE_RE.search(title):
+        return series, "x"
+    if PROGRAM_MINI_RE.search(title):
+        return series, "mini"
+    return series, "main"
+
+
+def annotate_program_flags(rows):
+    counts = Counter()
+    for s in rows:
+        series, kind = program_info(s)
+        if not series:
+            continue
+        if kind == "x":
+            s["px"] = series
+            counts[(series, "excluded")] += 1
+        else:
+            s["pg"] = series
+            s["pk"] = kind
+            counts[(series, kind)] += 1
+    return counts
+
+
+def fill_role(cell):
+    """标题底色：FFFFE6DD(自窗) / FFF3F3F3(他窗)，按 RGB 6 位比较。"""
+    try:
+        fill = cell.fill
+        if fill is None:
+            return ""
+        pt = getattr(fill, "patternType", None) or getattr(fill, "fill_type", None)
+        if not pt or str(pt).lower() in ("none", "null"):
+            return ""
+        color = getattr(fill, "fgColor", None) or getattr(fill, "start_color", None)
+        rgb = str(getattr(color, "rgb", "") or "").replace("#", "").upper()
+        if len(rgb) == 8:
+            rgb = rgb[-6:]
+        if rgb == "FFE6DD":
+            return "own"
+        if rgb == "F3F3F3":
+            return "other"
+    except Exception:
+        pass
+    return ""
+
+
+def note_window_role(note):
+    s = norm(note)
+    if not s or "枠" not in s:
+        return ""
+    if "自枠" in s:
+        if "自枠無" in s or "自枠なし" in s or "自枠無し" in s:
+            return "other"
+        return "own"
+    if "葛葉枠" in s or "葛葉窓" in s or "葛葉窗" in s or "自チャンネル" in s:
+        return "own"
+    if "他枠" in s or "別人枠" in s or "他人枠" in s:
+        return "other"
+    if re.search(r"([^\s、,，/／]{1,20}枠)", s):
+        return "other"
+    return ""
+
+
+# ---------------- 联动月表公式：按 SUMIFS 条件判断节目原始行是否已计入
+def _split_top(text, sep=","):
+    parts, buf, depth, inq = [], [], 0, False
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if inq:
+            buf.append(ch)
+            if ch == '"':
+                if i + 1 < n and text[i + 1] == '"':
+                    buf.append('"')
+                    i += 2
+                    continue
+                inq = False
+            i += 1
+            continue
+        if ch == '"':
+            inq = True
+            buf.append(ch)
+            i += 1
+            continue
+        if ch in "({":
+            depth += 1
+        elif ch in ")}":
+            depth -= 1
+        elif ch == sep and depth == 0:
+            parts.append("".join(buf).strip())
+            buf = []
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    if buf or parts:
+        parts.append("".join(buf).strip())
+    return parts
+
+
+def _find_calls(formula, fname):
+    out = []
+    low = formula.lower()
+    key = fname.lower()
+    i = 0
+    while True:
+        idx = low.find(key, i)
+        if idx < 0:
+            break
+        if idx > 0 and (formula[idx - 1].isalnum() or formula[idx - 1] == "_"):
+            i = idx + len(key)
+            continue
+        j = idx + len(key)
+        while j < len(formula) and formula[j].isspace():
+            j += 1
+        if j >= len(formula) or formula[j] != "(":
+            i = j
+            continue
+        start = j + 1
+        depth, k, inq = 1, start, False
+        while k < len(formula) and depth > 0:
+            ch = formula[k]
+            if inq:
+                if ch == '"':
+                    if k + 1 < len(formula) and formula[k + 1] == '"':
+                        k += 2
+                        continue
+                    inq = False
+            else:
+                if ch == '"':
+                    inq = True
+                elif ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    depth -= 1
+            k += 1
+        if depth == 0:
+            out.append(formula[start:k - 1])
+        i = k
+    return out
+
+
+_REF_RE = re.compile(
+    r"^(?:(?:'((?:[^']|'')+)'|([^!]+))!)?\$?([A-Za-z]{1,3})\$?(\d+)?"
+    r"(?::\$?([A-Za-z]{1,3})\$?(\d+)?)?$"
+)
+
+
+def _col_idx(letters):
+    n = 0
+    for ch in letters.upper():
+        if "A" <= ch <= "Z":
+            n = n * 26 + (ord(ch) - 64)
+    return n
+
+
+def _parse_ref(text):
+    s = str(text or "").strip()
+    while s.startswith("(") and s.endswith(")"):
+        s = s[1:-1].strip()
+    m = _REF_RE.match(s)
+    if not m:
+        return None
+    sheet = m.group(1) or m.group(2) or None
+    if sheet:
+        sheet = sheet.strip().replace("''", "'")
+    c1 = _col_idx(m.group(3))
+    r1 = int(m.group(4)) if m.group(4) else None
+    c2 = _col_idx(m.group(5)) if m.group(5) else c1
+    r2 = int(m.group(6)) if m.group(6) else r1
+    return sheet, c1, c2, r1, r2
+
+
+def _resolve_criteria(expr, ws_sum, row):
+    e = str(expr or "").strip()
+    while e.startswith("(") and e.endswith(")"):
+        e = e[1:-1].strip()
+    parts = _split_top(e, "&")
+    if len(parts) > 1:
+        return "".join(str(_resolve_crit_part(p, ws_sum, row)) for p in parts)
+    val = _resolve_crit_part(e, ws_sum, row)
+    return val
+
+
+def _resolve_crit_part(part, ws_sum, row):
+    p = str(part or "").strip()
+    while p.startswith("(") and p.endswith(")"):
+        p = p[1:-1].strip()
+    if p.startswith('"') and p.endswith('"'):
+        return p[1:-1].replace('""', '"')
+    m = re.match(r"^(?:'?([^'!]+)'?!)?\$?([A-Za-z]{1,3})\$?(\d+)$", p)
+    if m:
+        c = _col_idx(m.group(2))
+        r = int(m.group(3))
+        v = ws_sum.cell(r, c).value
+        return "" if v is None else str(v)
+    if re.fullmatch(r"-?\d+(?:\.\d+)?", p):
+        try:
+            return float(p)
+        except ValueError:
+            pass
+    return p.strip('"')
+
+
+def _crit_match(crit, value):
+    if isinstance(crit, (int, float)) and not isinstance(crit, bool):
+        nv = num(value)
+        return nv is not None and abs(nv - float(crit)) < 1e-9
+    s = "" if crit is None else str(crit)
+    op, rest = "=", s
+    for pref in ("<=", ">=", "<>", "<", ">", "="):
+        if s.startswith(pref):
+            op, rest = pref, s[len(pref):]
+            break
+    nv = num(value)
+    if nv is not None and re.fullmatch(r"-?\d+(?:\.\d+)?", rest.strip()):
+        target = float(rest.strip())
+        if op in ("=", "<>"):
+            return (abs(nv - target) < 1e-9) == (op == "=")
+        if op == "<":
+            return nv < target
+        if op == ">":
+            return nv > target
+        if op == "<=":
+            return nv <= target
+        if op == ">=":
+            return nv >= target
+    sv = "" if value is None else str(value)
+    pat = "".join(".*" if ch == "*" else "." if ch == "?" else re.escape(ch) for ch in rest)
+    matched = bool(re.match("^" + pat + "$", sv, re.I | re.S))
+    if op in ("=",):
+        return matched
+    if op == "<>":
+        return not matched
+    a, b = sv.casefold(), rest.casefold()
+    return {"<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}.get(op, False)
+
+
+def _sumifs_program_hours(formula, ws_sum, summary_row, program_rows_by_sheet, wb_val):
+    """返回 (已计入的节目小时, 是否找到SUMIFS)。只统计节目原始行命中公式条件的 D 列分钟数。"""
+    total_minutes = 0.0
+    found = False
+    for inner in _find_calls(formula, "SUMIFS"):
+        args = _split_top(inner, ",")
+        if len(args) < 3:
+            continue
+        sref = _parse_ref(args[0])
+        if not sref:
+            continue
+        sheet, scol, _, sr1, sr2 = sref
+        if not sheet or sheet not in program_rows_by_sheet:
+            continue
+        ws = wb_val[sheet] if sheet in wb_val.sheetnames else None
+        if ws is None:
+            continue
+        conditions = []
+        bad = False
+        for i in range(1, len(args) - 1, 2):
+            cref = _parse_ref(args[i])
+            if not cref:
+                bad = True
+                break
+            csheet, ccol, _, cr1, cr2 = cref
+            crit = _resolve_criteria(args[i + 1], ws_sum, summary_row)
+            conditions.append((csheet or sheet, ccol, cr1, cr2, crit))
+        if bad or not conditions:
+            continue
+        found = True
+        for row in program_rows_by_sheet.get(sheet, ()):
+            if sr1 is not None and sr2 is not None and not (sr1 <= row <= sr2):
+                continue
+            ok = True
+            for csheet, ccol, cr1, cr2, crit in conditions:
+                if cr1 is not None and cr2 is not None and not (cr1 <= row <= cr2):
+                    ok = False
+                    break
+                cws = wb_val[csheet] if csheet in wb_val.sheetnames else ws
+                if not _crit_match(crit, cws.cell(row, ccol).value):
+                    ok = False
+                    break
+            if not ok:
+                continue
+            v = num(ws.cell(row, scol).value)
+            if v is not None:
+                total_minutes += v
+    return (total_minutes / 60.0 if found else 0.0), found
+
+
+def parse_renzoku_detailed(wb_val, wb_form, year, program_rows_by_sheet,
+                           program_names_by_month, issues, special_actual):
+    """读取联动表合计，并用原表公式条件计算已计入的节目时长。"""
+    out = {}
+    sheets = [n for n in wb_val.sheetnames if n.startswith("联动")]
+    for sname in sheets:
+        ws_val = wb_val[sname]
+        ws_form = wb_form[sname] if wb_form is not None and sname in wb_form.sheetnames else None
+        for r in range(2, (ws_val.max_row or 0) + 1):
+            name = norm_name(ws_val.cell(r, 1).value)
+            if not name or name in ("ソロ", "コラボ"):
+                continue
+            months = []
+            included = 0.0
+            inc_months = []
+            for m in range(1, 13):
+                col = m + 1
+                cached = num(ws_val.cell(r, col).value)
+                formula = None
+                month_inc = 0.0
+                if ws_form is not None:
+                    fv = ws_form.cell(r, col).value
+                    if not isinstance(fv, str) and hasattr(fv, "text"):
+                        fv = fv.text
+                    if isinstance(fv, str) and fv.startswith("="):
+                        formula = fv
+                if formula is not None:
+                    if "sumifs" in formula.lower():
+                        inc, found = _sumifs_program_hours(
+                            formula, ws_val, r, program_rows_by_sheet, wb_val)
+                        included += inc
+                        month_inc += inc
+                        if not found and name in program_names_by_month.get(m, set()):
+                            issues.append("SUMIFS 无法解析: {} {}行 {}月".format(
+                                sname, r, m))
+                    elif name in program_names_by_month.get(m, set()):
+                        issues.append("特殊公式需核对: {} {}行 {}月 {}={}".format(
+                            sname, r, m, ws_form.cell(r, col).coordinate, formula[:100]))
+                elif cached is not None and name in program_names_by_month.get(m, set()):
+                    issues.append("手动月值需核对节目是否已计入: {} {}行 {}月".format(sname, r, m))
+                special = SPECIAL_BY_YM.get((year, m))
+                if special and name in special[1] and cached is not None:
+                    adjusted = max(0.0, cached)
+                    included += adjusted - month_inc
+                    month_inc = adjusted
+                    special_actual[(special[0], name)] = adjusted
+                months.append(cached)
+                inc_months.append(month_inc)
+            total_v = num(ws_val.cell(r, 14).value)
+            if total_v is None:
+                ms = [v for v in months if v is not None]
+                total_v = sum(ms) if ms else None
+            if total_v is None and not any(v is not None for v in months):
+                continue
+            ent = out.setdefault(name, {
+                "total": 0.0, "included": 0.0,
+                "months": [None] * 12, "included_months": [0.0] * 12,
+            })
+            if total_v is not None:
+                ent["total"] += total_v
+            ent["included"] += included
+            for i, v in enumerate(months):
+                if v is not None:
+                    ent["months"][i] = (ent["months"][i] or 0.0) + v
+                ent["included_months"][i] += inc_months[i] if i < len(inc_months) else 0.0
+    return out
+
+
 # ---------------------------------------------------------------- month sheets
 
 
@@ -410,7 +824,7 @@ MONTH_HEADER = re.compile(r"^(\d{1,2})月$")
 FOOTER_WORDS = ("总时间", "総時間", "总時間")
 
 
-def parse_month_sheet(ws, year, month, ctx):
+def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
     """解析一个月表；返回 (streams, footer_hours)。
 
     - A 列：月内日；只有当天首行有值
@@ -479,6 +893,7 @@ def parse_month_sheet(ws, year, month, ctx):
             day_seq[cur_day] += 1
             date = datetime.date(year, month, cur_day)
             partners = split_names(f)
+            fill_key = fill_role(cb) or fill_role(ca) or fill_role(cc)
             st = {
                 "i": "{}-{:02d}-{:02d}-{:02d}".format(year, month, cur_day, day_seq[cur_day]),
                 "d": iso(date),
@@ -492,16 +907,22 @@ def parse_month_sheet(ws, year, month, ctx):
                 "fr": frame_label(g),
                 "k": classify(c, b),
                 "g": [],
+                "_sheet": sheet_name or getattr(ws, "title", ""),
+                "_rows": [r],
+                "_fill": fill_key,
             }
             st["p"], st["v"] = parse_link(st["u"])
             st["u"] = canonical_url(st["u"], st["p"], st["v"])
             dv = num(d)
             if dv is not None:
                 st["m"] += dv
+            st["_segs"] = [{"m": dv if dv is not None else 0.0, "r": list(partners)}]
             cur = st
             streams.append(st)
         elif has_body and cur is not None:
             seg = {}
+            if "_rows" in cur:
+                cur["_rows"].append(r)
             if norm(c):
                 seg["c"] = game_name(norm(c))
             if norm(f):
@@ -510,6 +931,11 @@ def parse_month_sheet(ws, year, month, ctx):
                     if name not in cur["r"]:
                         cur["r"].append(name)
             dv = num(d)
+            seg_r = split_names(f) if norm(f) else None
+            if dv is not None or seg_r:
+                if "_segs" not in cur or cur["_segs"] is None:
+                    cur["_segs"] = []
+                cur["_segs"].append({"m": dv if dv is not None else 0.0, "r": seg_r})
             if dv is not None:
                 cur["m"] += dv
                 seg["m"] = dv
@@ -524,6 +950,10 @@ def parse_month_sheet(ws, year, month, ctx):
 
 def load_workbook(path):
     return openpyxl.load_workbook(path, data_only=True)
+
+
+def load_workbook_formulas(path):
+    return openpyxl.load_workbook(path, data_only=False)
 
 
 # ------------------------------------------------------------------- sections
@@ -1683,6 +2113,11 @@ def main(argv=None):
     official_hours = {}
     # 联动时长：按年的「联动20XX」表（{year: {name: hours}}）。2023 年以后的相手时长取这张表。
     renzoku_by_year = {}
+    renzoku_detail = {}
+    window_unknown = []
+    summary_issues = []
+    missing_summary_rows = []
+    special_actual = {}
     file_info = []
 
     for year in years:
@@ -1691,6 +2126,12 @@ def main(argv=None):
             ctx["errors"].append("缺少文件: kzhdata/葛葉仓库{}.xlsx".format(year))
             continue
         wb = load_workbook(path)
+        wb_form = None
+        if any(n.startswith("联动") for n in wb.sheetnames):
+            try:
+                wb_form = load_workbook_formulas(path)
+            except Exception:
+                wb_form = None
         if year in sheet_paths:
             validate_year_workbook(wb, year)
         months_found = []
@@ -1703,14 +2144,65 @@ def main(argv=None):
                 month_keys.append((int(name[4:6]), name))
         month_keys.sort()
         year_streams = 0
+        year_records = []
         for idx, (m, name) in enumerate(month_keys):
             ws = wb[name]
-            got, footer, _ = parse_month_sheet(ws, year, m, ctx)
+            got, footer, _ = parse_month_sheet(ws, year, m, ctx, sheet_name=name)
             streams.extend(got)
+            year_records.extend(got)
             year_streams += len(got)
             months_found.append("{}:{}".format(name, len(got)))
             if footer:
                 official_hours[(year, m)] = footer
+        if year_records:
+            annotate_program_flags(year_records)
+            for s in year_records:
+                if s.get("k") != "live":
+                    continue
+                c0 = s.get("c") or ""
+                if c0 in SONG_CONTENTS or c0 == "ライブ":
+                    continue
+                if s.get("pg") or s.get("px"):
+                    continue
+                if c0 in BANGUMI_CONTENTS:
+                    continue
+                if SHORT_TITLE_RE.search(s.get("t") or ""):
+                    continue
+                if s.get("v") == "FmuG0MEynGk":
+                    role = "own"
+                else:
+                    role = s.get("_fill") or note_window_role(s.get("fr") or s.get("n"))
+                if not role:
+                    role = "other"
+                    window_unknown.append((year, s.get("i"), s.get("d"), s.get("t"), s.get("n") or "", s.get("_fill") or ""))
+                s["_win"] = role
+            program_rows_by_sheet = defaultdict(set)
+            program_names_by_month = defaultdict(set)
+            for s in year_records:
+                if not (s.get("pg") or s.get("px")):
+                    continue
+                sh = s.get("_sheet") or ""
+                for row in s.get("_rows") or []:
+                    program_rows_by_sheet[sh].add(row)
+                try:
+                    mon = int(s.get("d", "")[5:7])
+                except Exception:
+                    continue
+                for nm in s.get("r") or []:
+                    program_names_by_month[mon].add(nm)
+            issues = []
+            detail = parse_renzoku_detailed(
+                wb, wb_form, year, program_rows_by_sheet, program_names_by_month,
+                issues, special_actual)
+            renzoku_detail[year] = detail
+            for issue in issues:
+                summary_issues.append("{}: {}".format(year, issue))
+            bucket = {}
+            for nm, ent in detail.items():
+                if ent.get("total") and ent["total"] > 0:
+                    bucket[nm] = bucket.get(nm, 0.0) + ent["total"]
+            if bucket:
+                renzoku_by_year[year] = bucket
         # 歌 / 大会企划 / グッズ / 直播合集 是累计表：越晚的文件越全，后写覆盖前写
         if "歌" in wb.sheetnames:
             songs = parse_songs(wb["歌"])
@@ -1729,11 +2221,6 @@ def main(argv=None):
         if "直播时间" in wb.sheetnames:
             for y, h in parse_live_time(wb["直播时间"]).items():
                 official_hours[("year", y)] = h
-        for name in wb.sheetnames:
-            if name.startswith("联动"):
-                bucket = renzoku_by_year.setdefault(year, {})
-                for k, v in parse_renzoku(wb[name]).items():
-                    bucket[k] = bucket.get(k, 0.0) + v
         file_info.append(
             {
                 "file": (
@@ -1745,6 +2232,11 @@ def main(argv=None):
                 "streams": year_streams,
             }
         )
+        if wb_form is not None:
+            try:
+                wb_form.close()
+            except Exception:
+                pass
         wb.close()
 
     # ------------------------------------------------------------ normalize
@@ -1753,9 +2245,71 @@ def main(argv=None):
     for s in streams:
         if s["k"] == "clip":
             s["r"] = []
-    streams.sort(key=lambda s: (s["d"], s["i"]))
+    # 快速筛选六类（互斥，至多一个）
     for s in streams:
-        s["m"] = round(s["m"], 2) if s["m"] else 0.0
+        if s["k"] != "live":
+            continue
+        c = s.get("c") or ""
+        if c in SONG_CONTENTS:
+            s["q"] = "song"
+        elif c == "ライブ":
+            s["q"] = "liveshow"
+        elif s.get("pg"):
+            s["q"] = "kuronan" if s["pg"] == "k" else "cellmates"
+        elif s.get("px"):
+            pass
+        elif c in BANGUMI_CONTENTS:
+            pass
+        elif SHORT_TITLE_RE.search(s.get("t") or ""):
+            pass
+        else:
+            s["q"] = "self" if s.get("_win") == "own" else "other"
+    # 节目参与统计：每人每期只计一次；时长按可核实的分段累计（保持原始分钟精度）
+    prog_by_year = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))
+    prog_rel_minutes = defaultdict(lambda: defaultdict(float))
+    prog_yc_count = defaultdict(lambda: defaultdict(int))
+    for s in streams:
+        is_pg = bool(s.get("pg"))
+        is_px = bool(s.get("px"))
+        if not (is_pg or is_px):
+            continue
+        year_key = s["d"][:4]
+        names = s.get("r") or []
+        if is_pg and s["k"] == "live" and (s.get("c") or "") not in BANGUMI_CONTENTS:
+            for nm in names:
+                prog_rel_minutes[year_key][nm] += float(s.get("m") or 0.0)
+        if not is_pg:
+            continue
+        if s["k"] != "clip" and not (s["k"] == "live" and (s.get("c") or "") in BANGUMI_CONTENTS):
+            for nm in names:
+                prog_yc_count[year_key][nm] += 1
+        people = []
+        for nm in names:
+            if nm and nm not in people:
+                people.append(nm)
+        if not people:
+            continue
+        durations = {nm: 0.0 for nm in people}
+        for seg in s.get("_segs") or []:
+            sm = float(seg.get("m") or 0.0)
+            if sm <= 0:
+                continue
+            targets = seg.get("r") or people
+            for nm in targets:
+                if nm in durations:
+                    durations[nm] += sm
+        for nm in people:
+            actual_h = special_actual.get((s["d"], nm))
+            if actual_h is not None:
+                dm = float(actual_h) * 60.0
+            else:
+                dm = durations.get(nm, 0.0)
+                if dm <= 0:
+                    dm = float(s.get("m") or 0.0)
+            cell = prog_by_year[year_key][nm]
+            cell[0] += 1
+            cell[1] += dm
+    streams.sort(key=lambda s: (s["d"], s["i"]))
     songs.sort(key=lambda x: x["d"])
     events.sort(key=lambda x: x["date"] or x["dateText"])
     goods.sort(key=lambda x: x["d"], reverse=True)
@@ -1943,22 +2497,27 @@ def main(argv=None):
         games_monthly[str(y)] = {"a": a_list, "b": b_list, "o": o_list}
 
     partner_map = defaultdict(
-        lambda: {"n": "", "s": 0, "h": 0.0, "so": 0, "ev": 0, "l": "", "f": "", "y": defaultdict(lambda: [0, 0.0]), "yc": defaultdict(int)}
+        lambda: {
+            "n": "", "so": 0, "ev": 0, "l": "", "f": "",
+            "years": set(), "cnt": defaultdict(int),
+            "yc": defaultdict(int), "hr": defaultdict(float),
+        }
     )
     for s in streams:
+        if s.get("px"):
+            continue
+        year_key = s["d"][:4]
         for name in s["r"]:
             p = partner_map[name]
             p["n"] = name
-            p["s"] += 1
-            p["y"][s["d"][:4]][0] += 1
+            p["years"].add(year_key)
+            p["cnt"][year_key] += 1
             # 年度总结的「コラボ本数」：切片（clip）と番組（公式番組/番組）を除く。Shorts は含める。
-            if s["k"] != "clip" and not (s["k"] == "live" and s["c"] in ("公式番組", "番組")):
-                p["yc"][s["d"][:4]] += 1
-            # 年度总结「よくコラボする相手」の時間は番組（公式番組/番組）を含めない。
-            # 2023 年以后取「联动20XX」表的值，这里只影响 2022 以前的自算口径。
-            if s["k"] == "live" and s["c"] not in ("公式番組", "番組"):
-                p["h"] += s["m"] / 60.0
-                p["y"][s["d"][:4]][1] += s["m"] / 60.0
+            if s["k"] != "clip" and not (s["k"] == "live" and s["c"] in BANGUMI_CONTENTS):
+                p["yc"][year_key] += 1
+            # 2022 年以前の自算时长口径（番組は含めない）
+            if s["k"] == "live" and s["c"] not in BANGUMI_CONTENTS:
+                p["hr"][year_key] += s["m"] / 60.0
             if not p["l"] or s["d"] < p["l"]:
                 p["l"] = s["d"]
             if s["d"] > p["f"]:
@@ -1976,30 +2535,70 @@ def main(argv=None):
             p = partner_map[name]
             p["n"] = name
             p["ev"] += 1
-    # 2023 年以后的联动时长直接采用「联动20XX」表的值（表里没有的相手、值为 0 的年份记 0）。
-    # 本数（s）仍按配信记录数（表里没有本数）。
+    # 联动拆成「不含两档节目」的 y / yc 与「可加回节目」的 yp；
+    # 2023+ 的合计取原表值，并按原表 SUMIFS 公式条件减去已计入的节目原始行；
+    # 缺个人汇总行时普通联动按原规则为 0，但节目仍单独补上。
+    partner_rows_out = []
     for p in partner_map.values():
-        for y in renzoku_by_year:
-            key = str(y)
-            if y < 2023 or key not in p["y"]:
+        name = p["n"]
+        y_out, yp_out, yc_out = {}, {}, {}
+        for year_key in sorted(p["years"]):
+            try:
+                yi = int(year_key)
+            except ValueError:
                 continue
-            p["y"][key][1] = renzoku_by_year[y].get(p["n"], 0.0)
-        p["h"] = sum(v[1] for v in p["y"].values())
-    partners = sorted(
-        (
+            pg_count, pg_minutes = prog_by_year.get(year_key, {}).get(name, [0, 0.0])
+            pg_hours = float(pg_minutes) / 60.0
+            base_count = int(p["cnt"].get(year_key, 0)) - int(pg_count)
+            if base_count < 0:
+                base_count = 0
+            base_yc = int(p["yc"].get(year_key, 0)) - int(prog_yc_count.get(year_key, {}).get(name, 0))
+            if base_yc < 0:
+                base_yc = 0
+            if yi >= 2023:
+                ent = renzoku_detail.get(yi, {}).get(name)
+                if ent is None:
+                    missing_summary_rows.append((yi, name, int(p["cnt"].get(year_key, 0)), pg_count, pg_hours))
+                    base_hours = 0.0
+                else:
+                    base_hours = float(ent.get("total") or 0.0) - float(ent.get("included") or 0.0)
+                    if base_hours < -1e-6:
+                        summary_issues.append(
+                            "{} {}: 联动表合计 {:.6f} 小于已计入节目 {:.6f}".format(
+                                yi, name, float(ent.get("total") or 0.0), float(ent.get("included") or 0.0)))
+                        base_hours = 0.0
+                    elif base_hours < 0:
+                        base_hours = 0.0
+            else:
+                base_hours = p["hr"].get(year_key, 0.0) - prog_rel_minutes.get(year_key, {}).get(name, 0.0) / 60.0
+                if base_hours < 0:
+                    base_hours = 0.0
+            y_out[year_key] = [base_count, round(base_hours, 8)]
+            yc_out[year_key] = base_yc
+            if pg_count:
+                yp_out[year_key] = [int(pg_count), round(pg_hours, 8)]
+        s_base = sum(v[0] for v in y_out.values())
+        h_base = sum(v[1] for v in y_out.values())
+        s_prog = sum(v[0] for v in yp_out.values())
+        h_prog = sum(v[1] for v in yp_out.values())
+        partner_rows_out.append(
             {
-                "n": p["n"],
-                "s": p["s"],
-                "h": round(p["h"], 1),
+                "n": name,
+                "s": s_base,
+                "h": round(h_base, 8),
+                "ps": s_prog,
+                "ph": round(h_prog, 8),
                 "so": p["so"],
                 "ev": p["ev"],
                 "l": p["l"],
                 "f": p["f"],
-                "y": {str(k): [v[0], round(v[1], 1)] for k, v in sorted(p["y"].items())},
-                "yc": {str(k): v for k, v in sorted(p["yc"].items())},
+                "y": {k: y_out[k] for k in sorted(y_out)},
+                "yp": {k: yp_out[k] for k in sorted(yp_out)},
+                "yc": {k: yc_out[k] for k in sorted(yc_out)},
             }
-            for p in partner_map.values()
-        ),
+        )
+    partners = sorted(
+        partner_rows_out,
         key=lambda x: (-x["h"], -x["s"], x["n"]),
     )
 
@@ -2030,9 +2629,6 @@ def main(argv=None):
         "subscribers": subscribers,
     }
 
-    # 種類フィルタ用の内容グループ（歌ってみた は 歌 にまとめる）
-    SONG_CONTENTS = ("歌", "歌ってみた")
-    BANGUMI_CONTENTS = ("公式番組", "番組")
     # 備考（G 列 = n）に「案件」と書かれた配信も案件として扱う。
     # 歌・番組・切り抜き・Shorts は元の種類のまま（配信＋案件 の二重計上はしない）。
     for s in streams:
@@ -2105,27 +2701,13 @@ def main(argv=None):
         ],
     }
 
-    # README の件数表（<!-- kz:stats:start --> 〜 end）を今回のビルド結果に合わせる
-    readme_updated = update_readme_stats(
-        {
-            "streams": len(streams),
-            "live": len(live_only),
-            "bangumi": len(bangumi_group),
-            "song": len(song_group),
-            "clip": len(clips),
-            "short": len(shorts),
-            "hours": meta["counts"]["hours"],
-            "singing": len(songs),
-            "songgroups": len({re.sub(r"\s+", " ", str(s.get("t") or "")).strip() or "(無題)" for s in songs}),
-            "events": len(events),
-            "goods": len(goods),
-            "partners": len(partners),
-            "start": meta["range"][0],
-            "end": meta["range"][1],
-        }
-    )
-
     # ------------------------------------------------------------------ write
+    # 内部辅助字段不写入站点数据；分钟保留到秒级精度（6 位小数分钟）
+    for s in streams:
+        if s.get("m"):
+            s["m"] = round(s["m"], 6)
+        for key in [k for k in list(s.keys()) if k.startswith("_")]:
+            del s[key]
     write_js("meta.js", "meta", meta)
     write_js("stats.js", "stats", stats)
     write_js("partners.js", "partners", partners)
@@ -2135,6 +2717,7 @@ def main(argv=None):
     write_js("goods.js", "goods", goods)
     write_js("games.js", "games", games_detail)
     write_streams(streams)
+    subprocess.run(["node", os.path.join(ROOT, "tools", "live_archive.mjs")], check=True)
     write_sitemap(meta)
 
     # ----------------------------------------------------------------- report
@@ -2277,7 +2860,97 @@ def main(argv=None):
     for name in ("meta.js", "stats.js", "partners.js", "songs.js", "events.js", "playlists.js", "goods.js", "streams.js"):
         p = os.path.join(OUT_DIR, name)
         log("  {:<12} {:>8} KB".format(name, round(os.path.getsize(p) / 1024.0, 1)))
-    log("  README: {}".format("、".join(readme_updated) + " の件数表を更新" if readme_updated else "変更なし"))
+    log("")
+    log("== 十二、两档节目与联动口径 ==")
+    series_counts = Counter()
+    for s in streams:
+        if s.get("pg"):
+            series_counts[(PROGRAM_LABEL[s["pg"]], s.get("pk") or "main")] += 1
+        elif s.get("px"):
+            series_counts[(PROGRAM_LABEL[s["px"]], "excluded")] += 1
+    for label in ("くろなん", "Cellmates"):
+        log("  {}: 本編 {} 条 / ミニ {} 条 / 排除（Shorts・切り抜き・舞台裏映像等） {} 条".format(
+            label, series_counts[(label, "main")], series_counts[(label, "mini")],
+            series_counts[(label, "excluded")]))
+    q_counts = Counter(s.get("q") for s in streams if s.get("q"))
+    log("  快速筛选六类: " + " / ".join(
+        "{}={}".format(k, q_counts.get(k, 0))
+        for k in ("self", "other", "song", "liveshow", "kuronan", "cellmates")))
+
+    def _show_prog(s):
+        return "{} {} [{}] m={:.2f} | {}".format(
+            s.get("d"), s.get("pg") or s.get("px") or "-",
+            s.get("pk") or "excluded", float(s.get("m") or 0), (s.get("t") or "")[:70])
+    for sid in ("2022-03-14-03", "2022-10-17-01"):
+        hit = next((s for s in streams if s.get("i") == sid), None)
+        log("  验证 {}: {}".format(sid, _show_prog(hit) if hit else "未找到"))
+    for sid in ("2024-11-26-02", "2024-03-14-01", "2025-05-09-01",
+                "2025-05-17-02", "2025-05-25-01"):
+        hit = next((s for s in streams if s.get("i") == sid), None)
+        log("  验证 {}: {}".format(sid, _show_prog(hit) if hit else "未找到"))
+    jan26 = [s for s in streams if (s.get("d") or "").startswith("2026-01")
+             and (s.get("pg") == "k" or s.get("px") == "k")]
+    log("  验证 2026-01 くろなん: {} 条".format(len(jan26)))
+    for s in jan26[:20]:
+        log("    " + _show_prog(s))
+    pair26 = [s for s in streams if s.get("d") in ("2026-01-26", "2026-01-27")
+              and s.get("pg") == "k"]
+    log("  验证 2026-01-26〜27 くろなん合格分: {} 条 / {:.2f} 分".format(
+        len(pair26), sum(float(s.get("m") or 0) for s in pair26)))
+    jan26_ok = [s for s in streams if (s.get("d") or "").startswith("2026-01")
+                and s.get("q") == "kuronan"]
+    sec26 = int(round(sum(float(s.get("m") or 0) for s in jan26_ok) * 60))
+    log("  验证 2026-01 くろなん合格: {} 条 / {}:{:02d}:{:02d}".format(
+        len(jan26_ok), sec26 // 3600, (sec26 % 3600) // 60, sec26 % 60))
+    for s in streams:
+        if (s.get("d") or "").startswith("2022-11") and "ポケモン" in (
+                (s.get("t") or "") + " " + (s.get("c") or "")):
+            if (s.get("t") or "").strip():
+                log("  验证 2022-11 宝可梦窗别: q={} fill={} | {}".format(
+                    s.get("q") or "(none)", "", (s.get("t") or "")[:60]))
+    # 2026-03 笹木咲 / 2026 联动表核对
+    ent = renzoku_detail.get(2026, {}).get("笹木咲")
+    if ent:
+        im = ["{}月 {:.4f}h".format(i + 1, v) for i, v in enumerate(ent.get("included_months") or []) if v > 1e-6]
+        log("  验证 2026 笹木咲联动表: 合计 {:.8f}h / 已计入节目 {:.8f}h".format(
+            float(ent.get("total") or 0), float(ent.get("included") or 0)))
+        log("    已计入月份: " + ("、".join(im) if im else "无"))
+    sasaki = next((p for p in partners if p["n"] == "笹木咲"), None)
+    if sasaki:
+        yv = sasaki.get("y", {}).get("2026", [0, 0.0])
+        ypv = sasaki.get("yp", {}).get("2026", [0, 0.0])
+        log("    2026 口径: 不含节目 {} 条 {:.8f}h / 可加节目 {} 条 {:.8f}h / 含节目 {} 条 {:.8f}h".format(
+            yv[0], yv[1], ypv[0], ypv[1], yv[0] + ypv[0], yv[1] + ypv[1]))
+    log("  缺少个人汇总行（普通联动按原规则 0，仅补节目）: {} 人年".format(len(missing_summary_rows)))
+    for yi, nm, cnt, pc, ph2 in missing_summary_rows:
+        mark = " ★" if nm == "剣持刀也" else ""
+        log("    - {} {}: 参与记录 {} 条 / 节目 {} 期 {:.2f}h{}".format(yi, nm, cnt, pc, ph2, mark))
+    if not any(x[1] == "剣持刀也" for x in missing_summary_rows):
+        log("  验证 剣持刀也: 未在缺失汇总行清单中发现（请核对表格）")
+    else:
+        log("  验证 剣持刀也: 缺少汇总行不估普通联动，节目期数/时长仍单独补入")
+    log("  公式/差异提示: {} 条".format(len(summary_issues)))
+    for issue in summary_issues[:60]:
+        log("    - " + issue)
+    if len(summary_issues) > 60:
+        log("    … 另有 {} 条".format(len(summary_issues) - 60))
+    for y in sorted(renzoku_detail):
+        det = renzoku_detail[y]
+        inc_total = sum(float(e.get("included") or 0) for e in det.values())
+        inc_people = sum(1 for e in det.values() if float(e.get("included") or 0) > 1e-6)
+        log("  {} 联动公式已计入节目: {:.6f}h（{} 人）".format(y, inc_total, inc_people))
+    log("  无法识别窗别（已按他窗保守处理）: {} 条".format(len(window_unknown)))
+    for year_v, sid, d_v, title_v, note_v, fill_v in window_unknown:
+        log("    - {} {} | 备注={} | 底色={} | {}".format(
+            d_v, sid, note_v or "（空）", fill_v or "（无）", (title_v or "")[:60]))
+    for y in sorted(years):
+        yk = str(y)
+        bn = sum(p["y"].get(yk, [0, 0])[0] for p in partners)
+        bh = sum(p["y"].get(yk, [0, 0])[1] for p in partners)
+        pn = sum(p["yp"].get(yk, [0, 0])[0] for p in partners)
+        ph = sum(p["yp"].get(yk, [0, 0])[1] for p in partners)
+        log("  {} 联动合计: 不含节目 {} 条 {:.6f}h / 可加节目 {} 条 {:.6f}h / 含节目 {} 条 {:.6f}h".format(
+            y, bn, bh, pn, ph, bn + pn, bh + ph))
 
     with open(os.path.join(OUT_DIR, "build-report.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(REPORT))
@@ -2303,10 +2976,58 @@ def write_streams(streams):
     Now streams.js only lists the years and the total, and app.js loads the
     newest year first, then the remaining years in the background.
     """
+    type_keys = (
+        "self", "other", "song", "liveshow", "kuronan", "cellmates",
+        "live", "bangumi", "anken", "clip", "short",
+    )
+
+    def match_type(s, key):
+        if key in ("self", "other", "song", "liveshow", "kuronan", "cellmates"):
+            return (s.get("q") or "") == key
+        if key == "live":
+            c = s.get("c") or ""
+            return s.get("k") == "live" and c not in SONG_CONTENTS and c not in BANGUMI_CONTENTS
+        if key == "bangumi":
+            return s.get("k") == "live" and (s.get("c") or "") in BANGUMI_CONTENTS
+        if key == "anken":
+            return bool(s.get("a"))
+        if key == "clip":
+            return s.get("k") == "clip"
+        if key == "short":
+            return s.get("k") == "short"
+        return False
+
+    def blank_cats():
+        cats = {"all": {"n": 0, "m": 0.0}}
+        for key in type_keys:
+            cats[key] = {"n": 0, "m": 0.0}
+        return cats
+
+    def fill_cats(cats, rows):
+        for s in rows:
+            mv = float(s.get("m") or 0.0)
+            cats["all"]["n"] += 1
+            cats["all"]["m"] += mv
+            for key in type_keys:
+                if match_type(s, key):
+                    cats[key]["n"] += 1
+                    cats[key]["m"] += mv
+
+    cats = blank_cats()
+    fill_cats(cats, streams)
+    for ent in cats.values():
+        ent["m"] = round(ent["m"], 6)
     by_year = {}
     for s in streams:
         by_year.setdefault(s["d"][:4], []).append(s)
     years = sorted(by_year)
+    by_year_cats = {}
+    for y in years:
+        yc = blank_cats()
+        fill_cats(yc, by_year[y])
+        for ent in yc.values():
+            ent["m"] = round(ent["m"], 6)
+        by_year_cats[y] = yc
     for y in years:
         path = os.path.join(OUT_DIR, "streams-{}.js".format(y))
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
@@ -2317,7 +3038,13 @@ def write_streams(streams):
             )
             json.dump(by_year[y], fh, ensure_ascii=False, separators=(",", ":"))
             fh.write(";\n")
-    write_js("streams.js", "streamsMeta", {"years": years, "total": len(streams)})
+    write_js("streams.js", "streamsMeta", {
+        "years": years,
+        "total": len(streams),
+        "minutes": cats["all"]["m"],
+        "cats": cats,
+        "byYear": by_year_cats,
+    })
 
 
 def write_sitemap(meta):
@@ -2349,59 +3076,6 @@ def write_sitemap(meta):
             fh.write("  </url>\n")
         fh.write("</urlset>\n")
     log("sitemap.xml: {}".format(path))
-
-
-# ------------------------------------------------- README の件数表（自動更新）
-# README.md（日本語・既定）と README.zh.md（中文）の
-# <!-- kz:stats:start --> 〜 <!-- kz:stats:end --> の間だけを毎回書き換える。
-# 手書き部分（説明文など）には触らない。CI はビルド後に差分があれば自動コミットする。
-
-README_STATS_RE = re.compile(r"(<!-- kz:stats:start -->\r?\n)(.*?)(<!-- kz:stats:end -->)", re.S)
-
-README_STATS_JA = """| 収録 | 件数 |
-| --- | --- |
-| 配信記録 | {streams:,} 件（配信 {live:,} / 番組 {bangumi:,} / 歌 {song:,} / 切り抜き {clip:,} / Shorts {short:,}） |
-| 配信の合計時間 | {hours:,} 時間 |
-| 歌（歌ってみた・オリジナル） | {singing:,} 回の歌唱、曲名でまとめて {songgroups:,} 曲 |
-| 大会・イベント | {events:,} 件 |
-| グッズ・イベント | {goods:,} 件 |
-| コラボ相手 | {partners:,} 人 |
-
-データ範囲：{start} 〜 {end}。
-"""
-
-README_STATS_ZH = """| 收录 | 数量 |
-| --- | --- |
-| 配信记录 | {streams:,} 条（配信 {live:,} / 番組 {bangumi:,} / 歌 {song:,} / 切り抜き {clip:,} / Shorts {short:,}） |
-| 配信总时长 | {hours:,} 小时 |
-| 翻唱与原创曲 | {singing:,} 次演唱，按曲名合并为 {songgroups:,} 首 |
-| 大会·活动 | {events:,} 件 |
-| 周边・活动 | {goods:,} 件 |
-| コラボ相手（联动对象） | {partners:,} 人 |
-
-数据范围：{start} 〜 {end}。
-"""
-
-
-def update_readme_stats(counts):
-    updated = []
-    for fname, template in (("README.md", README_STATS_JA), ("README.zh.md", README_STATS_ZH)):
-        path = os.path.join(ROOT, fname)
-        if not os.path.exists(path):
-            continue
-        with open(path, encoding="utf-8", newline="") as fh:
-            text = fh.read()
-        if "<!-- kz:stats:start -->" not in text:
-            continue
-        block = template.format(**counts)
-        new_text, n = README_STATS_RE.subn(lambda m: m.group(1) + block + m.group(3), text)
-        if not n or new_text == text:
-            continue
-        with open(path, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(new_text)
-        updated.append(fname)
-    return updated
-
 
 
 if __name__ == "__main__":

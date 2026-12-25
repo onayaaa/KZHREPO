@@ -26,11 +26,12 @@ return String(s==null?"":s)
 function T(key,vars){
 return window.KZI18N?window.KZI18N.t(key,vars):key;
 }
+const numberFormats=new Map();
 function num(n,digits){
 if(n==null||isNaN(n))return"—";
 var d=digits==null?0:digits;
-return Number(n).toLocaleString("ja-JP",{
-minimumFractionDigits:d,maximumFractionDigits:d,});
+if(!numberFormats.has(d))numberFormats.set(d,new Intl.NumberFormat("ja-JP",{minimumFractionDigits:d,maximumFractionDigits:d}));
+return numberFormats.get(d).format(Number(n));
 }
 function hours(h){
 if(h==null||isNaN(h))return"—";
@@ -149,7 +150,7 @@ var lastMonth=monthKey(last.y,last.m);
 var thisMonth=monthKey(p.yy,p.mm);
 var prevRec=byKey[monthKey(p.yy-1,p.mm)];
 var yoy=thisMonth===lastMonth?"":yoyText(p.rec.lh,prevRec?prevRec.lh:null);
-var tip=T("chart.monthTip",{y:p.yy,m:p.mm,h:num(p.rec.lh,1),n:num(p.rec.n)});
+var tip=T("chart.monthTip",{y:p.yy,m:p.mm,h:num(p.rec.lh,1),n:num(p.rec.live??p.rec.n)});
 if(yoy)tip+=" ／ "+T("chart.yoyMonth",{p:yoy});
 return('<a href="#/streams?y='+p.yy+"&m="+p.mm+'" data-act="month" data-y="'+p.yy+'" data-m="'+p.mm+'" tabindex="-1" aria-hidden="true">'+
 '<circle class="hit" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="9"/>'+'<circle class="dot" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" '+
@@ -219,7 +220,7 @@ var by=baseY-h;
 var prev=i>0?rows[i-1]:null;
 var isLatest=i===rows.length-1;
 var yoy=isLatest?"":yoyText(r.h,prev?prev.h:null);
-var tip=T("chart.yearTip",{y:r.y,h:num(r.h,0),lh:num(r.lh,0),n:num(r.n)});
+var tip=T("chart.yearTip",{y:r.y,h:num(r.h,0),lh:num(r.lh,0),n:num(r.live??r.n)});
 if(yoy)tip+=" ／ "+T("chart.yoy",{p:yoy});
 var cls="bar"+(String(r.y)===String(currentYear)?" is-on":"");
 var label=!narrow||r.y%2===0
@@ -243,6 +244,14 @@ if(h<4.5)return 3;
 if(h<7)return 4;
 return 5;
 }
+function heatCell(iso,rec){
+var h=rec?rec[0]:0;
+var label=rec?T("chart.dayTip",{
+ y:iso.slice(0,4),m:Number(iso.slice(5,7)),d:Number(iso.slice(8)),h:num(h,1),n:num(rec[1])
+}):"";
+return '<span class="heat-cell" aria-hidden="true" data-l="'+heatLevel(h)+'"'+
+ (rec?' data-tip="'+esc(label)+'" data-date="'+iso+'"':"")+'><span class="sr-only">'+Number(iso.slice(8))+"</span></span>";
+}
 function heatmap(el,calendar,year){
 if(!el)return;
 var start=new Date(Date.UTC(year,0,1));
@@ -255,8 +264,7 @@ var weeks=Math.ceil(totalCells/7);
 var cells="";
 var cols="";
 var colList=[];
-var maxH=0;
-var lastUsedWk=-1;
+var maxH=0,lastUsedWk=-1;
 for(var wkol=0;wkol<weeks;wkol++){
 var col="";
 for(var d=0;d<7;d++){
@@ -269,14 +277,8 @@ var dayNo=idx-startDow+1;
 var dt=new Date(start.getTime()+(dayNo-1)*dayMs);
 var iso=dt.toISOString().slice(0,10);
 var rec=calendar[iso];
-var h=rec?rec[0]:0;
-var n=rec?rec[1]:0;
-if(rec)lastUsedWk=wkol;
-if(h>maxH)maxH=h;
-var label=T("chart.dayTip",{
-y:year,m:dt.getUTCMonth()+1,d:dt.getUTCDate(),h:num(h,1),n:num(n),});
-var dayLabel=dt.getUTCDate();
-col+='<span class="heat-cell" aria-hidden="true" data-l="'+heatLevel(h)+'"'+(rec?' data-tip="'+esc(label)+'" data-date="'+iso+'"':"")+'><span class="sr-only">'+esc(dayLabel)+"</span></span>";
+if(rec){lastUsedWk=wkol;maxH=Math.max(maxH,rec[0]);}
+col+=heatCell(iso,rec);
 }
 colList.push('<div class="heat-col">'+col+"</div>");
 }
@@ -317,7 +319,12 @@ return;
 var rows=subs.slice().sort(function(a,b){
 return a.d<b.d?-1:1;
 });
-var maxN=rows[rows.length-1].n;
+var peakN=0;
+rows.forEach(function(r){
+var v=Number(r.n)||0;
+if(v>peakN)peakN=v;
+});
+var axisMax=Math.max(100000,Math.ceil(peakN/100000)*100000);
 var CW=viewW(320);
 var padL=CW<560?62:48;
 var padR=16;
@@ -332,19 +339,40 @@ var span=Math.max(1,t1-t0);
 var pts=rows.map(function(r){
 var t=new Date(r.d).getTime();
 return{
-x:padL+(iw*(t-t0))/span,y:padT+ih-(ih*r.n)/maxN,r:r,};
+x:padL+(iw*(t-t0))/span,y:padT+ih-(ih*r.n)/axisMax,r:r,};
 });
 var line=pts
 .map(function(p,i){
 return(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1);
 })
 .join(" ");
-var ticks=[0,0.25,0.5,0.75,1]
-.map(function(f){
-var v=maxN*f;
-var txt=v>=1000000?(v/1000000).toFixed(2)+"M":v>=1000?Math.round(v/1000)+"k":Math.round(v);
-return('<text x="'+(padL-8)+'" y="'+(padT+ih-ih*f+4).toFixed(1)+'" text-anchor="end">'+txt+"</text>"+'<line class="grid-line" x1="'+padL+'" x2="'+(CW-padR)+'" y1="'+(padT+ih-ih*f).toFixed(1)+
-'" y2="'+(padT+ih-ih*f).toFixed(1)+'"/>'
+function subTickText(v){
+if(v>=1000000)return(v/1000000).toFixed(1).replace(/\.0$/,"")+"M";
+if(v>=1000)return Math.round(v/1000)+"k";
+return String(Math.round(v));
+}
+var subSteps=[100000,200000,500000];
+var subMag=1000000;
+while(subMag<=axisMax*10){
+subSteps.push(subMag,subMag*2,subMag*5);
+subMag*=10;
+}
+var subStep=subSteps[subSteps.length-1];
+for(var ssi=0;ssi<subSteps.length;ssi++){
+if(axisMax/subSteps[ssi]<=5){subStep=subSteps[ssi];break;}
+}
+var tickVals=[0];
+for(var tv=subStep;tv<axisMax-0.5;tv+=subStep)tickVals.push(tv);
+tickVals.push(axisMax);
+var minTickGap=CW<560?18:15;
+while(tickVals.length>2&&((axisMax-tickVals[tickVals.length-2])/axisMax)*ih<minTickGap){
+tickVals.splice(tickVals.length-2,1);
+}
+var ticks=tickVals
+.map(function(v){
+var ty=padT+ih-(ih*v)/axisMax;
+return('<text x="'+(padL-8)+'" y="'+(ty+4).toFixed(1)+'" text-anchor="end">'+subTickText(v)+"</text>"+'<line class="grid-line" x1="'+padL+'" x2="'+(CW-padR)+'" y1="'+ty.toFixed(1)+
+'" y2="'+ty.toFixed(1)+'"/>'
 );
 })
 .join("");
@@ -592,7 +620,7 @@ var dots=pts
 if(!p.rec)return"";
 if(isStatic)return'<circle class="dot" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3"/>';
 var tip=T("chart.annual.monthTip",{
-y:year,m:p.m,h:num(p.rec.lh,1),n:num(p.rec.n),});
+y:year,m:p.m,h:num(p.rec.lh,1),n:num(p.rec.live??p.rec.n),});
 return('<a href="#/streams?y='+encodeURIComponent(year)+"&m="+p.m+'" data-act="month" data-y="'+esc(year)+'" data-m="'+p.m+'" tabindex="-1" aria-hidden="true">'+
 '<circle class="hit" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="9"/>'+'<circle class="dot" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3" data-tip="'+
 esc(tip)+'"><title>'+esc(tip)+"</title></circle></a>"
@@ -809,7 +837,7 @@ axis+='<span class="gm-tick" style="bottom:'+pct.toFixed(2)+'%">'+num(ticks[ti])
 function unit(){
 return T("chart.hoursUnit");
 }
-function seg(rank,item,cls,m){
+function seg(item,cls,m){
 if(!item||!item[0]||!item[1])return"";
 var pct=item[1]/top*100;
 var tip=year+"."+(m<9?"0":"")+(m+1)+" "+item[0]+" "+num(item[1],1)+" "+unit();
@@ -820,7 +848,7 @@ var bars="";
 for(var m=0;m<12;m++){
 var other=o[m]||0;
 var op=other>0?other/top*100:0;
-bars+='<div class="gm-bar">'+seg(1,a[m],"is-a",m)+seg(2,b[m],"is-b",m)+(op>0
+bars+='<div class="gm-bar">'+seg(a[m],"is-a",m)+seg(b[m],"is-b",m)+(op>0
 ?'<span class="gm-seg is-o" style="height:'+op.toFixed(2)+'%" data-tip="'+esc(T("annual.others")+" "+num(other,1)+" "+unit())+'"></span>'
 :"")+'<span class="gm-m">'+esc(T("filter.monthValue",{m:m+1}))+"</span></div>";
 }
@@ -1309,6 +1337,6 @@ document.addEventListener("focusout",hideTip);
 window.addEventListener("scroll",hideTip,{passive:true});
 }
 return{
-trend:trend,yearlyBars:yearlyBars,heatmap:heatmap,subscribers:subscribers,durationBars:durationBars,songYearBars:songYearBars,yearLine:yearLine,gameMonths:gameMonths,gameTreemap:gameTreemap,partnerScatter:partnerScatter,
+trend:trend,yearlyBars:yearlyBars,heatmap:heatmap,heatCell:heatCell,subscribers:subscribers,durationBars:durationBars,songYearBars:songYearBars,yearLine:yearLine,gameMonths:gameMonths,gameTreemap:gameTreemap,partnerScatter:partnerScatter,
 installTooltips:installTooltips,hideTip:hideTip,num:num,hours:hours,esc:esc,ACCENT:ACCENT,};
 })();

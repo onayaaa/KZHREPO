@@ -9,10 +9,12 @@
  *   npm i --no-save puppeteer-core        # once, needs a local Chrome/Edge
  *   node tools/prerender_pages.mjs
  *
- * It is a manual step, not part of tools/build_site.py (CI has no browser).
+ * Run after data generation in CI or locally.
  * Re-run after the data changes, otherwise these snapshots go stale.
  */
 import fs from 'node:fs';
+import os from 'node:os';
+import {spawn} from 'node:child_process';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -21,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-// puppeteer-core は常設依存にしていない（CI では走らせない）。描画するときだけ読む。
+// puppeteer-core は常設依存にしていない。描画するときだけ読む。
 // --check はブラウザ無しで走るので、ここで require してはいけない。
 // 解決順: PUPPETEER_CORE → 通常の node_modules → リポジトリ内 .tmp/pptr。
 let puppeteer = null;
@@ -180,8 +182,42 @@ function trimCards(fragment, n) {
       a + inner.replace(/[\d,]+/, (total - n).toLocaleString('en-US')) + c);
   }
   // 初期 limit を HTML 側にも書いておく（app.js が読む）
-  out = out.replace('<div class="container" id="view" data-prerender=', `<div class="container" id="view" data-prerender-limit="${n}" data-prerender=`);
+  out = out.replace('id="view"', `id="view" data-prerender-limit="${n}"`);
   return out;
+}
+
+export async function startBrowser() {
+  const executablePath = findBrowser();
+  const puppeteer = needPuppeteer();
+  if (process.platform !== 'win32') {
+    return puppeteer.launch({executablePath, headless:true, args:['--no-sandbox','--disable-dev-shm-usage']});
+  }
+  // On Windows the Edge launcher may exit before the browser has started.
+  // Connect only to the port written in our newly allocated, isolated profile.
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'kzh-preview-'));
+  const child = spawn(executablePath, ['--headless=new','--disable-gpu','--no-first-run',
+    '--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],
+    {windowsHide:true,stdio:'ignore'});
+  const portFile = path.join(profile,'DevToolsActivePort');
+  let lastError;
+  child.on('error', error => { lastError=error; });
+  for(let i=0;i<100;i++){
+    await new Promise(resolve=>setTimeout(resolve,200));
+    if(!fs.existsSync(portFile))continue;
+    const [port,url]=fs.readFileSync(portFile,'utf8').trim().split(/\r?\n/);
+    if(!/^\d+$/.test(port)||!url?.startsWith('/devtools/browser/'))continue;
+    try {
+      const browser=await puppeteer.connect({browserWSEndpoint:'ws://127.0.0.1:'+port+url});
+      browser.once('disconnected',()=>{
+        // Edge can hold file handles for a moment after closing.
+        if(path.dirname(profile)===os.tmpdir() && path.basename(profile).startsWith('kzh-preview-')){
+          fs.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:350},()=>{});
+        }
+      });
+      return browser;
+    } catch(error){ lastError=error; }
+  }
+  throw lastError || Error('Timed out waiting for isolated Edge browser');
 }
 
 async function main() {
@@ -195,28 +231,25 @@ async function main() {
     console.log('\nall snapshots match the current data');
     return;
   }
-  const browserPath = findBrowser();
+
   const shell = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
   if (!shell.includes('<div class="container" id="view"></div>')) {
     throw new Error('site/index.html is not a shell (no empty #view)');
   }
 
   const port = 8800 + Math.floor(Math.random() * 90);
+  fs.mkdirSync(path.join(ROOT,'.tmp'),{recursive:true});
   const server = await serve(SITE, port);
-  const browser = await needPuppeteer().launch({
-    executablePath: browserPath,
-    headless: 'new',
-    args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
-    userDataDir: path.join(ROOT, '.tmp', 'edge-prerender'),
-  });
+  const browser = await startBrowser();
 
   try {
     for (const route of ROUTES) {
       const dir = path.join(SITE, route);
-      // 前回のスナップショットが残っていると、それを撮り直して入れ子になる
-      fs.rmSync(path.join(dir, 'index.html'), { force: true });
-
       const page = await browser.newPage();
+      await page.setRequestInterception(true);
+      page.on("request", r => r.isNavigationRequest() ? r.respond({status:200,contentType:"text/html; charset=utf-8",body:shell}) : r.resourceType()==="image" ?
+        r.respond({status:200,contentType:"image/gif",body:Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7","base64")}) :
+        r.url().startsWith("http://127.0.0.1:"+port+"/assets/") ? r.continue() : r.abort());
       const notes = [];
       page.on('console', (m) => { if (m.type() === 'error') notes.push('console: ' + m.text()); });
       page.on('pageerror', (e) => notes.push('pageerror: ' + e.message));
@@ -228,7 +261,7 @@ async function main() {
       try {
         await page.waitForFunction(() => {
           const view = document.getElementById('view');
-          return view && view.children.length > 0;
+          return view?.dataset.ready==="true" && !view.querySelector(":scope > .skeleton, [data-act=retry]");
         }, { timeout: 30000 });
       } catch (e) {
         const diag = await page.evaluate(() => ({
@@ -239,8 +272,10 @@ async function main() {
         throw new Error(`route ${route} did not render: ${JSON.stringify(diag).slice(0, 300)} | ${notes.slice(0, 5).join(' | ')}`);
       }
 
+      if(notes.some(n=>n.startsWith("pageerror:"))) throw Error(notes.filter(n=>n.startsWith("pageerror:")).join("; "));
       const fragment = await page.evaluate(() => {
-        const view = document.getElementById('view');
+        const view = document.getElementById('view').cloneNode(true);
+        view.removeAttribute('data-ready');
         view.setAttribute('data-prerender', location.pathname.replace(/\//g, '') || 'summary');
         return view.outerHTML;
       });
@@ -255,7 +290,7 @@ async function main() {
         (route === 'annual' && capturedYear ? ` data-prerender-year="${capturedYear}"` : '') +
         ` data-prerender-stamp="${stamp}"`;
 
-      const trimmed = CARDS ? trimCards(fragment, CARDS) : fragment;
+      const trimmed = CARDS && route==="streams" ? trimCards(fragment, CARDS) : fragment;
       fs.mkdirSync(dir, { recursive: true });
       const out = path.join(dir, 'index.html');
       fs.writeFileSync(out, pageFor(shell, route, trimmed, title, extraAttrs));
@@ -269,7 +304,7 @@ async function main() {
   }
 }
 
-main().catch((e) => {
+if (path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => {
   console.error('FAIL', e.message);
   process.exit(1);
 });

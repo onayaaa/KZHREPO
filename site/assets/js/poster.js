@@ -61,7 +61,7 @@ if(model.results.rows.length){
 html+=section(model.results.title,model.results.meta,resultsHtml(model.results));
 }
 if(model.records.rows.length){
-html+=section(model.records.title,"",recordsHtml(model.records));
+html+=section(model.records.title,"",recordsHtml(model.records)+'<p class="kz-poster-note">'+esc(model.records.note)+"</p>");
 }
 if(model.timeline.rows.length){
 html+=section(model.timeline.title,model.timeline.meta,timelineHtml(model.timeline));

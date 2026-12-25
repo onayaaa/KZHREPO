@@ -14,7 +14,7 @@ on:
         default: ""
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: deploy
@@ -29,6 +29,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -68,48 +73,27 @@ jobs:
         env:
           KZ_SHEET_URL: ${{ github.event.inputs.sheet_url }}
           KZ_YT_API_KEY: ${{ secrets.KZ_YT_API_KEY }}
-        run: python tools/build_site.py --google-sheet
-
-      # README の件数表は build_site.py が書き換える。差分があれば自動コミットして
-      # GitHub 上の README も最新にする（GITHUB_TOKEN の push は workflow を再実行しない）。
-      # 失敗してもデプロイは止めない（continue-on-error）。
-      - name: Commit README stats
-        continue-on-error: true
         run: |
-          if [ -z "$(git status --porcelain README.md README.zh.md)" ]; then
-            echo "README unchanged"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add README.md README.zh.md
-          git commit -m "chore(readme): update stats"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          for attempt in 1 2 3; do
+            if python tools/build_site.py --google-sheet; then exit 0; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep "$((attempt * 10))"
+          done
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      # --- 回归检查 -------------------------------------------------------
-      # 1) 资産の ?v= と ASSET_V が中身のハッシュと一致しているか。
-      #    ずれていると「キャッシュが古いまま」の事故になる。手元で
-      #    python tools/stamp_version.py を実行してから push すること。
-      - name: Check asset version stamp
-        run: python tools/stamp_version.py --check
-
-      # 2) 静的な冒烟测试（ブラウザ不要・数秒）。ルートが 200 か、预渲染页に
-      #    __KZ_PRERENDER__ が入っているか、卡片数・canonical・sitemap が
-      #    揃っているかを見る。ここが赤いままデプロイしない。
-      - name: Static smoke test
-        run: node tools/smoke.mjs
-
-      # 3) 预渲染快照が今のデータで作られたものか。データは 12 時間ごとに
-      #    変わるので、古いままだと HTML だけ古い数字になる。ここは
-      #    落とさず警告に留める（CI にブラウザが無いため再生成できない）。
-      - name: Prerender freshness (warning only)
-        continue-on-error: true
-        run: node tools/prerender_pages.mjs --check
+      - name: Prepare browser and verify archive
+        run: |
+          npm install --prefix .tmp/pptr --no-save puppeteer-core@26.0.0
+          node tools/live_archive.mjs --check
+          python tools/stamp_version.py
+      - name: Regenerate and verify pages before release
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          for attempt in 1 2 3; do
+            if node tools/prerender_pages.mjs --cards 12 && node tools/prerender_pages.mjs --check && python tools/stamp_version.py --check && node tools/smoke.mjs; then exit 0; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 5
+          done
 
       # Vercel プロジェクトは Git 連携せず、この CLI デプロイだけを使う（二重デプロイ防止）。
       # 失敗時は Vercel 側の直前の production deployment がそのまま残る。

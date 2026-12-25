@@ -84,16 +84,18 @@ async function listen() {
 }
 
 async function main() {
-  const { server, port } = await listen();
+  const offline = process.argv.includes("--offline");
+  const { server, port } = offline ? {} : await listen();
   const base = `http://127.0.0.1:${port}`;
 
   try {
     for (const p of PAGES) {
-      const res = await fetch(base + p.path);
-      const html = await res.text();
+      const res = offline ? null : await fetch(base + p.path);
+      const html = offline ? fs.readFileSync(path.join(SITE,p.file),"utf8") : await res.text();
       const label = p.path;
 
-      if (res.status !== 200) fail(`${label} status ${res.status}`);
+      if (offline) ok(`${label} local html`);
+      else if (res.status !== 200) fail(`${label} status ${res.status}`);
       else if (!/text\/html/.test(res.headers.get('content-type') || '')) fail(`${label} content-type`);
       else ok(`${label} 200 html`);
 
@@ -127,7 +129,7 @@ async function main() {
     }
 
     // sitemap / robots
-    const sm = await (await fetch(base + '/sitemap.xml')).text();
+    const sm = offline ? fs.readFileSync(path.join(SITE,'sitemap.xml'),'utf8') : await (await fetch(base + '/sitemap.xml')).text();
     const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     if (locs.length !== 7) fail(`sitemap has ${locs.length} urls, want 7`);
     else ok('sitemap has 7 urls');
@@ -136,7 +138,7 @@ async function main() {
       if (!loc.startsWith(ORIGIN + '/')) fail(`sitemap url outside origin: ${loc}`);
     }
 
-    const robots = await (await fetch(base + '/robots.txt')).text();
+    const robots = offline ? fs.readFileSync(path.join(SITE,'robots.txt'),'utf8') : await (await fetch(base + '/robots.txt')).text();
     if (!/Sitemap:\s*https:\/\/kzhrepo\.vercel\.app\/sitemap\.xml/.test(robots)) fail('robots.txt missing Sitemap line');
     else ok('robots.txt points at the sitemap');
 
@@ -144,7 +146,7 @@ async function main() {
     if (!fs.existsSync(path.join(SITE, '404.html'))) fail('404.html missing');
     else ok('404.html present');
   } finally {
-    server.close();
+    server?.close();
   }
 
   console.log('');

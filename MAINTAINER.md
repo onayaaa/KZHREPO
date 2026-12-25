@@ -29,7 +29,7 @@ design-system/            ui-ux-pro-max 产物
 
 ## 2. 重新生成数据
 
-`python tools/build_site.py`（约 10 秒，读 kzhdata/ 9 个 xlsx，写 site/assets/data/）。需 openpyxl；失败写 build-error.txt。每次重写 build-report.txt 与两份 README 的 `<!-- kz:stats:start/end -->` 区间。
+`python tools/build_site.py`（约 10 秒，读 kzhdata/ 9 个 xlsx，写 site/assets/data/）。需 openpyxl；失败写 build-error.txt。每次重写 build-report.txt，README 由人工维护。
 
 **Google 表格**（线上当年册以此为准；`kzhdata/葛葉仓库2026.xlsx` 仅离线备份）
 - `python tools/build_site.py --google-sheet`：下载到 `.cache/sheet.xlsx`（gitignore），按月份表名（如 `202701`）识别年份、只替换该年，其余读 kzhdata/；`KZ_SHEET_URL` 可覆盖。
@@ -59,9 +59,11 @@ design-system/            ui-ux-pro-max 产物
 4. 2018 有合并 sheet `201803~06`（`^\d{6}~\d{2}$`），内含 `3月/4月…` 段头。
 5. 歌/大会企画/グッズ&イベント/直播合集/概要/订阅推移是**累计表**：后写覆盖前写，取最晚册。
 6. 直播合集双区块：A/B/C=游戏合集，E=公式播放列表（`t:"game"|"list"`）。
-7. 直播20XX 网格只含本配信，站内时长一律按 type=live 行自算。
-8. 共演時間（`partners[].h`、`y[年][1]`）2023+ 用「联动20XX」表（`parse_renzoku`；表里没有记 0），本数 `s` 仍按记录数；2022 以前按配信全尺自算，番組（公式番組/番組）不计入（年度页注释写明「番組は含まない」）。
+7. 直播20XX 网格只含配信，站内时长一律按 type=live 行自算。
+8. 共演時間（`partners[].h`、`y[年][1]`）2023+ 用「联动20XX」表合计；缺个人汇总行时普通联动按 0（不使用全长估算）。2022 以前按配信全尺自算，番組（公式番組/番組）不计入。
 9. `meta.counts.songTitles` = 曲名正規化去重数（现 242）；概要 KPI/页脚用它，改 `songGroups()` 时同步改 `build_site.py`。
+10. 两档节目（くろなん / Cellmates）由 `program_info()` 从标题、E 列、备注及两个特例 ID 识别，只保留本編与ミニ（排除 Shorts、切片、舞台裏映像等）；合格记录写 `pg`/`pk`，相关但排除的写 `px`。快速筛选六类写 `q`（自窗 `self` / 他窗 `other` / `song` / `liveshow` / `kuronan` / `cellmates`，至多一个）。窗别按标题底色 `FFFFE6DD`（自窗）/`FFF3F3F3`（他窗），备注兜底，无法识别按他窗并在 `build-report.txt` 第十二节逐条列出。
+11. `partners[]` 的 `y[年]` 为不含两档节目的 `[次数, 时长]`，`yc[年]` 为散点图口径的不含节目本数，`yp[年]` 为可加回的合格节目；`s/h` 为不含节目合计，`ps/ph` 为节目合计。2023+ 按「联动」表 SUMIFS 公式条件检查节目原始行是否已计入并扣除，保留合计与手动修正；缺少汇总行仅记录并补节目。
 
 **年度校验**（build-report 第三节；突变=解析错）：比对 `yearly[y].lh`（配信のみ，不含番組・歌・切り抜き）：
 
@@ -94,7 +96,7 @@ design-system/            ui-ux-pro-max 产物
 - **渲染优化**：题名 tooltip 只在实际 hover/focus 时用 `titleTip()` 实测（不做全量强制布局）；筛选栏仅在状态/语言/数据签名变化时重建；`num()` 整数自算千分位（小数才 `toLocaleString`，结果一致）；配信搜索预计算 `_q/_y/_m`。
 - **SEO**：7 页各有 canonical/og:url/og:title；共用 `assets/og/og.png` 1200×630；`twitter:card` 与 WebSite JSON-LD 在 shell；sitemap 7 条由 `build_site.py` 生成。子页是预渲染快照，**数据/数字变了要重跑 `node tools/prerender_pages.mjs`**。
 - **page head**：明朝体 h1 + `.page-note`，标题下 1px 朱线（一页一条）。概要 `page-head--masthead`（大「葛葉」+日期范围），KUZUHA 装饰字已删勿加。KPI ≥768 三列、≤767 两列。
-- **年別まとめ**：`/annual/?y=` 一年一屏；`annualYears()` 只放 `yearly[].n>0` 且已过 7/1 的年；`annualData()` 运行时算，不读 streams。顺序：数字→月别折线→游戏→相手→年表→记录成绩。树图 Top5+右列「その他」；ゲーム節は見出しを「よく遊んだゲーム」1 本に統合（旧「この年の内訳」は削除）し、樹図の下に「月別のゲーム」積み上げ棒（`stats.gamesMonthly`＝各年 12 か月の 1 番目・2 番目・その他、柱の中に名前、クリックで `/streams/?c=&y=&m=`；≤767 は横スクロール）を置く；相手=本数×時間散点 Top10（点名直标、全点引线）；`partners[].yc` 为排除切片/番组、含 Shorts 的年度本数；注记 `annual.partnersNote`（2023+，只说「番組は含まない」）与 `annual.partnersNoteOld`（≤2022，多一句「2018–2022 は配信の長さから算出」），页注 `notes.partnersOld` 也只在 ≤2022 显示；成绩 7 类（主催独立）；年表=全优胜+主催+goods ライブ（排除备注含キャンセル），日期列按最长日期实测（≥120px）、正文左对齐、不写备注、计数只显示非 0；底部入口与单独优胜列表已删。`yearLine()/gameTreemap()/partnerScatter()` 在 charts.js。
+- **年別まとめ**：`/annual/?y=` 一年一屏；`annualYears()` 只放 `yearly[].n>0` 且已过 7/1 的年；`annualData()` 运行时算，不读 streams。顺序：数字→月别折线→游戏→对方→记录成绩→年表。树图 Top5+右列「その他」；游戏节标题为「よく遊んだゲーム」，下方为「月別のゲーム」堆叠柱（`stats.gamesMonthly`＝各年 12 个月的第 1、2 名及其他，柱内写名，点击到 `/streams/?c=&y=&m=`；≤767 横滚）；对方=场次×时长散点 Top10（点名直标、全点引线）；`partners[].yc` 为排除切片/番组的年度本数（不含两档节目为底，切换节目时加回）；`annual.partnersNote`（2023+）与 `annual.partnersNoteOld`（≤2022，另注 2018–2022 按直播长度估算）末尾按当前口径追加节目说明，`notes.partnersOld` 仅在 ≤2022 显示；成绩 7 类（主办独立）；年表=全优胜+主办+goods Live（排除备注含キャンセル），日期列按最长日期实测（≥120px）、正文左对齐、不写备注、计数只显示非 0；底部入口与单独优胜列表已删。`yearLine()/gameTreemap()/partnerScatter()` 在 charts.js。
 - **年度图片导出**：年度页右上 `data-act="annualexport"` 开 `#export-modal`；`#export-tabs` 切「長い画像 / 4枚+年表」。`viewAnnual()` 用 `.annual-tools` 包年份 chips；`posterModel(d)` 只生成字符串模型；`loadExportKit()` 按需加载 `vendor/snapdom-3.9.0.js` 再加载 `poster.js?v=ASSET_V`；SnapDOM 固定 3.9.0（MIT，LICENSE 随附）。**不要把游戏/联动改成横条**：海报调 `Charts.gameTreemap()`（Top5+其他 476×500）与 `Charts.partnerScatter()`（Top10、点名+引线，476×540、padL 44），只传 `width/height/fontScale/idPrefix/static/tickFont/axisFont`；页面调用不传。年度页桌面树图/散点 640×320、窄屏 342×440（<340 为 480）/342×360；散点 x 轴从数据最小场次按 10 取整（2026=10、2024=20、2018=0），`niceStep()` 圆整。海报 `scale:2` → 1080×H，`fitHeight()` 上限 6800 CSS（约 13600px），超高裁时间线并加「其余 N 项」；年表日期列 140px、长日期在「–」后换行、右侧列不压。年表除赛事/主催/Live 外读 `YOUTUBE_TIMELINE` 白名单加精选 YouTube 事件（新衣装/3D/组合 Live/大型企划；不铺日常直播、固定节目；生日/周年/里程碑只保留选定场次；2024-12-29 仅「EXゲーマーズ24時間リレー」），2018 从 `meta.milestones` 取 4 个结成年/出道纪念日（初ツイート与生日不算），并从 `meta.subscribers` 首次 100/200 万生成 `milestone`。**新事件命名**（规则注释在 `YOUTUBE_TIMELINE` 上方）：不用直播标题，只写事件简称；新衣装→`新衣装お披露目`、初次3D→`3Dお披露目`、新3D→`新3Dお披露目`、组合音乐→`ド葛本社MUSICLIVE`、组合3D→`ド葛本社3Dライブ`、EXゲーマーズ→`ゲマズライブ`（按年 `ゲマズライブ2023`）；已定 `2021-10-31 サーニャお披露目`、`2024-04-01 サーニャ新衣装お披露目`、`2025-06-11 200万人記念3Dライブ`；标签日文「配信」/中文「直播」。增改事件必须同步 `annualTimelineMeta`、`posterTimelineMeta`、`.is-*` 样式。**顺序**：年度页在记录/成绩之后，长图在 footer 前，套装第 5 张。计数只显示優勝/主催/ライブ/記念日/マイルストーン（`timelineCounts.youtube` 保留但不进 meta，配信不计数）。页眉只留年份，完整年份不显示日期区间（2018 与进行中年份保留）；页脚保留 `notes.source`、`notes.page`、`kzhrepo.vercel.app`，不输出最终更新。**4枚+年表**：`renderSet()` 依次 4 张 540×675 CSS（1080×1350；封面/数字+月度/游戏+成绩/联动，卡片页脚只留域名）+ 1 张全量年表长图（`renderTimeline()`，不精选），弹层只显示「5枚を保存」，无分享/推文/Alt；长图保留保存/分享。预览 `#export-modal` 管单图/多图与保存；语言、hashchange、年份/路由变化用 `exportToken` 丢弃在途并 revoke URL。弹层锁滚动、Esc/遮罩关闭、焦点回导出按钮。
 - **页面注释**：`pageNote(extraKey)` 13px 弱化小字；默认 `notes.page`，数组可多项；联动列表/个人页加 `notes.partnersOld`（2018–2022 偏大），年度页加 `notes.annualRule`。
 - **顶栏**：`.wordmark`「葛葉」+ 内联 SVG 蝙蝠（24×16 viewBox，18×12，`--accent`）；404 共用 CSS，改标记两处一起改。
@@ -127,7 +129,7 @@ design-system/            ui-ux-pro-max 产物
 
 ## 7. 发布（Vercel）
 
-GitHub Actions（push + 每 12 h，后者由 Cloudflare Worker Cron 调 `workflow_dispatch`）：装 openpyxl → 恢复 og/views 缓存 → `build_site.py --google-sheet` → README 有变化自动提交 → `vercel deploy --prod`。不用 GitHub Pages。
+GitHub Actions（push + 每 12 h，后者由 Cloudflare Worker Cron 调 `workflow_dispatch`）：装 openpyxl → 恢复 og/views 缓存 → `build_site.py --google-sheet` → 预渲染与校验 → `vercel deploy --prod`。不用 GitHub Pages。
 
 | 文件 | 作用 |
 | --- | --- |
@@ -147,7 +149,7 @@ GitHub Actions（push + 每 12 h，后者由 Cloudflare Worker Cron 调 `workflo
 
 - 失败保留上次成功部署；看 Actions 或 build-error.txt。
 - 定时是外部 Cloudflare Worker（`tools/cf-cron/`，UTC 04:00/16:00）；Worker 失败时构建不会跑，但 push / 手动 Run workflow 仍可部署。改触发时间：改 `tools/cf-cron/wrangler.toml`（或 Cloudflare 控制台 Cron Triggers）并重新部署 Worker。
-- `tools/og-images.json`、`.cache/yt-views.json`、`.cache/playlists.json` 用 actions/cache；README 自动提交需 Workflow permissions = Read and write。
+- `tools/og-images.json`、`.cache/yt-views.json`、`.cache/playlists.json` 用 actions/cache，仓库内容权限为只读。
 - Hobby：100 部署/天（当前 2/天 + push）。
 
 **访问统计**：Vercel Analytics 通用脚本（`window.va` + `/_vercel/insights/script.js`，在 `</body>` 前）；Hobby 5 万 events/月、保留 1 个月；单页只记 `/`，custom events 需 Pro；无 Cookie；要 LCP/INP 再开 Speed Insights。启用后不要写「无访问统计」。
@@ -188,3 +190,15 @@ python -m http.server 8000 --directory site
 - 真实渲染回归：本地起服务逐路由检查（jsdom/截图脚本不入库）。
 - 性能：冷启动看 DCL/FCP，首屏不应出现 streams；配信切年份/搜索/弹窗不应有 >100 ms 长任务；字节用 `Get-ChildItem site/assets/js,site/assets/css | Measure-Object Length -Sum`。
 - 不要用 PowerShell `Get-Content/Set-Content` 改含中日文的 UTF-8 文件（会按 GBK 重编码）。
+
+## 档案升级后的本地验收
+
+使用 Node.js 22.12 以上、Python 和 openpyxl。在项目根目录运行。数据构建会更新站点数据，先备份。浏览器测试只访问本机，第三方封面不在测试范围内。
+
+1. 按原流程运行 `python tools/build_site.py`。脚本会自动调用 `node tools/live_archive.mjs` 生成纯直播统计和年度首次出现索引 firsts.js。保留现有数据时跳过 Python 构建。
+2. 运行 `node tools/live_archive.mjs --check` 和 `python tools/stamp_version.py`。
+3. 安装 `npm install --prefix .tmp/pptr --no-save puppeteer-core@26.0.0`，设置 CHROME_PATH 或使用本机 Edge。运行 `node tools/prerender_pages.mjs --cards 12`。
+4. 依次运行 `node tools/prerender_pages.mjs --check`、`python tools/stamp_version.py --check`、`node tools/smoke.mjs` 和 `node tools/archive_checks.mjs`。最后一项使用端口 8987，并将截图写入 .tmp。
+5. 发布流水线使用既有 Google Sheet 来源，抓取与预渲染校验各最多尝试三次。失败时不执行生产部署。
+
+首页保留所有记录。直播默认排除节目、歌曲、切片和 Shorts。游戏按原始主分类归档。首页和年度对比热力图共用每日时长分档与配色。联动页保留列表和姓名搜索。年度首次记录按纯直播日期及记录编号排序，游戏匹配主分类和分段，共演者按姓名去重。年度对比使用双横条，单年总结和对比互斥。图片显示前十名，网页可展开全榜。个人联动详情的首次联动直播固定取完整直播数据中最早的纯直播记录，不随年份和节目筛选变化。直播页合计时长按秒四舍五入，满一小时向下取整小时并加千分位，不足一小时显示分和秒。

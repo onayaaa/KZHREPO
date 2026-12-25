@@ -96,6 +96,7 @@ def current_versions():
     html_vs = set()
     for path in html_files():
         # 「?v=」は資産 URL のものだけ。YouTube の ?v=<video id> を巻き込まないこと。
+        html_vs.update(re.findall(r"\.js\?v=([0-9a-f]+)", read(path)))
         html_vs.update(re.findall(r"/assets/[^\"?\s]+\?v=([0-9a-f]+)", read(path)))
     return app_v, html_vs
 
@@ -130,6 +131,7 @@ def main(argv):
     for path in html_files():
         text = read(path)
         new = re.sub(r"(/assets/[^\"?\s]+\?v=)[0-9a-f]+", r"\g<1>" + want, text)
+        new = re.sub(r"(\.js\?v=)[0-9a-f]+", r"\g<1>" + want, new)
         if new != text:
             write(path, new)
             changed += 1
