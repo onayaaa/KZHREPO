@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "bdd7f57b";
+var ASSET_V = "b6c9608b";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -2471,55 +2471,47 @@ return[
 {label:t("annual.f.subs"),value:d.subGain==null?"—":(d.subGain>0?"+":"")+num(d.subGain),sub:d.lastSub?t("annual.f.subsSub",{n:num(d.lastSub.n),d:fdate(d.lastSub.d)}):"—"},
 ];
 }
-function firstGroups(d){
- const data=(KZ.firsts&&KZ.firsts[d.year])||{};
- return [[t("record.firstGames"),data.games||[]],[t("record.firstPeople"),data.people||[]]];
+function rankFirsts(items, hoursOf) {
+  return items
+    .map((item, index) => {
+      const h = hoursOf(item[0]);
+      const t = Date.parse(item[1]);
+      return {
+        item,
+        hours: Number.isFinite(h) && h > 0 ? h : 0,
+        date: Number.isNaN(t) ? Infinity : t,
+        index
+      };
+    })
+    .sort((a, b) => b.hours - a.hours || a.date - b.date || a.index - b.index)
+    .map(({ item, hours }) => ({ item, hours }));
 }
-function posterFirstBest(d,kind,items){
- var year=String(d.year);
- var best=null;
- for(var i=0;i<items.length;i++){
-  var it=items[i];
-  if(!it)continue;
-  var name=it[0];
-  var date=it[1]||"";
-  var hours=0;
-  if(kind==="games"){
-   for(var gi=0;gi<games.length;gi++){
-    var g=games[gi];
-    if(g&&g.n===name){
-     var gy=g.y&&g.y[year];
-     hours=gy?Number(gy[1])||0:0;
-     break;
-    }
-   }
-  }else{
-   for(var pi=0;pi<partners.length;pi++){
-    var p=partners[pi];
-    if(p&&p.n===name){
-     var st=partnerYearStat(p,year);
-     hours=st?Number(st.h)||0:0;
-     break;
-    }
-   }
-  }
-  if(!(hours>0))continue;
-  if(!best||hours>best.hours||(hours===best.hours&&String(date)<String(best.date))){
-   best={name:name,date:date,hours:hours};
-  }
- }
- return best;
+
+function renderFirstGroup(label, ranked, entry) {
+  const total = ranked.length;
+  const entries = ranked.slice(0, 5).map(r => entry(r.item)).join("");
+  return `<div class="ax-first"><h3>${label} <strong>${num(total)}</strong></h3>${entries}</div>`;
+}
+function firstGroups(d){
+ const year=String(d.year);
+ const data=KZ.firsts?.[year]||{};
+ const gameByName=new Map(games.map(g=>[g.n,g]));
+ const partnerByName=new Map(partners.map(p=>[p.n,p]));
+ return [
+  [t("record.firstGames"),rankFirsts(data.games||[],name=>Number(gameByName.get(name)?.y?.[year]?.[1]))],
+  [t("record.firstPeople"),rankFirsts(data.people||[],name=>{
+   const partner=partnerByName.get(name);
+   return partner?Number(partnerYearStat(partner,year).h):0;
+  })]
+ ];
 }
 function posterRecords(d){
- var kinds=["games","people"];
- return firstGroups(d).map(function(pair,idx){
-  var label=pair[0];
-  var items=pair[1]||[];
-  var best=items.length?posterFirstBest(d,kinds[idx],items):null;
-  var sub=best
-   ?fdate(best.date)+" "+best.name+"（"+t("record.firstLongest",{h:hoursText(best.hours)})+"）"
-   :(items.length?t("record.firstNoDuration"):"");
-  return{label:label,value:num(items.length),sub:sub};
+ return firstGroups(d).map(([label,ranked])=>{
+  const best=ranked[0];
+  const sub=best?.hours
+   ?fdate(best.item[1])+" "+best.item[0]+"（"+t("record.firstLongest",{h:hoursText(best.hours)})+"）"
+   :(ranked.length?t("record.firstNoDuration"):"");
+  return {label,value:num(ranked.length),sub};
  });
 }
 function timelineSummary(d){
@@ -2599,11 +2591,7 @@ function annualRecordsHtml(d){
   return url?'<a href="'+E(url)+'" title="'+E(title)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':
     '<div>'+label+'<small lang="ja">'+E(title)+'</small></div>';
  }
- const groups=firstGroups(d).map(([label,items])=>{
-  const rest=items.slice(5);
-  return '<div class="ax-first"><h3>'+E(label)+' <strong>'+num(items.length)+'</strong></h3>'+
-   items.slice(0,5).map(entry).join("")+(rest.length?'<details><summary>'+L("すべて表示","展开全部")+' (+'+rest.length+')</summary>'+rest.map(entry).join("")+'</details>':"")+'</div>';
- });
+ const groups=firstGroups(d).map(([label,ranked])=>renderFirstGroup(E(label),ranked,entry));
  return '<p class="annual-note">'+E(t("record.firstNote"))+'</p><div class="ax-split">'+groups.join("")+'</div>';
 }
 function annualPartnersRule(year){

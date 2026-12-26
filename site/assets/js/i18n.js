@@ -248,7 +248,7 @@ var P={
 "annual.exportShare":["共有","分享"],
 "annual.exportError":["画像を作成できませんでした。通信環境を確認して、もう一度お試しください。","长图生成失败，请检查网络后重试。"],
 "record.firstGames":["初めてプレイしたゲーム","年度新游戏"],
-"record.firstPeople":["初共演","初次共演"],
+"record.firstPeople":["初コラボ","初次联动"],
 "record.firstNote":["当サイトに収録された配信での初登場です。番組・歌は含みません。","以本站收录的纯直播中首次出现为准，不含节目和歌曲。"],
 "record.firstLongest":["年内最長 {h}","本年最长 {h}"],
 "record.firstNoDuration":["今年の時間記録なし","本年无时长记录"],

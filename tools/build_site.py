@@ -175,6 +175,43 @@ NAME_ALIASES = {
     "MATE(アンジョー": "アンジョー",
     # 同じ人の打ち間違い（MOTHER4 は MOTHER3 の誤記）
     "MOTHER4": "MOTHER3",
+    # 同じ出演者の別表記。集計時に表示名が変わらないように固定する。
+    "obo": "おぼ",
+    "きなこ": "kinako",
+    "フランシスコ": "ふらんしすこ",
+    "バニラ": "VanilLa",
+    "ゆたぽん": "Yutapon",
+    "セフィナ": "Seffyna",
+    "西園ちぐさ": "西園チグサ",
+    "かわせ": "カワセ",
+    "ヒカキン": "HIKAKIN",
+    "白上ふぶき": "白上フブキ",
+    "島崎信長": "島﨑信長",
+    "ボブサップエイム": "BobSappAim",
+    "MARUTAKE": "まるたけ",
+    "ooharaMEN": "おおはらMEN",
+    "hameko": "ハメコ。",
+    "Seoldam": "ソルダム",
+    "甲賀流忍者！ぽんぽこ": "ぽんぽこ",
+    "御子神ことね": "御子神琴音",
+    "御庭": "御庭そと",
+    "インクルード": "include",
+    "Arthur": "アーサー",
+    "shinji": "しんじさん",
+    "ささ": "Sasatikk",
+    "sasa": "Sasatikk",
+    "クラッチ": "Clutch_Fi",
+    "yuhi": "Yuhi",
+    "ねすてぃ": "ねすてぃー",
+    "YY": "わいわい",
+    "扇名いだ": "おうぎないだ",
+    "うのらび": "卯埜らび",
+    "うしおなゆた": "羽汐なゆた",
+    "ヌンボラ": "BoraNun",
+    "あかりん": "夢野あかり",
+    "KH": "Killin9Hit",
+    "リテイルローのおじさん": "CRおじじ",
+    "ぎるる": "ギルくん",
 }
 
 # 1 セルに複数名が入ってしまったもの（分割して別々の共演者として数える）
@@ -220,10 +257,49 @@ GAME_ALIASES = {
     "Sid Meier's Civilization VII": "Civilization VII",
 }
 
+# 複数タイトルの配信でも区切りごとに置き換える別名。
+GAME_PART_ALIASES = {
+    "グランド・セフト・オートV": "Grand Theft Auto V",
+    "スマッシュブラザーズSP": "大乱闘スマッシュブラザーズSP",
+    "大乱闘スマッシュブラザーズ SPECIAL": "大乱闘スマッシュブラザーズSP",
+    "スマブラSP": "大乱闘スマッシュブラザーズSP",
+    "ゼルダの伝説 ブレス オブ ザ ワイルド": "ゼルダの伝説 BotW",
+    "パワプロ2022": "パワフルプロ野球2022",
+    "パワフルプロ野球 栄冠ナイン クロスロード": "栄冠ナイン クロスロード",
+    "栄冠クロス": "栄冠ナイン クロスロード",
+    "Shadowvers": "Shadowverse",
+    "PUBGモバイル": "PUBG MOBILE",
+    "デュエル・マスターズプレイズ": "デュエル・マスターズプレイス",
+    "オーバークック2": "Overcooked2",
+    "漢字でGO": "漢字でGO！",
+    "第五人格": "IdentityV",
+    "スーパーマリオパーティー": "スーパーマリオパーティ",
+    "ツイキャス": "Twitcasting",
+}
+
+
+# 配信単位の誤記のみ修正。人名や続編を全体の別名にしない。
+GAME_FIXES = {
+    ("c5WQahmR7gw", "叶"): "Apex Legends",
+    ("Lio8aHS0HoA", "ストリートファイター7"): "ストリートファイター6",
+    ("Lio8aHS0HoA", "ストリートファイター8"): "ストリートファイター6",
+}
+
 
 def game_name(s):
-    """ゲーム名の表記ゆれを正しい名前に揃える（content 列用）。"""
-    return GAME_ALIASES.get(s, s)
+    """単独タイトルと / 区切りの各タイトルを完全一致で統一する。"""
+    if s in GAME_ALIASES:
+        return GAME_ALIASES[s]
+    if "/" not in s:
+        return GAME_PART_ALIASES.get(s, s)
+    parts = re.split(r"(\s*/\s*)", s)
+    for i in range(0, len(parts), 2):
+        parts[i] = GAME_PART_ALIASES.get(parts[i], parts[i])
+    return "".join(parts)
+
+
+def corrected_game(video_id, title):
+    return GAME_FIXES.get((video_id, title), title)
 
 
 # 曲名の表記ゆれ（左＝ゆれ、右＝正）。記号の全角/半角違いだけの同一曲を寄せる。
@@ -912,6 +988,7 @@ def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
                 "_fill": fill_key,
             }
             st["p"], st["v"] = parse_link(st["u"])
+            st["c"] = corrected_game(st["v"], st["c"])
             st["u"] = canonical_url(st["u"], st["p"], st["v"])
             dv = num(d)
             if dv is not None:
@@ -924,7 +1001,7 @@ def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
             if "_rows" in cur:
                 cur["_rows"].append(r)
             if norm(c):
-                seg["c"] = game_name(norm(c))
+                seg["c"] = corrected_game(cur["v"], game_name(norm(c)))
             if norm(f):
                 extra = split_names(f)
                 for name in extra:
