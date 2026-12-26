@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "80696c73";
+var ASSET_V = "bdd7f57b";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -70,8 +70,24 @@ var dataStamp=0;
 var lastRenderedRoute=null;
 var enterTimer=null;
 var summaryMotionDone=false;
+var listOpSeq=0;
+var searchTimer=null;
+var composing=false;
+var searchDirty=false;
+var skipEnterOnce=false;
 var routes=["summary","annual","streams","songs","events","collabs","games"];
 var RESULT_ORDER=["champion","runnerup","third","top10","out","host","other","unknown"];
+function cancelPendingSearch(){
+if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
+composing=false;
+searchDirty=false;
+}
+function invalidatePendingSearchRequest(){
+searchDirty=true;
+listOpSeq++;
+var v=document.getElementById("view");
+if(v&&v.getAttribute("data-loading")==="true")setViewBusy(v,false);
+}
 function resultRank(result){
 var r=String(result==null?"":result).trim();
 if(!r||r==="-"||r==="？"||r==="?")return"unknown";
@@ -120,6 +136,17 @@ var h=Math.floor(total/60);
 var m=total%60;
 if(!h)return m+" "+t("unit.minutes");
 return h+" "+t("unit.hours")+(m?" "+m+" "+t("unit.minutes"):"");
+}
+function clockDur(min){
+if(min==null||min==="")return"";
+var v=Number(min);
+if(!isFinite(v)||v<=0)return"";
+var total=Math.round(v*60);
+var h=Math.floor(total/3600);
+var m=Math.floor((total%3600)/60);
+var s=total%60;
+if(h)return h+":"+pad2(m)+":"+pad2(s);
+return m+":"+pad2(s);
 }
 function hoursText(h,digits){
 if(h==null||isNaN(h))return"—";
@@ -179,6 +206,8 @@ return!!(state.y||state.m||state.c||state.t||state.r||state.u||state.n||state.q|
 var QUICK_TYPES=["self","other","song","liveshow","kuronan","cellmates"];
 var LEGACY_TYPES=["live","bangumi","anken","clip","short"];
 var TYPE_ORDER=QUICK_TYPES.concat(LEGACY_TYPES);
+/* 直播页类型按钮顺序：案件/切り抜き/Shorts 并入主组；live/bangumi 仅保留在旧 URL 解析与匹配 */
+var TYPE_BAR_TYPES=QUICK_TYPES.concat(["anken","clip","short"]);
 function parseTypes(t){
 var seen=Object.create(null),out=[];
 String(t||"").split(",").forEach(function(x){
@@ -330,6 +359,7 @@ location.href=target;
 }
 }
 function navigateTo(route,search){
+cancelPendingSearch();
 remember();restorePoint=null;searchGroup="";searchLimit=20;
 closeMenu();
 setNav(false);
@@ -369,12 +399,16 @@ const push=!!(switching||(opts&&opts.push));
 if(push)remember();
 Object.assign(state,patch||{});
 syncUrl(push);
-renderRoute();
+if(!switching&&LIST_ROUTES[state.route]&&listShellReady()){
+refreshListRoute();
+restorePendingFocus();
+}else renderRoute();
 if(opts&&opts.scroll!==false&&!onlyMore){
 window.scrollTo({top:0,behavior:"auto"});
 }
 }
 function navigate(route,patch){
+cancelPendingSearch();
 remember();
 var next=Object.assign({},patch||{});
 if(route!==state.route&&!("sort"in next))next.sort=defaultSort(route);
@@ -534,14 +568,16 @@ setTimeout(run,state.route==="streams"?4000:2000);
 }
 function renderRoute(){
 var token=++renderToken;
+listOpSeq++;
 const currentView=document.getElementById("view");
 currentView.removeAttribute("data-ready");
 currentView.setAttribute("aria-busy","true");
-currentView.inert=true;
+currentView.inert=lastRenderedRoute!==null&&lastRenderedRoute!==state.route;
 const jobs=neededData(state.route).filter(name=>!loaded.has(name)).map(loadData);
 if(state.route==="streams")jobs.push(ensureStreamsForView());
 if((state.route==="collabs"&&state.p)||(state.route==="games"&&state.g))jobs.push(ensureAllStreams());
 if(!jobs.length){render();return}
+setViewBusy(currentView,true);
 Promise.all(jobs).then(function(){
 if(token!==renderToken)return;
 render();
@@ -551,6 +587,7 @@ var view=document.getElementById("view");
 if(view){
 view.inert=false;
 view.removeAttribute("aria-busy");
+view.removeAttribute("data-loading");
 view.innerHTML='<div class="empty"><p>'+esc(t("error.streams"))+"</p>"+'<button type="button" class="btn btn-ghost" data-act="retry">'+esc(t("error.retry"))+"</button></div>";
 }
 }
@@ -864,11 +901,6 @@ return('<div class="filter" data-fg="'+idx+'" data-key="'+group.key+'">'+'<butto
 (val?'<span class="filter-val">'+esc(val)+"</span>":"")+'<span class="chev">'+ICON("chevron-down")+"</span></button>"+'<div class="filter-panel" id="'+id+'" role="group" aria-label="'+esc(group.label)+'" hidden>'+
 items.map(function(item){return optionHtml(group,item);}).join("")+"</div>"+'<div class="filter-sub" role="group" aria-label="'+esc(t("filter.month"))+'" hidden></div>'+"</div>"
 );
-}
-function activeFilterCount(){
-return["y","m","p","c","t","r","u","n","av"].filter(function(key){
-return!!state[key];
-}).length;
 }
 function sheetOptionHtml(group,item){
 var selected=String(state[group.key]||"")===String(item.v);
@@ -1231,33 +1263,88 @@ function exportAnnual(btn){
 runExport(btn);
 }
 var filtersSig="";
+function filterCondSummary(){
+var entries=[];
+if(state.y)entries.push(t("filter.yearValue",{y:state.y}));
+if(state.m)entries.push(t("filter.monthValue",{m:Number(state.m)}));
+if(state.p)entries.push(state.p);
+if(state.c)entries.push(state.c);
+var types=parseTypes(state.t);
+if(types.length)entries.push(t("filter.typeCount",{n:types.length}));
+if(state.r)entries.push(t("result."+state.r));
+if(state.u)entries.push(state.u);
+if(state.n)entries.push(state.n);
+if(state.av)entries.push(t("avail."+state.av));
+if(!entries.length)return"";
+var sep=" · ";
+var full=entries.join(sep);
+var width=0;
+for(var i=0;i<full.length;i++)width+=full.charCodeAt(i)>255?2:1;
+if(full.length>18||width>22){
+if(entries.length>1){
+if(state.y)return t("filter.yearValue",{y:state.y})+sep+t("filter.moreGroups",{n:entries.length-1});
+return entries[0]+sep+t("filter.moreGroups",{n:entries.length-1});
+}
+}
+return full;
+}
 function renderFilters(){
-var bar=document.getElementById("filter-bar");
-if(!bar)return;
-closeMenu();
-var sig=[
-state.route,state.tab,state.p,state.y,state.m,state.c,state.t,state.r,state.u,state.n,state.av,includePrograms?1:0,hasFilters()?1:0,filterSheetOpen?1:0,I18N?I18N.lang:"ja",dataStamp,].join("|");
-if(sig===filtersSig)return;
-filtersSig=sig;
-if(state.route==="summary"||state.route==="annual"||state.route==="notfound"){
-bar.hidden=true;
-bar.innerHTML="";
-setFilterSheet(false);
-return;
-}
-bar.hidden=false;
-var groups=filterGroups();
-var count=activeFilterCount();
-bar.innerHTML='<button type="button" class="filter-open" id="filter-open" data-act="filtersheet" aria-expanded="'+filterSheetOpen+'" aria-controls="filter-sheet">'+'<span class="f-label">'+esc(t("filter.open"))+"</span>"+
-(count?'<span class="filter-count">'+count+"</span>":"")+"</button>"+groups.map(groupHtml).join("")+(hasFilters()
-?'<button type="button" class="filter-clear" data-act="clear">'+esc(t("filter.clear"))+"</button>"
-:"");
-var sheetBody=document.getElementById("filter-sheet-body");
-if(sheetBody){
-var sheetScroll=sheetBody.scrollTop;
-sheetBody.innerHTML=groups.map(sheetGroupHtml).join("");
-sheetBody.scrollTop=sheetScroll||0;
-}
+ const bar=document.getElementById("filter-bar");
+ if(!bar)return;
+ closeMenu();
+ if(!LIST_ROUTES[state.route]){
+  bar.hidden=true;
+  bar.replaceChildren();
+  filtersSig="";
+  setFilterSheet(false);
+  return;
+ }
+ const groups=filterGroups();
+ const sheet=document.getElementById("filter-sheet-body");
+ const scroll=sheet.scrollTop;
+ const active=sheet.contains(document.activeElement)?document.activeElement.dataset:null;
+ // Refresh only the groups whose available options changed (e.g. months after picking a year).
+ const sig=JSON.stringify([state.route,state.tab,I18N.lang,groups.map(g=>g.key)]);
+ const rebuild=sig!==filtersSig;
+ const summary=filterCondSummary();
+ const label=t("filter.open")+(summary?" · "+summary:"");
+ if(rebuild){
+  filtersSig=sig;
+  bar.hidden=false;
+  bar.innerHTML='<button type="button" class="filter-open" id="filter-open" data-act="filtersheet" aria-expanded="'+filterSheetOpen+'" aria-controls="filter-sheet"><span class="f-label"></span></button>'+groups.map(groupHtml).join("");
+  sheet.innerHTML=groups.map(sheetGroupHtml).join("");
+ }
+ const trigger=bar.querySelector("#filter-open .f-label");
+ if(trigger.textContent!==label)trigger.textContent=label;
+ groups.forEach((group,i)=>{
+  const el=bar.querySelector('.filter[data-key="'+group.key+'"]');
+  const section=sheet.children[i];
+  const key=JSON.stringify([group.label,group.items,group.act==="month"?state.y:null]);
+  if(!rebuild&&el.optionsKey!==key){
+   el.outerHTML=groupHtml(group,i);
+   section.outerHTML=sheetGroupHtml(group);
+   bar.querySelector('.filter[data-key="'+group.key+'"]').optionsKey=key;
+   return;
+  }
+  el.optionsKey=key;
+  if(rebuild)return;
+  const value=filterValueLabel(group);
+  const current=el.querySelector(".filter-val");
+  if(!value)current?.remove();
+  else if(!current)el.querySelector(".filter-btn .chev").insertAdjacentHTML("beforebegin",'<span class="filter-val">'+esc(value)+'</span>');
+  else if(current.textContent!==value)current.textContent=value;
+  for(const root of [el.querySelector(".filter-panel"),section]){
+   for(const option of root.querySelectorAll(".fopt")){
+    const pressed=String(option.dataset.v===String(state[group.key]||""));
+    if(option.getAttribute("aria-pressed")!==pressed)option.setAttribute("aria-pressed",pressed);
+   }
+  }
+ });
+ const clear=bar.querySelector(".filter-clear");
+ if(!hasFilters())clear?.remove();
+ else if(!clear)bar.insertAdjacentHTML("beforeend",'<button type="button" class="filter-clear" data-act="clear">'+esc(t("filter.clear"))+"</button>");
+ if(active&&filterSheetOpen)restoreSheetFocus(active);
+ if(sheet.scrollTop!==scroll)sheet.scrollTop=scroll;
 }
 var menu={el:null,sub:null,subItem:null,anchor:null,openT:0,closeT:0,subT:0};
 function clearTimers(){
@@ -1800,7 +1887,7 @@ parts.push('<button type="button" class="more-tags" data-act="tags" data-v="'+es
 }
 return parts.join("");
 }
-function streamCard(s,i){
+function streamCard(s,i,mediaDuration){
 var url=s.u||"";
 var thumb=thumbFor(s,"sddefault");
 var eager=typeof i==="number"&&i<3;
@@ -1814,25 +1901,35 @@ var srcset=id
 .map(function(v){return"https://i.ytimg.com/vi/"+id+"/"+v;})
 .join(", ")
 :"";
+var duration="";
+var durationBadge="";
+var durationSr="";
+if(mediaDuration===true){
+duration=clockDur(s.m);
+if(duration){
+durationBadge='<span class="card-duration" aria-hidden="true">'+esc(duration)+"</span>";
+durationSr='<span class="sr-only">'+esc(t("duration.label")+" "+duration)+"</span>";
+}
+}
 var media;
 if(thumb){
 media='<a class="card-media" href="'+esc(url||"#")+'" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">'+'<span class="card-placeholder">'+ICON("play")+"<span>"+esc(tagLabel)+"</span></span>"+
 '<img src="'+thumb+'"'+(srcset?' srcset="'+srcset+'" sizes="(min-width: 1200px) 362px, (min-width: 1024px) 30vw, (min-width: 768px) 45vw, 92vw"':'')+' width="640" height="360" loading="'+(eager?"eager":"lazy")+'"'+(eager?' fetchpriority="high"':'')+' decoding="async" referrerpolicy="no-referrer" alt=""'+
-' onerror="this.onerror=null;var s=this.src;this.removeAttribute(\'srcset\');this.src=s.indexOf(\'/maxresdefault.jpg\')>-1?s.replace(\'maxresdefault\',\'sddefault\'):s.replace(\'sddefault\',\'hqdefault\');this.onerror=function(){this.remove();};"'+">"+'<span class="card-touch-play" aria-hidden="true">'+ICON("play")+"</span></a>";
+' onerror="this.onerror=null;var s=this.src;this.removeAttribute(\'srcset\');this.src=s.indexOf(\'/maxresdefault.jpg\')>-1?s.replace(\'maxresdefault\',\'sddefault\'):s.replace(\'sddefault\',\'hqdefault\');this.onerror=function(){this.remove();};"'+">"+durationBadge+'<span class="card-touch-play" aria-hidden="true">'+ICON("play")+"</span></a>";
 }else{
-media='<span class="card-media"><span class="card-placeholder">'+ICON("play")+"<span>"+esc(tagLabel)+"</span></span></span>";
+media='<span class="card-media"><span class="card-placeholder">'+ICON("play")+"<span>"+esc(tagLabel)+"</span></span>"+durationBadge+"</span>";
 }
 var meta=[esc(fdate(s.d))];
-if(s.m)meta.push(esc(dur(s.m)));
+if(s.m&&mediaDuration!==true)meta.push(esc(dur(s.m)));
 meta.push(plat?'<span class="card-platform">'+esc(plat)+"</span>":esc(typeLabel));
 var views=viewsText(s.vw);
 if(views)meta.push(esc(views));
 if(s.av==="private"||s.av==="deleted")meta.unshift('<span class="card-flag is-'+s.av+'">'+esc(t("avail."+s.av))+"</span>");
 var content=contentLabelOf(s);
-return('<article class="card'+(url?" is-linked":"")+'">'+media+'<div class="card-body">'+"<h2 class=\"card-title\" lang=\"ja\">"+
+ return('<article class="card'+(url?" is-linked":"")+'" data-stream-id="'+esc(s.i)+'">'+media+'<div class="card-body">'+"<h2 class=\"card-title\" lang=\"ja\">"+
 (url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.t)+"</a>":esc(s.t))+"</h2>"+
 (content?'<p class="card-content" lang="ja"><button type="button" class="p-link" data-act="content" data-v="'+esc(content)+'">'+esc(content)+"</button></p>":"")+
-'<p class="card-meta">'+meta.map(function(x){return"<span>"+x+"</span>";}).join("")+"</p>"+
+'<p class="card-meta">'+meta.map(function(x){return"<span>"+x+"</span>";}).join("")+"</p>"+durationSr+
 (s.r&&s.r.length?'<p class="card-partners">'+streamTagsHtml(s)+"</p>":"")+
 (s.fr?'<p class="card-note" lang="ja">'+esc(s.fr)+"</p>":"")+(url
 ?'<div class="card-actions"><a class="card-watch" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(t("video.watch"))+"</a></div>"
@@ -2059,7 +2156,8 @@ label:t("kpi.songs")+" ／ "+num(c.songs)+" "+t("unit.singing"),value:num(songCo
 {label:t("kpi.partners"),value:num(c.partners),unit:t("unit.people"),href:"/collabs/"},];
 var kpiHtml=kpi
 .map(function(k){
-var inner='<div class="kpi-value">'+k.value+"<small>"+esc(k.unit)+'</small></div><div class="kpi-label">'+esc(k.label)+"</div>";
+var arrow=k.href?'<span class="kpi-arrow'+(k.external?" is-ext":"")+'" aria-hidden="true">'+(k.external?"↗":"→")+"</span>":"";
+var inner='<div class="kpi-value">'+k.value+"<small>"+esc(k.unit)+'</small></div><div class="kpi-label"><span>'+esc(k.label)+"</span>"+arrow+"</div>";
 if(!k.href)return'<div class="kpi">'+inner+"</div>";
 return('<a class="kpi" href="'+esc(k.href)+'"'+(k.external?' target="_blank" rel="noopener noreferrer"':"")+">"+inner+"</a>"
 );
@@ -2129,8 +2227,9 @@ return("<tr><td>"+r.m+'</td><td class="num">'+num(r.lh,1)+'</td><td class="num">
 var monthlyTable="";
 return('<div class="page-head page-head--masthead">'+'<div class="page-head-main">'+'<h1 class="masthead-title"><span class="masthead-name" lang="ja">葛葉</span>'+
 '<span class="masthead-archive">'+esc(t("site.archive"))+"</span></h1>"+pageNote()+"</div>"+(range?'<p class="page-meta masthead-range">'+esc(range)+"</p>":"")+"</div>"+
-'<section class="kpis" aria-label="'+esc(t("page.summary"))+'">'+kpiHtml+"</section>"+'<section class="section"><div class="section-head"><h2>'+esc(t("section.timeline"))+"</h2></div>"+
-'<ol class="timeline">'+timeline+"</ol></section>"+'<section class="section"><div class="section-head"><h2>'+esc(t("section.yearly"))+"</h2></div>"+'<div class="chart" id="chart-yearly"></div></section>'+
+'<section class="kpis" aria-label="'+esc(t("page.summary"))+'">'+kpiHtml+"</section>"+'<div class="summary-pair">'+
+'<section class="section summary-timeline"><div class="section-head"><h2>'+esc(t("section.timeline"))+"</h2></div>"+
+'<ol class="timeline">'+timeline+"</ol></section>"+'<section class="section summary-yearly"><div class="section-head"><h2>'+esc(t("section.yearly"))+"</h2></div>"+'<div class="chart" id="chart-yearly"></div></section></div>'+
 '<section class="section"><div class="section-head"><h2>'+esc(t("section.trend"))+"</h2>"+'<button type="button" class="section-action" data-act="datatable" data-table="trend">'+esc(t("action.dataView"))+"</button></div>"+
 '<div class="chart" id="chart-trend"></div></section>'+'<section class="section"><div class="section-head"><h2>'+esc(t("section.duration"))+"</h2></div>"+
 '<div style="margin-bottom:var(--s5)">'+yearChips("duryear",state.dy)+"</div>"+'<div class="chart" id="chart-duration"></div></section>'+
@@ -2562,33 +2661,254 @@ return('<div class="page-head">'+'<div class="page-head-main">'+"<h1>"+esc(t("pa
 '<a class="btn btn-primary" href="/">'+esc(t("error.home"))+"</a></div>"
 );
 }
-function typeCountOf(key){
-var m=window.KZ.streamsMeta||{};
-var c=m.cats&&m.cats[key];
-return c?Number(c.n)||0:0;
-}
 function streamTypeBarHtml(){
 var sel=parseTypes(state.t);
 var allOn=!sel.length;
-var hasCats=!!((window.KZ.streamsMeta||{}).cats);
-var legacySel=LEGACY_TYPES.filter(function(k){return sel.indexOf(k)>=0;});
-function chip(key,label,n){
+function chip(key,label){
 var on=sel.indexOf(key)>=0;
-return'<button type="button" class="chip type-chip" data-act="type" data-v="'+esc(key)+'" aria-pressed="'+on+'">'+esc(label)+(hasCats?'<span class="n">'+num(n||0)+"</span>":"")+"</button>";
+return'<button type="button" class="chip type-chip" data-act="type" data-v="'+esc(key)+'" aria-pressed="'+on+'">'+esc(label)+"</button>";
 }
-var quick=QUICK_TYPES.map(function(k){return chip(k,typeLabel(k),typeCountOf(k));}).join("");
-var legacy=LEGACY_TYPES.map(function(k){return chip(k,typeLabel(k),typeCountOf(k));}).join("");
-var selLabels=sel.map(typeLabel);
+var buttons=TYPE_BAR_TYPES.map(function(k){return chip(k,typeLabel(k));}).join("");
 return'<div class="type-filter">'+
-'<div class="type-main"><span class="type-label">'+esc(t("filter.types"))+'</span>'+
 '<div class="chips type-chips" role="group" aria-label="'+esc(t("filter.types"))+'">'+
-'<button type="button" class="chip type-chip" data-act="type" data-v="" aria-pressed="'+allOn+'">'+esc(t("filter.all"))+
-(hasCats?'<span class="n">'+num(streamsTotal())+"</span>":"")+"</button>"+quick+"</div></div>"+
-'<details class="type-more"'+(legacySel.length?" open":"")+'><summary><span>'+esc(t("filter.moreTypes"))+"</span>"+
-(legacySel.length?'<span class="type-selected">'+esc(t("filter.selected")+"："+legacySel.map(typeLabel).join("、"))+"</span>":"")+
-'</summary><div class="chips type-chips">'+legacy+"</div></details>"+
-(sel.length?'<p class="type-current">'+esc(t("filter.selected")+"："+selLabels.join("、"))+"</p>":"")+
-"</div>";
+'<button type="button" class="chip type-chip" data-act="type" data-v="" aria-pressed="'+allOn+'">'+esc(t("filter.all"))+"</button>"+buttons+
+"</div></div>";
+}
+var LIST_ROUTES={streams:1,songs:1,events:1,collabs:1,games:1};
+function streamsDataReadyForView(extra=0){
+if(state.route!=="streams")return true;
+if(state.y&&yearsList.includes(state.y)){
+return !!(streams&&KZ.streamsYears&&KZ.streamsYears[state.y]);
+}
+if(hasFilters()||state.sort!=="new"||state.limit+extra>60||restorePoint)return !!(streamsComplete&&streams);
+var metaYears=KZ.streamsMeta&&KZ.streamsMeta.years||[];
+var latest=metaYears[metaYears.length-1];
+return !!(streams&&latest&&KZ.streamsYears&&KZ.streamsYears[latest]);
+}
+function streamCardListHtml(list,from,to){
+var out="";
+for(var i=from;i<to;i++)out+=streamCard(list[i],i,true);
+return out;
+}
+function streamsTotalForList(list){
+return hasFilters()?list.length:streamsTotal();
+}
+function streamResultsHtml(list){
+if(!list.length)return emptyState(t("empty.streams"),hasFilters());
+var shownCount=Math.min(state.limit,list.length);
+var total=streamsTotalForList(list);
+return '<div class="card-grid card-grid--streams">'+streamCardListHtml(list,0,shownCount)+"</div>"+(total>shownCount
+?'<button type="button" class="load-more" data-act="more">'+esc(t("loadmore",{n:num(total-shownCount)}))+"</button>"
+:"");
+}
+function replaceAfterToolbar(view,html){
+ const bar=view.querySelector(".toolbar");
+ if(!bar)return false;
+ // Every list renders its results and optional pagination directly after its toolbar.
+ while(bar.nextSibling)bar.nextSibling.remove();
+ bar.insertAdjacentHTML("afterend",html);
+ return true;
+}
+function updateStreamMoreButton(view,list,shownCount){
+var btn=view.querySelector('[data-act="more"]');
+var rest=streamsTotalForList(list)-shownCount;
+if(rest>0){
+var text=t("loadmore",{n:num(rest)});
+if(btn){
+btn.textContent=text;
+btn.removeAttribute("aria-busy");
+}else{
+var grid=view.querySelector(".card-grid--streams");
+if(grid)grid.insertAdjacentHTML("afterend",'<button type="button" class="load-more" data-act="more">'+esc(text)+"</button>");
+}
+}else if(btn&&btn.parentNode){
+btn.parentNode.removeChild(btn);
+}
+}
+function updateStreamCountForList(list,shownCount){
+var total=list.length;
+var minutes=streamListMinutes(list);
+if(!hasFilters()){
+total=streamsTotal();
+var im=streamsIndexMinutes();
+if(im!=null)minutes=im;
+}
+var el=document.querySelector(".count-line");
+if(el){
+var text=countText(total,shownCount,minutes);
+if(el.textContent!==text)el.textContent=text;
+}
+}
+function setCountLineHtml(html){
+var el=document.querySelector(".count-line");
+if(el&&el.innerHTML!==html)el.innerHTML=html;
+}
+function setInputValuePreservingCaret(input,val){
+if(!input||input.value===val)return;
+var focused=document.activeElement===input;
+var start=input.selectionStart;
+var end=input.selectionEnd;
+input.value=val;
+if(focused&&input.setSelectionRange){
+var len=val.length;
+var s=start==null?len:Math.min(start,len);
+var e=end==null?len:Math.min(end,len);
+try{input.setSelectionRange(s,e);}catch(err){}
+}
+}
+function syncSearchControl(){
+var input=document.getElementById("search-input");
+if(!input)return;
+var ph=searchPlaceholder();
+if(input.getAttribute("placeholder")!==ph){
+input.setAttribute("placeholder",ph);
+input.setAttribute("aria-label",ph);
+}
+setInputValuePreservingCaret(input,state.q||"");
+}
+function syncProgramControls(){
+var include=!!includePrograms;
+var nodes=document.querySelectorAll('[data-act="programs"]');
+for(var i=0;i<nodes.length;i++){
+var n=nodes[i];
+var on=(n.getAttribute("data-v")==="1")===include;
+if(n.getAttribute("aria-pressed")!==String(on))n.setAttribute("aria-pressed",String(on));
+}
+var notes=document.querySelectorAll(".scope-note");
+for(var j=0;j<notes.length;j++)notes[j].textContent=programScopeDetail();
+var badges=document.querySelectorAll(".scope-badge");
+for(var k=0;k<badges.length;k++)badges[k].textContent=t("scope.partners")+"："+programScopeName();
+}
+function syncListControls(){
+ const view=document.getElementById("view");
+ if(!composing&&!searchDirty)syncSearchControl();
+ if(state.route==="collabs")syncProgramControls();
+ const sort=view.querySelector('[data-act="sortsel"]');
+ if(sort&&sort.value!==state.sort)sort.value=state.sort;
+ const types=parseTypes(state.t);
+ for(const chip of view.querySelectorAll('.type-chip,[data-act="songkind"],.tab[data-act="tab"]')){
+  const {act,v}=chip.dataset;
+  const on=act==="type"?(v?types.includes(v):!types.length):v===(act==="tab"?state.tab:state.c);
+  if(chip.getAttribute("aria-pressed")!==String(on))chip.setAttribute("aria-pressed",String(on));
+ }
+}
+function setViewBusy(view,busy){
+if(!view)return;
+if(busy){
+view.setAttribute("aria-busy","true");
+view.setAttribute("data-loading","true");
+view.removeAttribute("data-ready");
+if(!view.querySelector(".loading-note")){
+view.insertAdjacentHTML("beforeend",'<span class="loading-note" role="status">'+esc(t("loading"))+"</span>");
+}
+}else{
+view.removeAttribute("aria-busy");
+view.removeAttribute("data-loading");
+view.setAttribute("data-ready","true");
+view.querySelector('[data-act="more"]')?.removeAttribute("aria-busy");
+var note=view.querySelector(".loading-note");
+if(note&&note.parentNode)note.parentNode.removeChild(note);
+}
+}
+function listShellReady(){
+var view=document.getElementById("view");
+if(!view||lastRenderedRoute!==state.route)return false;
+if(state.find)return false;
+if(!LIST_ROUTES[state.route])return false;
+if(!view.querySelector(".toolbar"))return false;
+if(state.route==="collabs"&&state.p)return false;
+if(state.route==="games"&&state.g)return false;
+if(view.getAttribute("data-prerender")==="streams"&&PRERENDER_ROUTE==="streams")return false;
+return true;
+}
+function applyStreamsResults(view,list=sortStreams(streamsFiltered())){
+if(!replaceAfterToolbar(view,streamResultsHtml(list))){
+renderContent();
+return;
+}
+var shownCount=Math.min(state.limit,list.length);
+updateStreamCountForList(list,shownCount);
+if(Charts&&Charts.hideTip)Charts.hideTip();
+}
+function applyOtherListResults(route,view){
+ const renderList={songs:viewSongs,events:viewEvents,collabs:viewCollabs,games:viewGames}[route];
+ const {countHtml,resultsHtml}=renderList(true);
+ replaceAfterToolbar(view,resultsHtml);
+ setCountLineHtml(countHtml);
+ if(Charts&&Charts.hideTip)Charts.hideTip();
+}
+function refreshListRoute(opts){
+opts=opts||{};
+var route=state.route;
+if(!listShellReady()){renderRoute();return;}
+var view=document.getElementById("view");
+var seq=++listOpSeq;
+syncListControls();
+renderFilters();
+var jobs=[];
+if(route==="streams"){
+if(!streamsDataReadyForView())jobs.push(ensureStreamsForView());
+}else{
+neededData(route).forEach(function(name){
+if(!loaded.has(name))jobs.push(loadData(name));
+});
+}
+var finish=function(){
+if(seq!==listOpSeq||state.route!==route)return;
+if(route==="streams")applyStreamsResults(view);
+else applyOtherListResults(route,view);
+setViewBusy(view,false);
+if(opts.remember)remember();
+};
+if(jobs.length){
+setViewBusy(view,true);
+Promise.all(jobs).then(finish,function(){
+if(seq!==listOpSeq||state.route!==route)return;
+setViewBusy(view,false);
+replaceAfterToolbar(view,'<div class="empty" role="alert"><p>'+esc(t("error.streams"))+'</p><button type="button" class="btn btn-ghost" data-act="retry">'+esc(t("error.retry"))+'</button></div>');
+});
+}else finish();
+}
+function moreStreams(){
+ const view=document.getElementById("view");
+ const btn=view.querySelector('[data-act="more"]');
+ if(!btn||btn.getAttribute("aria-busy")==="true"||view.hasAttribute("data-loading"))return;
+ if(!listShellReady()){state.limit+=60;renderRoute();return;}
+ const seq=++listOpSeq;
+ const finish=function(){
+  if(seq!==listOpSeq||!btn.isConnected)return;
+  const list=sortStreams(streamsFiltered());
+  const grid=view.querySelector(".card-grid--streams");
+  const mounted=grid?.children;
+  const count=mounted?.length||0;
+  // Loading more yearly shards changes dataStamp even when the visible prefix is unchanged.
+  const samePrefix=count>0&&count<=list.length&&Array.prototype.every.call(mounted,
+    (card,i)=>card.dataset.streamId===String(list[i].i));
+  const focused=document.activeElement===btn;
+  state.limit+=60;
+  if(samePrefix){
+   const end=Math.min(state.limit,list.length);
+   grid.insertAdjacentHTML("beforeend",streamCardListHtml(list,count,end));
+   updateStreamMoreButton(view,list,end);
+   updateStreamCountForList(list,end);
+  }else applyStreamsResults(view,list);
+  setViewBusy(view,false);
+  if(focused&&!btn.isConnected){
+   const firstNew=view.querySelector(".card-grid--streams")?.children[count];
+   const target=view.querySelector('[data-act="more"]')||firstNew?.querySelector(".card-title a,.card-watch");
+   target?.focus({preventScroll:true});
+  }
+  remember();
+ };
+ if(streamsDataReadyForView(60))return finish();
+ btn.setAttribute("aria-busy","true");
+ setViewBusy(view,true);
+ ensureAllStreams().then(finish,function(){
+  if(seq!==listOpSeq)return;
+  btn.removeAttribute("aria-busy");
+  setViewBusy(view,false);
+  btn.textContent=t("error.retry");
+ });
 }
 function viewStreams(){
 var list=sortStreams(streamsFiltered());
@@ -2602,13 +2922,9 @@ if(im!=null)minutes=im;
 }
 var sorts=[
 {v:"new",label:t("sort.new")},{v:"old",label:t("sort.old")},{v:"dur",label:t("sort.dur")},{v:"views",label:t("sort.views")},];
-return(pageHead("page.streams","",hasViewCounts()?"notes.views":"")+streamTypeBarHtml()+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite">'+
+return(pageHead("page.streams","",hasViewCounts()?"notes.views":"")+streamTypeBarHtml()+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+
 esc(countText(total,shown.length,minutes))+"</span>"+'<span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
-selectHtml("sort-streams","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+(list.length
-?'<div class="card-grid">'+shown.map(function(s,i){return streamCard(s,i);}).join("")+"</div>"+(total>shown.length
-?'<button type="button" class="load-more" data-act="more">'+esc(t("loadmore",{n:num(total-shown.length)}))+"</button>"
-:"")
-:emptyState(t("empty.streams"),hasFilters()))
+selectHtml("sort-streams","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+streamResultsHtml(list)
 );
 }
 function songYearRows(){
@@ -2626,7 +2942,7 @@ return Object.keys(byYear)
 return byYear[y];
 });
 }
-function viewSongs(){
+function viewSongs(resultsOnly=false){
 var list=songsFiltered();
 var groups=songGroups(list);
 if(state.sort==="title"){
@@ -2656,34 +2972,39 @@ Math.max(2,(g.rows.length/maxSing)*100).toFixed(1)+'%"></span></span>'+'<span cl
 );
 })
 .join("");
-return(pageHead("page.songs")+'<section class="section"><div class="section-head"><h2>'+esc(t("section.songStats"))+"</h2></div>"+'<div class="chart" id="chart-song-years"></div></section>'+
-'<section class="section"><div class="section-head"><h2>'+esc(t("section.topSongs"))+"</h2>"+'<a class="section-link" href="/songs/">'+esc(t("section.allSongs"))+"</a></div>"+
-'<div class="bar-list">'+topBars+"</div></section>"+'<div style="margin-bottom:var(--s4)">'+kindChips+"</div>"+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite">'+
-esc(t("count.songs",{groups:num(groups.length),list:num(list.length),shown:num(shown.length)}))+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
-selectHtml("sort-songs","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+(list.length
+const countHtml=esc(t("count.songs",{groups:num(groups.length),list:num(list.length),shown:num(shown.length)}));
+const resultsHtml=(list.length
 ?takesHead()+'<ol class="records">'+shown.map(songGroupCard).join("")+"</ol>"+(groups.length>shown.length
 ?'<button type="button" class="load-more" data-act="more">'+esc(t("loadmore",{n:num(groups.length-shown.length)}))+"</button>"
 :"")
-:emptyState(t("empty.songs"),hasFilters()))
+:emptyState(t("empty.songs"),hasFilters()));
+if(resultsOnly)return {countHtml,resultsHtml};
+return(pageHead("page.songs")+'<section class="section"><div class="section-head"><h2>'+esc(t("section.songStats"))+"</h2></div>"+'<div class="chart" id="chart-song-years"></div></section>'+
+'<section class="section"><div class="section-head"><h2>'+esc(t("section.topSongs"))+"</h2>"+'<a class="section-link" href="/songs/">'+esc(t("section.allSongs"))+"</a></div>"+
+'<div class="bar-list">'+topBars+"</div></section>"+'<div style="margin-bottom:var(--s4)">'+kindChips+"</div>"+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
+selectHtml("sort-songs","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+resultsHtml
 );
 }
-function viewEvents(){
+function viewEvents(resultsOnly=false){
 var isGoods=state.tab==="goods";
 var list=isGoods?goodsFiltered():eventsFiltered();
 var shown=list.slice(0,state.limit);
 var champions=isGoods?0:list.filter(function(e){return resultRank(e.result)==="champion";}).length;
 var sorts=[
 {v:"new",label:t("sort.new")},{v:"old",label:t("sort.old")},];
-return(pageHead("page.events")+'<div class="tabs" role="group" aria-label="'+esc(t("page.events"))+'">'+'<button type="button" class="tab" data-act="tab" data-v="events" aria-pressed="'+(!isGoods)+'">'+
-esc(t("tab.events"))+"</button>"+'<button type="button" class="tab" data-act="tab" data-v="goods" aria-pressed="'+isGoods+'">'+esc(t("tab.goods"))+"</button></div>"+'<div class="toolbar">'+searchField(searchPlaceholder())+
-'<span class="count-line" aria-live="polite">'+esc(t(isGoods?"count.goods":"count.events",{total:num(list.length),shown:num(shown.length)}))+(isGoods||!champions
+const countHtml=esc(t(isGoods?"count.goods":"count.events",{total:num(list.length),shown:num(shown.length)}))+(isGoods||!champions
 ?""
-:'<span class="sep" aria-hidden="true">／</span><span class="count-accent">'+esc(t("count.champions",{n:num(champions)}))+"</span>")+'</span><span class="spacer"></span>'+
-'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+selectHtml("sort-events","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+(list.length
+:'<span class="sep" aria-hidden="true">／</span><span class="count-accent">'+esc(t("count.champions",{n:num(champions)}))+"</span>");
+const resultsHtml=(list.length
 ?'<ol class="records">'+shown.map(isGoods?goodsRow:eventRow).join("")+"</ol>"+(list.length>shown.length
 ?'<button type="button" class="load-more" data-act="more">'+esc(t("loadmore",{n:num(list.length-shown.length)}))+"</button>"
 :"")
-:emptyState(t("empty.events"),hasFilters()))
+:emptyState(t("empty.events"),hasFilters()));
+if(resultsOnly)return {countHtml,resultsHtml};
+return(pageHead("page.events")+'<div class="tabs" role="group" aria-label="'+esc(t("page.events"))+'">'+'<button type="button" class="tab" data-act="tab" data-v="events" aria-pressed="'+(!isGoods)+'">'+
+esc(t("tab.events"))+"</button>"+'<button type="button" class="tab" data-act="tab" data-v="goods" aria-pressed="'+isGoods+'">'+esc(t("tab.goods"))+"</button></div>"+'<div class="toolbar">'+searchField(searchPlaceholder())+
+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+
+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+selectHtml("sort-events","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+resultsHtml
 );
 }
 function partnerFirstLive(name){
@@ -2763,7 +3084,7 @@ firstStreamHtml+
 :"")
 );
 }
-function viewCollabs(){
+function viewCollabs(resultsOnly=false){
 if(state.p&&!streams){
 return pageHead("page.collabs")+'<div class="skeleton">'+esc(t("skeleton.partners"))+"</div>";
 }
@@ -2784,14 +3105,16 @@ return('<a class="partner-row" href="/collabs/?p='+encodeURIComponent(p.n)+(y?"&
 .join("");
 var sorts=[
 {v:"h",label:t("sort.h")},{v:"s",label:t("sort.s")},{v:"so",label:t("sort.so")},{v:"recent",label:t("sort.recent")},];
-return(pageHead("page.collabs","","notes.partnersOld")+programToggleHtml()+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite">'+
-esc(y?t("count.yearPartners",{y:y,total:num(list.length),shown:num(shown.length)})
-:t("count.partners",{total:num(list.length),shown:num(shown.length)}))+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
-selectHtml("sort-collabs","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+(list.length
+const countHtml=esc(y?t("count.yearPartners",{y:y,total:num(list.length),shown:num(shown.length)})
+:t("count.partners",{total:num(list.length),shown:num(shown.length)}));
+const resultsHtml=(list.length
 ?'<div class="partners">'+partnerHead("collabs")+rows+"</div>"+(list.length>shown.length
 ?'<button type="button" class="load-more" data-act="more">'+esc(t("loadmore",{n:num(list.length-shown.length)}))+"</button>"
 :"")
-:emptyState(y?t("empty.partnersYear",{y:y}):t("empty.partners"),hasFilters()))
+:emptyState(y?t("empty.partnersYear",{y:y}):t("empty.partners"),hasFilters()));
+if(resultsOnly)return {countHtml,resultsHtml};
+return(pageHead("page.collabs","","notes.partnersOld")+programToggleHtml()+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
+selectHtml("sort-collabs","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+resultsHtml
 );
 }
 function gamesFiltered(){
@@ -2865,7 +3188,7 @@ return('<a class="partner-row" href="'+partnerLink(p.n)+'">'+'<span class="p-nam
 :'<p class="empty">'+esc(t("skeleton.streams"))+"</p>")+"</section>"
 );
 }
-function viewGames(){
+function viewGames(resultsOnly=false){
 var selected=null;
 if(state.g)selected=games.filter(function(g){return g.n===state.g;})[0]||null;
 if(selected)return gameDetail(selected);
@@ -2886,17 +3209,20 @@ return('<a class="partner-row" href="/games/?g='+encodeURIComponent(g.n)+(state.
 );
 })
 .join("");
-return(pageHead("page.games")+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite">'+esc(state.y
+const countHtml=esc(state.y
 ?t("game.countYear",{y:state.y,total:num(list.length),shown:num(shown.length)})
 :list.length===shown.length
 ?t("game.countTotal",{total:num(list.length)})
 :t("game.count",{total:num(list.length),shown:num(shown.length)})
-)+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+selectHtml("sort-games","sortsel",[
-{v:"h",label:t("sort.gameHours")},{v:"last",label:t("sort.gameRecent")},{v:"name",label:t("sort.gameName")},],state.sort,t("sort.label"))+"</span></div>"+(list.length
+);
+const resultsHtml=(list.length
 ?'<div class="partners">'+partnerHead("games")+rows+"</div>"+(list.length>shown.length
 ?'<button type="button" class="load-more" data-act="more">'+esc(t("loadmore",{n:num(list.length-shown.length)}))+"</button>"
 :"")
-:emptyState(t("game.empty"),hasFilters()))
+:emptyState(t("game.empty"),hasFilters()));
+if(resultsOnly)return {countHtml,resultsHtml};
+return(pageHead("page.games")+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+selectHtml("sort-games","sortsel",[
+{v:"h",label:t("sort.gameHours")},{v:"last",label:t("sort.gameRecent")},{v:"name",label:t("sort.gameName")},],state.sort,t("sort.label"))+"</span></div>"+resultsHtml
 );
 }
 /* 预渲染 HTML が「今のデータ」で作られたか。違えば保活をやめて描き直す。
@@ -2911,7 +3237,11 @@ return stamp===live;
 function renderContent(){
 var view=document.getElementById("view");
 if(!view)return;
-var routeChanged=state.route!==lastRenderedRoute;
+var prevRoute=lastRenderedRoute;
+var routeChanged=state.route!==prevRoute;
+var firstRoute=prevRoute===null;
+var skipEnter=skipEnterOnce;
+skipEnterOnce=false;
 lastRenderedRoute=state.route;
 /* スナップショットが古いときは、保持をやめて普通に描き直す（印も外す）。
    ただしデータが来るまでは古い DOM をそのまま出しておく——一度骨架屏に
@@ -2945,19 +3275,26 @@ else if(state.route==="events")html=viewEvents();
 else if(state.route==="collabs")html=viewCollabs();
 else if(state.route==="games")html=viewGames();
 else if(state.route==="notfound")html=viewNotFound();
+// A deep link or a language change replaces the snapshot instead of adopting it.
+if(PRERENDER_ROUTE){
+ PRERENDER_ROUTE="";
+ view.removeAttribute("data-prerender");
+ view.removeAttribute("data-prerender-limit");
+}
 view.innerHTML=html;
 if(Charts&&Charts.hideTip)Charts.hideTip();
 if(view.classList){
-if(routeChanged&&!prefersReducedMotion()){
+if(routeChanged&&!firstRoute&&!skipEnter&&!prefersReducedMotion()&&!state.find){
 view.classList.remove("is-enter");
-if(typeof view.offsetWidth==="number")void view.offsetWidth;
 view.classList.add("is-enter");
-if(enterTimer)clearTimeout(enterTimer);
+if(enterTimer){clearTimeout(enterTimer);enterTimer=null;}
 enterTimer=setTimeout(function(){
 view.classList.remove("is-enter");
-},800);
+enterTimer=null;
+},280);
 }else{
 view.classList.remove("is-enter");
+if(enterTimer){clearTimeout(enterTimer);enterTimer=null;}
 }
 }
 enhance();if(!state.find&&!$("ax-compare"))restoreScroll();
@@ -3047,6 +3384,16 @@ return('<button type="button" class="chip" data-act="heatyear" data-v="'+y+'" ar
 }
 if(heat&&Charts)Charts.heatmap(heat,stats.calendar||{},hy);
 }
+function redrawCurrentCharts(){
+if(!Charts||state.find)return;
+if(Charts.hideTip)Charts.hideTip();
+if(state.route==="summary"){
+mountSummaryCharts();
+}else if(state.route==="annual"&&!comparison){
+var d=annualData(annualSelectedYear());
+if(d)mountAnnualCharts(d);
+}
+}
 function render(){
 renderChrome();
 renderFilters();
@@ -3055,6 +3402,9 @@ restorePendingFocus();
 const view=document.getElementById("view");
 view.inert=false;
 view.removeAttribute("aria-busy");
+view.removeAttribute("data-loading");
+var loadingNote=view.querySelector(".loading-note");
+if(loadingNote&&loadingNote.parentNode)loadingNote.parentNode.removeChild(loadingNote);
 view.dataset.ready="true";
 }
 function setPartner(name){
@@ -3069,7 +3419,7 @@ for(var i=0;i<nodes.length;i++){
 var n=nodes[i];
 if(n.getAttribute("data-act")===spec.act&&n.getAttribute("data-k")===spec.k&&n.getAttribute("data-v")===spec.v
 ){
-if(n.focus)n.focus();
+if(n.focus)n.focus({preventScroll:true});
 return;
 }
 }
@@ -3106,8 +3456,11 @@ localStorage.setItem("kz-include-programs",next?"1":"0");
 if(typeof panel!=="undefined"&&panel&&panel.open)panel.close();
 pendingFocusSel='[data-act="programs"][data-v="'+(next?"1":"0")+'"]';
 invalidateExport();
+if(state.route==="collabs"&&!state.p&&listShellReady())refreshListRoute();
+else{
 renderFilters();
 renderContent();
+}
 restorePendingFocus();
 }
 function syncProgramsFromStorage(){
@@ -3248,12 +3601,22 @@ setState({c:v,limit:60});
 }else if(act==="gamefilter"){
 navigate("streams",{c:v,y:state.y,m:"",p:"",t:"live",q:"",r:"",g:""});
 }else if(act==="clear"){
+cancelPendingSearch();
 Object.assign(state,{p:"",y:"",m:"",c:"",t:"",q:"",u:"",r:"",n:"",g:"",av:"",limit:60});
 syncUrl();
-renderRoute();
+if(LIST_ROUTES[state.route]&&listShellReady())refreshListRoute();
+else renderRoute();
+if(!filterSheetOpen){
+var si=document.getElementById("search-input");
+if(si&&si.focus)si.focus({preventScroll:true});
+}
 }else if(act==="more"){
+if(state.route==="streams")moreStreams();
+else{
 state.limit+=60;
-renderRoute();
+if(listShellReady())refreshListRoute({remember:true});
+else renderRoute();
+}
 }
 if(act!=="more"&&act!=="tags"&&act!=="heatyear")closeMenu();
 }
@@ -3323,28 +3686,30 @@ var sel=ev.target;
 if(!sel||!sel.getAttribute)return;
 if(sel.getAttribute("data-act")==="sortsel")setState({sort:sel.value,limit:60});
 });
-var searchTimer=null;
-var composing=false;
-function restoreSearchFocus(){
-var el=document.getElementById("search-input");
-if(!el||!el.focus)return;
-el.focus();
-var end=el.value.length;
-if(el.setSelectionRange)el.setSelectionRange(end,end);
-}
 function applyPageSearch(v){
-clearTimeout(searchTimer);
-if(v===state.q)return;
-var hadFocus=document.activeElement&&document.activeElement.id==="search-input";
+clearTimeout(searchTimer);searchTimer=null;
+if(v===state.q){
+if(searchDirty){
+searchDirty=false;
+if(LIST_ROUTES[state.route]&&listShellReady())refreshListRoute();
+else renderContent();
+}
+return;
+}
+searchDirty=false;
 state.q=v;
 state.limit=60;
 syncUrl();
-if(streamsNeedsAll()&&!state.y){
-ensureAllStreams().then(()=>{if(state.q!==v)return;renderContent();if(hadFocus)restoreSearchFocus()},renderRoute);
-}else{renderContent();if(hadFocus)restoreSearchFocus()}
+if(LIST_ROUTES[state.route]&&listShellReady())refreshListRoute();
+else renderContent();
 }
 document.addEventListener("compositionstart",function(ev){
-if(ev.target&&ev.target.id==="search-input")composing=true;
+if(ev.target&&ev.target.id==="search-input"){
+composing=true;
+clearTimeout(searchTimer);
+searchTimer=null;
+invalidatePendingSearchRequest();
+}
 },true
 );
 document.addEventListener("compositionend",function(ev){
@@ -3358,8 +3723,10 @@ document.addEventListener("input",function(ev){
 if(ev.target.id!=="search-input")return;
 if(composing||ev.isComposing)return;
 clearTimeout(searchTimer);
+invalidatePendingSearchRequest();
 var v=ev.target.value;
 searchTimer=setTimeout(function(){
+searchTimer=null;
 applyPageSearch(v);
 },260);
 });
@@ -3404,6 +3771,8 @@ syncToTop();
 syncToTop();
 }
 window.addEventListener("popstate",function(){
+cancelPendingSearch();
+skipEnterOnce=true;
 closeMenu();
 setNav(false);
 setFilterSheet(false);
@@ -3422,6 +3791,7 @@ syncProgramsFromStorage();
 });
 document.addEventListener("click",onDocumentClick);
 window.KZ_onLangChange=function(){
+cancelPendingSearch();
 I18N.applyStatic();
 applyYearRangeText();
 applyDataNotes();
@@ -3438,6 +3808,17 @@ toggleEl.addEventListener("click",function(){
 if(I18N)I18N.set(I18N.lang==="zh"?"ja":"zh");
 });
 }
+var chartResizeTimer=null;
+var chartWidth=document.documentElement.clientWidth;
+window.addEventListener("resize",function(){
+if(document.documentElement.clientWidth===chartWidth)return;
+chartWidth=document.documentElement.clientWidth;
+if(chartResizeTimer)clearTimeout(chartResizeTimer);
+chartResizeTimer=setTimeout(function(){
+chartResizeTimer=null;
+redrawCurrentCharts();
+},160);
+},{passive:true});
 }
 function setStaticIcons(){
 var nt=document.getElementById("nav-toggle");
@@ -3477,13 +3858,11 @@ function useStats(){
  }
 }
 function scopeName(){return L("配信のみ","仅纯直播")}
-function scopeTools(showStats){
+function scopeTools(cls){
  const names={live:L("配信","直播"),bangumi:L("番組","节目"),song:L("歌","歌曲"),clip:L("切り抜き","切片"),short:"Shorts"};
- const totals=stats.yearly.reduce((a,r)=>[a[0]+r.live,a[1]+r.lh],[0,0]);
- return (showStats?'<div class="ax-tools"><small>'+scopeName()+' · '+num(totals[0])+' / '+num(meta.counts.hours)+' h</small></div>':"")+
- '<details class="ax-rule"><summary>'+L("収録内訳","收录明细")+' · '+num(meta.counts.streams)+'</summary>'+
- stats.types.filter(r=>names[r.k]).map(r=>link("/streams/?t="+r.k,names[r.k]+" "+num(r.n))).join(" ")+
- '</details>';
+  return '<details class="ax-rule'+(cls?" "+cls:"")+'"><summary>'+L("収録内訳","收录明细")+' · '+num(meta.counts.streams)+'</summary>'+
+  stats.types.filter(r=>names[r.k]).map(r=>link("/streams/?t="+r.k,names[r.k]+" "+num(r.n))).join(" ")+
+  '</details>';
 }
 function modal(html){
  if(!panel){
@@ -3715,12 +4094,12 @@ function enhance(){
  }
  if(state.find){showResults();return}
  if(state.route==="summary"){
-  view.querySelector(".kpis")?.insertAdjacentHTML("afterend",scopeTools(true));
+  view.querySelector(".kpis")?.insertAdjacentHTML("beforeend",scopeTools("kpi-scope"));
  }
  if(state.route==="annual"){
   const head=view.querySelector(".page-head");
   const modes=btn("single",t("page.annual"),"",!comparison)+btn("compare",t("page.compare"),"",comparison);
-  head?.insertAdjacentHTML("afterend",'<div class="ax-tools">'+modes+'</div>'+programToggleHtml(false)+scopeTools(false)+(comparison?'<section class="ax" id="ax-compare"></section>':""));
+  head?.insertAdjacentHTML("afterend",'<div class="ax-tools">'+modes+'</div>'+programToggleHtml(false)+scopeTools()+(comparison?'<section class="ax" id="ax-compare"></section>':""));
   if(comparison)task("ax-compare",ensureAllStreams(),compareView);
  }
 

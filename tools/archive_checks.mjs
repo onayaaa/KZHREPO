@@ -68,11 +68,37 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  }
  await p.setViewport({width:1366,height:840,isMobile:false,hasTouch:false});
  for(const name of ['','annual','streams','events','collabs','games','songs']){await goto(name?'/'+name+'/':'/');await snap('desk'+name)}
- await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});await goto('/streams/');
+ await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});await goto('/');
+ await click('#nav-toggle');await p.keyboard.press('Escape');
+ assert.equal(await p.$eval('#nav-toggle',el=>el.getAttribute('aria-expanded')),'false');
+ const yearLink='#chart-yearly [data-y="2024"]';
+ await p.$eval(yearLink,el=>el.scrollIntoView({block:'center'}));
+ const position=await p.evaluate(()=>scrollY);
+ await click(yearLink);
+ await p.waitForSelector('#view[data-ready=true] .card');
+ assert.equal(new URL(p.url()).searchParams.get('y'),'2024');
+ assert(await p.$eval('#filter-open',el=>el.textContent.includes('2024')));
+ await click('#filter-open');await click('#filter-sheet [data-act="year"][data-v="2025"]');
+ await p.waitForSelector('#view[data-ready=true] .card');
+ assert(await p.evaluate(()=>document.activeElement.closest('#filter-sheet')&&document.activeElement.dataset.v==='2025'));
+ await p.keyboard.press('Escape');
+ assert(await p.evaluate(()=>document.getElementById('filter-sheet').hidden&&document.activeElement.id==='filter-open'));
+ await p.goBack();await p.waitForFunction(y=>location.pathname==='/'&&Math.abs(scrollY-y)<10,{},position);
+ await goto('/streams/');
  assert.equal(await p.$$eval('.card',n=>n.length),12);
  assert((await p.$eval('.count-line',e=>e.textContent)).includes('12'));
- await act('density');await click('[data-act=more]');
+ await act('density');
+ const initial=await p.evaluateHandle(()=>({
+   rows:[...document.querySelectorAll('.card-grid--streams .card')],
+   input:document.getElementById('search-input')
+ }));
+ await click('[data-act=more]');
  await p.waitForFunction(()=>document.querySelectorAll('.card').length===72);
+ assert(await p.evaluate(({rows,input})=>{
+   const now=document.querySelectorAll('.card-grid--streams .card');
+   return rows.length===12&&rows.every((row,i)=>row===now[i])&&input===document.getElementById('search-input');
+ },initial),'Appending streams must retain prerendered cards and the search input');
+ await initial.dispose();
  await p.evaluate(()=>window.scrollTo(0,1420));await wait(200);
  await click('a[data-nav=games]');
  await p.goBack();await wait(750);
@@ -129,6 +155,36 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  assert(await p.$eval('.partners',el=>el.innerText.includes('叶')));
  await goto('/events/');await click('[data-act=pl]');await p.waitForSelector('.record-pl:not([hidden]) .pl-link');
  await goto('/streams/?y=2024&q=VALORANT&sort=old');await click('[data-act=clear]');await p.waitForFunction(()=>document.querySelector('.card-meta')?.textContent.includes('2018'));
+ await goto('/streams/?y=2024');
+ const search=await p.$('#search-input');
+ await click('.type-chip[data-v="clip"]');
+ await click('.type-chip[data-v="short"]');
+ await p.waitForFunction(()=>new URLSearchParams(location.search).get('t')==='clip,short'&&document.querySelector('#view[data-ready=true]'));
+ assert(await p.evaluate(el=>el===document.getElementById('search-input'),search),'Keep the toolbar when changing stream types');
+ await click('[data-act=more]');
+ await p.waitForFunction(()=>document.querySelectorAll('.card').length===window.KZ.streamsYears['2024'].filter(s=>['clip','short'].includes(s.k)).length);
+ assert(await p.evaluate(()=>{
+   const expected=window.KZ.streamsYears['2024'].filter(s=>['clip','short'].includes(s.k)).sort((a,b)=>b.d.localeCompare(a.d));
+   return [...document.querySelectorAll('.card-title')].every((el,i)=>el.textContent===expected[i].t)&&!document.querySelector('[data-act=more]');
+ }),'Last page must preserve order, with no duplicates or remaining load button');
+ await search.dispose();
+ await goto('/streams/?y=2024&q=VALORANT&sort=old');
+ await p.focus('#search-input');
+ await p.evaluate(()=>{
+   const input=document.activeElement;
+   input.value='VALOR';input.setSelectionRange(2,2);
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ await p.waitForFunction(()=>new URLSearchParams(location.search).get('q')==='VALOR');
+ assert(await p.evaluate(()=>document.activeElement.id==='search-input'&&document.activeElement.selectionStart===2),'Search should keep the caret');
+ await p.type('#search-input','x');
+ await click('a[data-nav=games]');await wait(300);
+ assert.equal(new URL(p.url()).searchParams.get('q'),null,'Stale search should not leak into the next page');
+ await p.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
+ await goto('/');
+ assert(await p.evaluate(()=>document.querySelectorAll('.kpi[href]').length===6&&
+   !document.querySelector('#view').getAnimations({subtree:true}).length));
+ await p.emulateMediaFeatures([]);
  console.log('extra checks passed');
  console.log('errors',errors);assert.equal(errors.length,0);
  }finally{server.kill();await b.close()}

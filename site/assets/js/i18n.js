@@ -36,7 +36,6 @@ var P={
 "filter.month":["月","月份"],
 "filter.partner":["コラボ相手","联动对象"],
 "filter.content":["内容"],
-"filter.type":["種類","类型"],
 "filter.avail":["状態","状态"],
 "avail.ok":["公開中","正常"],
 "avail.private":["非公開","非公开"],
@@ -45,8 +44,6 @@ var P={
 "filter.member":["参加メンバー","参与成员"],
 "filter.kind":["種類","类型"],
 "filter.types":["種類","类型"],
-"filter.moreTypes":["その他の種類","更多类型"],
-"filter.selected":["選択中","已选"],
 "filter.category":["分類","分类"],
 "filter.unit":["ユニット","组合"],
 "filter.event":["イベント","活动"],
@@ -57,6 +54,9 @@ var P={
 "filter.close":["絞り込みを閉じる","关闭筛选"],
 "filter.all":["すべて","全部"],
 "filter.monthValue":["{m}月"],
+"filter.yearValue":["{y} 年","{y} 年"],
+"filter.typeCount":["種類 {n} 件","类型 {n} 项"],
+"filter.moreGroups":["ほか {n} 条件","另 {n} 项条件"],
 "field.note":["備考","备注"],
 "field.team":["チーム名","队伍名"],
 "col.name":["名前","名称"],
@@ -115,6 +115,7 @@ var P={
 "unit.minutes":["分","分钟"],
 "unit.minutesShort":["分","分"],
 "unit.seconds":["秒","秒"],
+"duration.label":["配信時間","直播时长"],
 "unit.people":["人"],
 "unit.songs":["曲","首"],
 "unit.streams":["本","次"],
@@ -271,6 +272,7 @@ var P={
 "heat.more":["おおい（最大 {h} 時間）","较多（最长 {h} 小时）"],
 "heat.aria":["{y} 年の配信カレンダー。1 日ごとの配信時間を色の濃さで示しています。","{y} 年直播日历。以颜色深浅表示每日直播时长。"],
 "chart.yearly.aria":["年別の配信時間","年度直播时长"],
+"chart.latest":["最新","最新"],
 "chart.trend.aria":["月別の配信時間の推移","月度直播时长走势"],
 "chart.hoursUnit":["時間","小时"],
 "chart.subs.aria":["チャンネル登録者数の推移。線にカーソルを合わせると、その日付の登録者数を表示します。","频道订阅数变化。将鼠标移到线上可查看对应日期的人数。"],
@@ -349,7 +351,8 @@ var P={
 "footer.updated":["最終更新","最后更新"],
 "footer.repo":["GitHub リポジトリ","GitHub 仓库"],
 "skeleton.streams":["配信データを読み込んでいます…","正在加载直播数据…"],
-"skeleton.partners":["コラボ相手の記録を読み込んでいます…","正在加载联动对象记录…"]
+"skeleton.partners":["コラボ相手の記録を読み込んでいます…","正在加载联动对象记录…"],
+"loading":["読み込み中…","正在加载…"]
 };
 var lang="ja";
 try{
