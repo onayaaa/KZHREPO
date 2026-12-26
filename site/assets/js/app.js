@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "b6c9608b";
+var ASSET_V = "4f16403b";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -65,6 +65,7 @@ route:"summary",p:"",y:"",m:"",c:"",t:"",q:"",sort:"new",tab:"events",limit:60,h
 var expandedTags=Object.create(null);
 var expandedPlaylists=Object.create(null);
 var playlistLimits=Object.create(null);
+var typeFilterOpen=false;
 var playlistsLoad=null;
 var dataStamp=0;
 var lastRenderedRoute=null;
@@ -389,6 +390,9 @@ var route=routeFromPath(url.pathname);
 if(!route)return;
 ev.preventDefault();
 navigateTo(route,url.search);
+if(route==="songs"&&a.hasAttribute("data-song-list")&&window.matchMedia("(max-width: 767px)").matches){
+scrollToSongsList();
+}
 }
 function setState(patch,opts){
 var keys=patch?Object.keys(patch):[];
@@ -488,7 +492,7 @@ function refreshStreamsCount(){
 var total=streamsTotal();
 var el=document.querySelector(".count-line");
 if(el&&streams){
-el.textContent=countText(total,Math.min(state.limit,total),streamsMinutesForView());
+setCountLineHtml(countLineHtml(total,Math.min(state.limit,total),streamsMinutesForView()));
 }
 var more=document.querySelector('[data-act="more"]');
 if(more&&streams){
@@ -517,7 +521,7 @@ if(im!=null)return im;
 }
 return streamListMinutes(streamsFiltered());
 }
-function countText(total,shown,minutes){
+function countTextParts(total,shown,minutes){
 var sec=Math.round((Number(minutes)||0)*60);
 var value;
 if(sec>=3600){
@@ -525,9 +529,17 @@ value=num(Math.floor(sec/3600))+" "+t("unit.hours");
 }else{
 value=Math.floor(sec/60)+" "+t("unit.minutesShort")+" "+pad2(sec%60)+" "+t("unit.seconds");
 }
-return t("count.streamsWithDuration",{
+var full=t("count.streamsWithDuration",{
 total:num(total),shown:num(shown),hours:value,
 });
+var sep=" ／ ";
+var i=full.indexOf(sep);
+return i<0?[full]:[full.slice(0,i),full.slice(i+sep.length)];
+}
+function countLineHtml(total,shown,minutes){
+var parts=countTextParts(total,shown,minutes);
+if(parts.length<2)return esc(parts[0]);
+return '<span class="count-part">'+esc(parts[0])+'</span><span class="count-sep"> ／ </span><span class="count-part">'+esc(parts[1])+"</span>";
 }
 function streamsNeedsAll(){
 return!streamsComplete&&(state.route==="streams"||state.route==="collabs"||state.route==="games");
@@ -1826,8 +1838,8 @@ return"<span>"+esc(t(key))+"</span>";
 .join("")+"</p>"
 );
 }
-function pageHead(titleKey,metaText,noteExtra){
-return('<div class="page-head">'+'<div class="page-head-main">'+"<h1>"+esc(t(titleKey))+"</h1>"+pageNote(noteExtra)+"</div>"+(metaText?'<span class="page-meta">'+esc(metaText)+"</span>":"")+"</div>"
+function pageHead(titleKey,metaText,noteExtra,extraClass){
+return('<div class="page-head'+(extraClass?" "+extraClass:"")+'">'+'<div class="page-head-main">'+"<h1>"+esc(t(titleKey))+"</h1>"+pageNote(noteExtra)+"</div>"+(metaText?'<span class="page-meta">'+esc(metaText)+"</span>":"")+"</div>"
 );
 }
 function searchField(placeholder){
@@ -1984,9 +1996,10 @@ return src
 }
 function eventRow(e){
 var rk=resultRank(e.result);
+var resultText=e.result==null?"":String(e.result).trim();
 var resultHtml="";
-if(e.result){
-resultHtml='<span class="record-result'+(rk==="champion"?" is-champion":rk==="host"?" is-host":"")+'" lang="ja">'+esc(String(e.result).trim())+"</span>";
+if(resultText&&resultText!=="-"&&resultText!=="—"&&resultText!=="－"&&resultText!=="?"&&resultText!=="？"){
+resultHtml='<span class="record-result'+(rk==="champion"?" is-champion":rk==="host"?" is-host":"")+'" lang="ja">'+esc(resultText)+"</span>";
 }
 var plSide="";
 if(e.pn){
@@ -1995,6 +2008,8 @@ plSide='<button type="button" class="record-link record-toggle" data-act="pl" da
 }else if(e.playlist){
 plSide='<a class="record-link" href="'+esc(e.playlist)+'" target="_blank" rel="noopener noreferrer">'+esc(t("section.collections"))+"</a>";
 }
+var side=resultHtml+plSide;
+var thumbFallback=e.content||(resultText&&resultText!=="-"&&resultText!=="—"&&resultText!=="－"&&resultText!=="?"&&resultText!=="？"?resultText:"");
 var panel="";
 if(e.pn){
 var panelBody=open
@@ -2002,11 +2017,11 @@ var panelBody=open
 :"";
 panel='<div class="record-pl" id="pl-'+esc(e.i)+'"'+(open?"":' hidden')+">"+panelBody+"</div>";
 }
-return('<li class="record has-thumb'+(rk==="champion"?" is-champion":rk==="host"?" is-host":"")+'">'+'<span class="record-date">'+esc(e.dateText||fdate(e.date))+"</span>"+thumbHtml(e.m,e.content||e.result)+
+return('<li class="record record--event has-thumb'+(rk==="champion"?" is-champion":rk==="host"?" is-host":"")+'">'+'<span class="record-date">'+esc(e.dateText||fdate(e.date))+"</span>"+thumbHtml(e.m,thumbFallback)+
 '<div class="record-main">'+'<h3 class="record-title" lang="ja">'+(e.announce?'<a href="'+esc(e.announce)+'" target="_blank" rel="noopener noreferrer">'+esc(e.name)+"</a>":esc(e.name))+"</h3>"+
-'<span class="record-side">'+resultHtml+plSide+"</span></div>"+'<p class="record-sub">'+(e.content?'<span><span class="k">'+esc(t("filter.content"))+'</span><span class="v">'+esc(e.content)+"</span></span>":"")+
+(side?'<span class="record-side">'+side+"</span>":"")+'</div>'+'<p class="record-sub">'+(e.content?'<span><span class="k">'+esc(t("filter.content"))+'</span><span class="v">'+esc(e.content)+"</span></span>":"")+
 (e.team?'<span><span class="k">'+esc(t("field.team"))+'</span><span class="v">'+esc(e.team)+"</span></span>":"")+
-(e.members.length?'<span><span class="k">'+esc(t("filter.member"))+'</span><span class="v">'+esc(e.members.join("、"))+"</span></span>":"")+
+(e.members.length?'<span class="record-field record-field--members"><span class="k">'+esc(t("filter.member"))+'</span><span class="v">'+esc(e.members.join("、"))+"</span></span>":"")+
 (e.note&&e.note!=="-"?'<span><span class="k">'+esc(t("field.note"))+'</span><span class="v">'+esc(e.note)+"</span></span>":"")+(e.announce?'<a class="record-link" href="'+esc(e.announce)+'" target="_blank" rel="noopener noreferrer">'+L("告知","公告")+" ↗</a>":"")+"</p>"+panel+"</li>"
 );
 }
@@ -2489,7 +2504,7 @@ function rankFirsts(items, hoursOf) {
 
 function renderFirstGroup(label, ranked, entry) {
   const total = ranked.length;
-  const entries = ranked.slice(0, 5).map(r => entry(r.item)).join("");
+  const entries = ranked.slice(0, 5).map(r => entry(r.item, r.hours)).join("");
   return `<div class="ax-first"><h3>${label} <strong>${num(total)}</strong></h3>${entries}</div>`;
 }
 function firstGroups(d){
@@ -2539,11 +2554,27 @@ footer:[t("notes.source"),t("notes.page"),"kzhrepo.vercel.app"],
 };
 }
 function annualYearsChipsHtml(selected){
-return('<div class="annual-years" role="group" aria-label="'+esc(t("annual.yearGroup"))+'">'+chipsHtml(annualYears().map(function(y){
+var years=annualYears();
+var current=String(selected||"");
+return('<div class="annual-years" role="group" aria-label="'+esc(t("annual.yearGroup"))+'">'+chipsHtml(years.map(function(y){
 return{v:y,label:y};
-}),"annualyear",selected
-)+"</div>"
+}),"annualyear",current
+)+"</div>"+'<label class="annual-year-picker"><span class="annual-year-label">'+esc(t("annual.yearGroup"))+"</span>"+
+selectHtml("annual-year-select","annualyear",years.map(function(y){
+return{v:y,label:y};
+}),current,t("annual.yearGroup"))+"</label>"
 );
+}
+function selectAnnualYear(v,focusSelect){
+if(!v||v===state.y)return;
+invalidateExport();
+state.y=v;
+syncUrl();
+renderContent();
+var target=focusSelect
+?document.getElementById("annual-year-select")
+:document.querySelector('.chip[data-act="annualyear"][data-v="'+v+'"]');
+if(target&&target.focus)target.focus();
 }
 function annualResultsHtml(d){
 if(!d.results.length)return"";
@@ -2586,20 +2617,21 @@ return('<li class="annual-timeline-item is-'+ev.kind+'">'+'<span class="annual-t
 return'<ol class="annual-timeline">'+rows+"</ol>";
 }
 function annualRecordsHtml(d){
- function entry([name,date,title,url]){
-  const label='<time datetime="'+E(date)+'">'+fdate(date).slice(5)+'</time><span lang="ja">'+E(name)+'</span>';
-  return url?'<a href="'+E(url)+'" title="'+E(title)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':
-    '<div>'+label+'<small lang="ja">'+E(title)+'</small></div>';
+ function entry([name,date,title,url], hours){
+  const side='<span class="ax-first-side"><span class="ax-first-hours">'+E(hours>0?hoursText(hours):"—")+'</span>'+(url?'<span class="ax-first-arrow">↗</span>':"")+'</span>';
+  const label='<time datetime="'+E(date)+'">'+fdate(date).slice(5)+'</time><span class="ax-first-name" lang="ja">'+E(name)+'</span>';
+  return url?'<a href="'+E(url)+'" title="'+E(title)+'" target="_blank" rel="noopener noreferrer">'+label+side+'</a>':
+    '<div>'+label+side+'<small lang="ja">'+E(title)+'</small></div>';
  }
  const groups=firstGroups(d).map(([label,ranked])=>renderFirstGroup(E(label),ranked,entry));
- return '<p class="annual-note">'+E(t("record.firstNote"))+'</p><div class="ax-split">'+groups.join("")+'</div>';
+ return '<p class="annual-note">'+E(t("record.firstNote"))+' '+E(t("record.firstHoursNote"))+'</p><div class="ax-split">'+groups.join("")+'</div>';
 }
 function annualPartnersRule(year){
 /* 2023 以后取「联动20XX」表，不再按配信长度自算，2018–2022 的注释只在那些年显示 */
 return t(Number(year)<=2022?"annual.partnersNoteOld":"annual.partnersNote");
 }
 function viewAnnual(d){
- if(comparison)return pageHead("page.compare",annualRangeText());
+ if(comparison)return pageHead("page.compare",annualRangeText(),null,"page-head--annual");
  if(!d)return pageHead("page.annual","","notes.annualRule")+emptyState(t("annual.empty"),false);
  const year=d.year;
  const facts=annualFacts(d,true).map(({label,value,sub,linkName})=>{
@@ -2626,7 +2658,7 @@ var results=annualResultsHtml(d);
 var timelineHtml=annualTimelineHtml(d);
 var partnersMeta=t("annual.partnersMeta")+" ／ "+programScopeName();
 var timelineMeta=timelineSummary(d);
-return(pageHead("page.annual",annualRangeText(),Number(year)<=2022?["notes.annualRule","notes.partnersOld"]:["notes.annualRule"])+'<div class="annual-tools">'+annualYearsChipsHtml(year)+
+ return(pageHead("page.annual",annualRangeText(),Number(year)<=2022?["notes.annualRule","notes.partnersOld"]:["notes.annualRule"],"page-head--annual")+'<div class="annual-tools">'+annualYearsChipsHtml(year)+
 '<button type="button" class="btn btn-ghost annual-export" data-act="annualexport">'+esc(t("annual.exportOpen"))+'</button>'+
 '<span class="annual-export-status" role="status" aria-live="polite"></span></div>'+'<article class="annual" aria-labelledby="annual-year">'+'<div class="annual-head">'+
 '<h2 class="annual-year" id="annual-year">'+esc(d.year)+"</h2>"+'<div class="annual-head-body">'+'<p class="annual-period">'+esc(fdate(d.dates.start)+"–"+fdate(d.dates.end))+(d.dates.partial
@@ -2649,6 +2681,38 @@ return('<div class="page-head">'+'<div class="page-head-main">'+"<h1>"+esc(t("pa
 '<a class="btn btn-primary" href="/">'+esc(t("error.home"))+"</a></div>"
 );
 }
+function typeFilterSummary(sel){
+var labels=sel.map(typeLabel);
+if(!labels.length)return{text:t("filter.all"),aria:t("filter.all")};
+if(labels.length===1)return{text:labels[0],aria:labels[0]};
+return{
+text:t("filter.typeMore",{name:labels[0],n:num(labels.length-1)}),
+aria:labels.join("、")+"（"+t("filter.typeCount",{n:num(labels.length)})+"）",
+};
+}
+function typeFilterToggleHtml(sel){
+var summary=typeFilterSummary(sel);
+var label=t("filter.streamTypes");
+return'<button type="button" class="filter-btn type-filter-toggle" data-act="typefilter" aria-expanded="'+typeFilterOpen+'" aria-controls="stream-type-chips" aria-label="'+esc(label+"："+summary.aria)+'">'+
+'<span class="f-label">'+esc(label)+'</span><span class="filter-val type-filter-value">'+esc(summary.text)+'</span><span class="chev">'+ICON("chevron-down")+"</span></button>";
+}
+function syncTypeFilterToggle(view){
+var box=view&&view.querySelector?view.querySelector(".type-filter"):null;
+if(!box)return;
+var btn=box.querySelector('[data-act="typefilter"]');
+if(!btn)return;
+var summary=typeFilterSummary(parseTypes(state.t));
+var value=btn.querySelector(".type-filter-value");
+if(value&&value.textContent!==summary.text)value.textContent=summary.text;
+var aria=t("filter.streamTypes")+"："+summary.aria;
+if(btn.getAttribute("aria-label")!==aria)btn.setAttribute("aria-label",aria);
+btn.setAttribute("aria-expanded",String(typeFilterOpen));
+box.classList.toggle("is-open",typeFilterOpen);
+}
+function setTypeFilterOpen(open){
+typeFilterOpen=!!open;
+syncTypeFilterToggle(document.getElementById("view"));
+}
 function streamTypeBarHtml(){
 var sel=parseTypes(state.t);
 var allOn=!sel.length;
@@ -2657,8 +2721,9 @@ var on=sel.indexOf(key)>=0;
 return'<button type="button" class="chip type-chip" data-act="type" data-v="'+esc(key)+'" aria-pressed="'+on+'">'+esc(label)+"</button>";
 }
 var buttons=TYPE_BAR_TYPES.map(function(k){return chip(k,typeLabel(k));}).join("");
-return'<div class="type-filter">'+
-'<div class="chips type-chips" role="group" aria-label="'+esc(t("filter.types"))+'">'+
+return'<div class="type-filter type-filter--collapsible'+(typeFilterOpen?" is-open":"")+'">'+
+typeFilterToggleHtml(sel)+
+'<div class="chips type-chips" id="stream-type-chips" role="group" aria-label="'+esc(t("filter.streamTypes"))+'">'+
 '<button type="button" class="chip type-chip" data-act="type" data-v="" aria-pressed="'+allOn+'">'+esc(t("filter.all"))+"</button>"+buttons+
 "</div></div>";
 }
@@ -2721,11 +2786,7 @@ total=streamsTotal();
 var im=streamsIndexMinutes();
 if(im!=null)minutes=im;
 }
-var el=document.querySelector(".count-line");
-if(el){
-var text=countText(total,shownCount,minutes);
-if(el.textContent!==text)el.textContent=text;
-}
+setCountLineHtml(countLineHtml(total,shownCount,minutes));
 }
 function setCountLineHtml(html){
 var el=document.querySelector(".count-line");
@@ -2779,6 +2840,7 @@ function syncListControls(){
   const on=act==="type"?(v?types.includes(v):!types.length):v===(act==="tab"?state.tab:state.c);
   if(chip.getAttribute("aria-pressed")!==String(on))chip.setAttribute("aria-pressed",String(on));
  }
+ syncTypeFilterToggle(view);
 }
 function setViewBusy(view,busy){
 if(!view)return;
@@ -2910,8 +2972,8 @@ if(im!=null)minutes=im;
 }
 var sorts=[
 {v:"new",label:t("sort.new")},{v:"old",label:t("sort.old")},{v:"dur",label:t("sort.dur")},{v:"views",label:t("sort.views")},];
-return(pageHead("page.streams","",hasViewCounts()?"notes.views":"")+streamTypeBarHtml()+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+
-esc(countText(total,shown.length,minutes))+"</span>"+'<span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
+return(pageHead("page.streams","",hasViewCounts()?"notes.views":"")+streamTypeBarHtml()+'<div class="toolbar toolbar--streams">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+
+countLineHtml(total,shown.length,minutes)+"</span>"+'<span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
 selectHtml("sort-streams","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+streamResultsHtml(list)
 );
 }
@@ -2955,7 +3017,7 @@ return b.rows.length-a.rows.length||(a.title<b.title?-1:a.title>b.title?1:0);
 var maxSing=topSongs.length?topSongs[0].rows.length:1;
 var topBars=topSongs
 .map(function(g){
-return('<div class="bar-row">'+'<a class="b-name" lang="ja" href="/songs/?q='+encodeURIComponent(g.title)+'" title="'+esc(g.title)+'">'+esc(g.title)+"</a>"+'<span class="b-track"><span class="b-fill" style="width:'+
+return('<div class="bar-row">'+'<a class="b-name" lang="ja" href="/songs/?q='+encodeURIComponent(g.title)+'" title="'+esc(g.title)+'" data-song-list>'+esc(g.title)+"</a>"+'<span class="b-track"><span class="b-fill" style="width:'+
 Math.max(2,(g.rows.length/maxSing)*100).toFixed(1)+'%"></span></span>'+'<span class="b-value">'+num(g.rows.length)+" "+esc(t("unit.times"))+"</span></div>"
 );
 })
@@ -2968,8 +3030,8 @@ const resultsHtml=(list.length
 :emptyState(t("empty.songs"),hasFilters()));
 if(resultsOnly)return {countHtml,resultsHtml};
 return(pageHead("page.songs")+'<section class="section"><div class="section-head"><h2>'+esc(t("section.songStats"))+"</h2></div>"+'<div class="chart" id="chart-song-years"></div></section>'+
-'<section class="section"><div class="section-head"><h2>'+esc(t("section.topSongs"))+"</h2>"+'<a class="section-link" href="/songs/">'+esc(t("section.allSongs"))+"</a></div>"+
-'<div class="bar-list">'+topBars+"</div></section>"+'<div style="margin-bottom:var(--s4)">'+kindChips+"</div>"+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
+'<section class="section"><div class="section-head section-head--song-top"><h2>'+esc(t("section.topSongs"))+"</h2>"+'<a class="section-link" href="/songs/" data-song-list>'+esc(t("section.allSongs"))+"</a></div>"+
+'<div class="bar-list bar-list--songs">'+topBars+"</div></section>"+'<div class="songs-list-start" id="songs-list" style="margin-bottom:var(--s4)">'+kindChips+"</div>"+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
 selectHtml("sort-songs","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+resultsHtml
 );
 }
@@ -3101,7 +3163,7 @@ const resultsHtml=(list.length
 :"")
 :emptyState(y?t("empty.partnersYear",{y:y}):t("empty.partners"),hasFilters()));
 if(resultsOnly)return {countHtml,resultsHtml};
-return(pageHead("page.collabs","","notes.partnersOld")+programToggleHtml()+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
+return(pageHead("page.collabs","","notes.partnersOld")+programToggleHtml()+'<div class="toolbar toolbar--partner">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+
 selectHtml("sort-collabs","sortsel",sorts,state.sort,t("sort.label"))+"</span></div>"+resultsHtml
 );
 }
@@ -3209,7 +3271,7 @@ const resultsHtml=(list.length
 :"")
 :emptyState(t("game.empty"),hasFilters()));
 if(resultsOnly)return {countHtml,resultsHtml};
-return(pageHead("page.games")+'<div class="toolbar">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+selectHtml("sort-games","sortsel",[
+return(pageHead("page.games")+'<div class="toolbar toolbar--partner">'+searchField(searchPlaceholder())+'<span class="count-line" aria-live="polite" aria-atomic="true">'+countHtml+'</span><span class="spacer"></span>'+'<span class="sort"><span class="sr-only">'+esc(t("sort.label"))+"</span>"+selectHtml("sort-games","sortsel",[
 {v:"h",label:t("sort.gameHours")},{v:"last",label:t("sort.gameRecent")},{v:"name",label:t("sort.gameName")},],state.sort,t("sort.label"))+"</span></div>"+resultsHtml
 );
 }
@@ -3464,6 +3526,13 @@ if(typeof panel!=="undefined"&&panel&&panel.open)panel.close();
 invalidateExport();
 if(state.route==="summary"||state.route==="annual"||state.route==="collabs")renderRoute();
 }
+function scrollToSongsList(){
+var target=document.getElementById("songs-list");
+if(!target)return;
+target.scrollIntoView({block:"start",behavior:"auto"});
+var first=target.querySelector(".chip");
+if(first&&first.focus)first.focus({preventScroll:true});
+}
 function handleAction(el){
 var act=el.getAttribute("data-act");
 var v=el.getAttribute("data-v");
@@ -3477,6 +3546,10 @@ return;
 }
 if(act==="filtersheet-close"||act==="filtersheet-apply"){
 setFilterSheet(false);
+return;
+}
+if(act==="typefilter"){
+setTypeFilterOpen(!typeFilterOpen);
 return;
 }
 if(act==="datatable"){
@@ -3567,15 +3640,9 @@ setState(v==="goods"?{tab:v,p:"",limit:60}:{tab:v,limit:60});
 state.heatYear=v;
 syncUrl();
 renderContent();
-}else if(act==="annualyear"){
-if(!v||v===state.y)return;
-invalidateExport();
-state.y=v;
-syncUrl();
-renderContent();
-var chip=document.querySelector('.chip[data-act="annualyear"][data-v="'+v+'"]');
-if(chip&&chip.focus)chip.focus();
-return;
+ }else if(act==="annualyear"){
+ selectAnnualYear(v,false);
+ return;
 }else if(act==="duryear"){
 state.dy=v;
 syncUrl();
@@ -3658,22 +3725,24 @@ if(el)loadExportKit().catch(function(){});
 document.addEventListener("pointerover",prefetchExport);
 document.addEventListener("focusin",prefetchExport);
 document.addEventListener("click",function(ev){
-var el=ev.target&&ev.target.closest?ev.target.closest("[data-act]"):null;
-if(!el)return;
-var act=el.getAttribute("data-act");
-if(act==="sortsel")return;
-ev.preventDefault();
+ var el=ev.target&&ev.target.closest?ev.target.closest("[data-act]"):null;
+ if(!el)return;
+ var act=el.getAttribute("data-act");
+ if(act==="sortsel"||(act==="annualyear"&&el.tagName==="SELECT"))return;
+ ev.preventDefault();
 var sheetFocus=filterSheetOpen&&el.closest&&el.closest("#filter-sheet")
 ?{act:act,k:el.getAttribute("data-k"),v:el.getAttribute("data-v")}
 :null;
 handleAction(el);
 if(sheetFocus&&filterSheetOpen)restoreSheetFocus(sheetFocus);
 });
-document.addEventListener("change",function(ev){
-var sel=ev.target;
-if(!sel||!sel.getAttribute)return;
-if(sel.getAttribute("data-act")==="sortsel")setState({sort:sel.value,limit:60});
-});
+ document.addEventListener("change",function(ev){
+ var sel=ev.target;
+ if(!sel||!sel.getAttribute)return;
+ var act=sel.getAttribute("data-act");
+ if(act==="sortsel")setState({sort:sel.value,limit:60});
+ else if(act==="annualyear")selectAnnualYear(sel.value,true);
+ });
 function applyPageSearch(v){
 clearTimeout(searchTimer);searchTimer=null;
 if(v===state.q){
