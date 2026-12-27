@@ -4,7 +4,6 @@
 .backup/
 .pnpm-store/
 .hallmark/
-.vercel/
 __pycache__/
 *.pyc
 site/assets/data/build-error.txt
@@ -16,3 +15,20 @@ Thumbs.db
 
 .mnemon/
 node_modules/
+
+# Local X post exports (keep new screenshots in .tmp/)
+/X-JA*/
+/X-JA*.zip
+
+# Temporary build files, Excel locks and local logs
+*.tmp
+~$*.xlsx
+*.log
+*.bak
+
+# Local Python and Cloudflare Wrangler state
+.venv/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

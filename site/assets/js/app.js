@@ -3944,14 +3944,19 @@ function lookup(q,mini){
  const needle=q.trim().normalize("NFKC").toLowerCase();
  if(!needle)return "";
  const hit=(...v)=>v.join(" ").normalize("NFKC").toLowerCase().includes(needle);
- const matches=streams.filter(s=>(s._normalized??=s._q.normalize("NFKC").toLowerCase()).includes(needle)).sort((a,b)=>b.d.localeCompare(a.d));
- const involved=new Set(matches.flatMap(s=>s.r));
+ const byDateDesc=key=>(a,b)=>{
+  const da=String(a[key]||""),db=String(b[key]||"");
+  if(!da||!db)return da?-1:db?1:0;
+  return db.localeCompare(da);
+ };
+ const partnerNames=p=>[p.n,p.a,p.alias,p.aliases,p.alt,p.alts].flat(Infinity).filter(v=>typeof v==="string"&&v);
+ const matches=streams.filter(s=>(s._normalized??=s._q.normalize("NFKC").toLowerCase()).includes(needle)).sort(byDateDesc("d"));
  const sets=[
  [L("配信","配信记录"),matches,s=>link(s.u||"/streams/?q="+enc(s.t),s.d+"  "+s.t)],
  [L("ゲーム","游戏"),games.filter(g=>hit(g.n)),g=>link("/games/?g="+enc(g.n),g.n+" · "+g.h+" h")],
- [L("大会","大会"),events.filter(e=>hit(e.name,e.team,e.content,e.members)),e=>link("/events/?q="+enc(e.name),[e.date,e.name,e.team].join(" "))],
- [L("コラボ","联动"),partners.filter(p=>hit(p.n)||involved.has(p.n)),p=>link("/collabs/?p="+enc(p.n),p.n)],
- [L("楽曲","歌曲"),songs.filter(s=>hit(s.t,s.a,s.e,s.n,s.r)),s=>link("/songs/?q="+enc(s.t),s.t+" · "+s.d)],
+ [L("大会","大会"),events.filter(e=>hit(e.name,e.team,e.content,e.members)).sort(byDateDesc("date")),e=>link("/events/?q="+enc(e.name),[e.date,e.name,e.team].join(" "))],
+ [L("コラボ","联动"),partners.filter(p=>partnerNames(p).some(name=>hit(name))),p=>link("/collabs/?p="+enc(p.n),p.n)],
+ [L("楽曲","歌曲"),songs.filter(s=>hit(s.t,s.a,s.e,s.n,s.r)).sort(byDateDesc("d")),s=>link("/songs/?q="+enc(s.t),s.t+" · "+s.d)],
  [L("グッズ","周边"),goods.filter(g=>hit(g.n,g.k,g.t)),g=>link("/events/?tab=goods&q="+enc(g.t||g.n),g.t||g.n)]];
  let out=mini?"":'<div class="ax-tools">'+btn("group",L("すべて","全部"),"",!searchGroup)+sets.map(([title,items],i)=>btn("group",title+" "+items.length,i,searchGroup===String(i))).join("")+'</div>';
  let count=0;
@@ -3969,7 +3974,7 @@ function searchForm(q=""){
  return '<form id="ax-form" class="ax-tools"><input type="search" required maxlength="160" id="ax-query" aria-label="'+L("全体検索","全站搜索")+'" placeholder="'+L("全体検索","全站搜索")+'" value="'+E(q)+'"><button>'+L("検索","搜索")+'</button></form><div id="ax-results" aria-live="polite"></div>';
 }
 function showSearch(){
- modal('<h2>'+L("クイック検索","快速搜索")+'</h2>'+searchForm()+'<button class="ax-primary" form="ax-form">'+L("すべての結果を見る","查看完整结果")+'</button>');
+ modal('<h2>'+L("クイック検索","快速搜索")+'</h2>'+searchForm());
  panel.querySelector("input").focus();
 }
 function showResults(){

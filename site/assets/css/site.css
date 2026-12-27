@@ -187,7 +187,7 @@ to{stroke-dashoffset:0}}
 .chart .callout{fill:var(--ink-2);font-size:11px}
 .chart .axis-tick{stroke:var(--line-strong);stroke-width:1}
 .chart .bar-hit{cursor:default;outline:none}
-#chart-song-years{--song-cover:#ffda80;--song-original:#eb465e}
+#chart-song-years{--song-cover:#d8d5cc;--song-original:#eb465e}
 #chart-song-years .bar-cover{fill:var(--song-cover)}
 #chart-song-years .bar-original{fill:var(--song-original)}
 .chart-legend{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s3);font-size:12px;color:var(--ink-3)}
