@@ -26,6 +26,8 @@ JS = os.path.join(SITE, "assets", "js")
 CSS = os.path.join(SITE, "assets", "css")
 VERSION_LINE = re.compile(r'var ASSET_V\s*=\s*"[^"]*";')
 ASSET_PATH = re.compile(r"^site/assets/(?:js|css)/[^/]+\.(?:js|css)$")
+# Generated search alias data carries its own hash input; app.js loads it with ASSET_V.
+DATA_ASSETS = ("site/assets/data/search-aliases.js",)
 # app.js carries the version itself; its version line is normalised before hashing.
 APP_JS = "site/assets/js/app.js"
 
@@ -40,7 +42,7 @@ def tracked_assets():
         ).stdout
     except (OSError, subprocess.CalledProcessError):
         # git が無い環境では「実在する固定リスト」で代用する
-        return sorted(
+        files = [
             p
             for p in (
                 "site/assets/css/site.css",
@@ -48,10 +50,15 @@ def tracked_assets():
                 "site/assets/js/charts.js",
                 "site/assets/js/i18n.js",
                 "site/assets/js/icons.js",
+                "site/assets/js/poster.js",
             )
             if os.path.exists(os.path.join(ROOT, p))
-        )
-    files = [p for p in out.decode("utf-8").split("\0") if p and ASSET_PATH.match(p)]
+        ]
+    else:
+        files = [p for p in out.decode("utf-8").split("\0") if p and ASSET_PATH.match(p)]
+    for p in DATA_ASSETS:
+        if os.path.exists(os.path.join(ROOT, p)) and p not in files:
+            files.append(p)
     return sorted(files)
 
 

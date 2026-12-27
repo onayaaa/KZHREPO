@@ -1,0 +1,267 @@
+// Offline targeted tests for the shared search aliases (no browser/network).
+// Run: node tools/test_search_aliases.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const SITE = path.join(ROOT, 'site');
+const dataPath = (name) => path.join(SITE, 'assets', 'data', name);
+const read = (name) => fs.readFileSync(dataPath(name), 'utf8');
+
+function loadData(name) {
+  const sandbox = { window: { KZ: {} }, console };
+  sandbox.window.window = sandbox.window;
+  vm.runInNewContext(read(name), sandbox);
+  return sandbox.window.KZ;
+}
+
+const index = (() => {
+  const sandbox = { window: { KZ: {} }, console };
+  sandbox.window.window = sandbox.window;
+  vm.runInNewContext(read('search-aliases.js'), sandbox);
+  return sandbox.window.KZ.searchAliases;
+})();
+assert.ok(index && index.entities && index.aliases && index.exact && index.grams, 'search-aliases.js missing index fields');
+
+// Run app.js in a minimal DOM stub; boot() is skipped because readyState is "loading".
+const appSandbox = {
+  window: {
+    KZ: { meta: { years: ['2026'], counts: {} }, stats: {} },
+    KZCharts: { esc: (v) => String(v ?? '') },
+    KZI18N: { lang: 'zh' },
+    __KZ_SEARCH_TEST__: true,
+  },
+  document: {
+    readyState: 'loading',
+    addEventListener() {},
+    getElementById() { return null; },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+  },
+  localStorage: { getItem() { return null; } },
+  console,
+  setTimeout,
+  clearTimeout,
+};
+appSandbox.window.window = appSandbox.window;
+appSandbox.window.document = appSandbox.document;
+appSandbox.window.localStorage = appSandbox.localStorage;
+vm.createContext(appSandbox);
+vm.runInContext(fs.readFileSync(path.join(SITE, 'assets', 'js', 'app.js'), 'utf8'), appSandbox);
+const api = appSandbox.window.__KZ_SEARCH_TEST__;
+assert.ok(api, 'app.js did not expose search test hook');
+api.setSearchAliases(index);
+
+const canon = (q) => {
+  const ctx = api.searchContext(q);
+  return {
+    ctx,
+    p: Object.keys(ctx.partners || {}),
+    g: Object.keys(ctx.games || {}),
+  };
+};
+const hasP = (q, name) => assert.ok(canon(q).p.includes(name), `partner "${name}" not matched by "${q}" (got ${canon(q).p.join(',')})`);
+const hasG = (q, name) => assert.ok(canon(q).g.includes(name), `game "${name}" not matched by "${q}" (got ${canon(q).g.join(',')})`);
+const notG = (q, name) => assert.ok(!canon(q).g.includes(name), `game "${name}" unexpectedly matched by "${q}"`);
+const notP = (q, name) => assert.ok(!canon(q).p.includes(name), `partner "${name}" unexpectedly matched by "${q}"`);
+
+let passed = 0;
+function check(name, fn) {
+  try {
+    fn();
+    passed++;
+    console.log('ok   ' + name);
+  } catch (err) {
+    console.error('FAIL ' + name + ': ' + err.message);
+    process.exitCode = 1;
+  }
+}
+
+check('normalization NFKC/kana/macron', () => {
+  assert.equal(api.normalizeSearchKey(' ＫＥＮＭＯＣＨＩ　ＴＯＹＡ '), 'kenmochitoya');
+  assert.equal(api.normalizeSearchKey('カナエ'), 'かなえ');
+  assert.equal(api.normalizeSearchKey('uzuki kō'), 'uzukiko');
+});
+
+check('verified readings and structured game segments', () => {
+  hasP('kaga sumire', '花芽すみれ');
+  hasP('しろなしずく', '白那しずく');
+  hasP('よう', '葉');
+  notP('はなめすみれ', '花芽すみれ');
+  notP('しらなしずく', '白那しずく');
+  const stream = {t:'test',c:'雑談',r:[],e:'',g:[{c:'League of Legends'}]};
+  assert.ok(api.streamMatches(stream,api.searchContext('英雄联盟')));
+  assert.ok(api.streamMatches(stream,api.searchContext('League of Legends')));
+  assert.ok(!api.streamMatches(stream,api.searchContext('VALO')));
+});
+
+check('required person examples', () => {
+  for (const q of ['かなえ', 'kanae', 'KANAE', 'kana']) hasP(q, '叶');
+  for (const q of ['けんもちとうや', 'けんもち とうや', 'けんもち', 'とうや', 'kenmochi toya', 'kenmochi', 'toya', 'touya', 'tōya']) hasP(q, '剣持刀也');
+  for (const q of ['ふわみなと', 'ふわ みなと', 'fuwa minato', 'fuwa', 'minato']) hasP(q, '不破湊');
+  for (const q of ['さえぐさあきな', 'さえぐさ あきな', 'saegusa akina', 'saegusa', 'akina']) hasP(q, '三枝明那');
+  for (const q of ['うづきこう', 'うずきこう', 'uzuki kou', 'uzuki kō', 'uzuki ko', 'uzukikou', 'uzukiko', 'uzuki']) hasP(q, '卯月コウ');
+  for (const q of ['釈迦', 'しゃか', 'SHAKA', 'shaka']) hasP(q, 'SHAKA');
+  for (const q of ['StylishNoob', 'スタヌ', 'すたぬ', 'stylish noob']) hasP(q, '関優太');
+  hasP('かな', '叶');
+  hasP('ＫＥＮＭＯＣＨＩ　ＴＯＹＡ', '剣持刀也');
+});
+
+check('short ambiguous aliases stay exact-only', () => {
+  hasP('叶', '叶');
+  notP('か', '叶'); // 1-char query cannot partial-match かなえ
+  hasG('瓦', 'VALORANT');
+  hasG('瓦罗', 'VALORANT'); // longer alias 瓦罗兰特 still supports partial matching
+  notG('lo', 'League of Legends'); // "lol" (3 ASCII chars) is exact-only
+  hasG('lol', 'League of Legends');
+});
+
+check('multiple readings and 叶/葉 distinction', () => {
+  hasP('あまもりさよ', '雨森小夜');
+  hasP('あめもりさよ', '雨森小夜');
+  hasP('あずちもも', '安土桃');
+  hasP('あづちもも', '安土桃');
+  hasP('まちだちま', '町田ちま');
+  hasP('まちたちま', '町田ちま');
+  notP('kanae', '葉');
+});
+
+check('required game examples and sequel separation', () => {
+  for (const q of ['LOL', 'LoL', '英雄联盟', '英雄聯盟', 'リーグ・オブ・レジェンド']) hasG(q, 'League of Legends');
+  for (const q of ['エペ', 'APEX', 'apex legends']) hasG(q, 'Apex Legends');
+  notG('Apex Legends', 'Apex Legends Mobile');
+  hasG('Apex Legends Mobile', 'Apex Legends Mobile');
+  notG('apex', 'Apex Legends Mobile');
+  for (const q of ['GTA5', 'GTAV', 'GTA V', '侠盗猎车手5']) hasG(q, 'Grand Theft Auto V');
+  for (const q of ['瓦', '无畏契约', 'ヴァロラント', 'ヴァロ', 'VALO']) hasG(q, 'VALORANT');
+  hasG('SF6', 'ストリートファイター6');
+  notG('SF6', 'ストリートファイターⅤ');
+  hasG('TFT', 'Teamfight Tactics');
+  hasG('PUBG', 'PUBG');
+  notG('PUBG', 'PUBG MOBILE');
+  hasG('PUBG MOBILE', 'PUBG MOBILE');
+  hasG('Overwatch', 'オーバーウォッチ');
+  notG('Overwatch', 'Overwatch2');
+  hasG('Overwatch2', 'Overwatch2');
+  hasG('宝可梦朱', 'ポケットモンスタースカーレット');
+  hasG('宝可梦', 'ポケットモンスタースカーレット');
+});
+
+check('reused valid normalization aliases, excluded typos/residues', () => {
+  hasP('スタンミじゃぱん', 'スタンミ');
+  hasP('おじじ', 'CRおじじ');
+  hasP('トナカイト', 'ヘンディー');
+  hasP('白上ふぶき', '白上フブキ');
+  hasG('第五人格', 'IdentityV');
+  hasG('スマブラ', '大乱闘スマッシュブラザーズSP');
+  hasG('ツイキャス', 'Twitcasting');
+  notP('コーサカ)', 'コーサカ');
+  notP('(三枝明那)', '三枝明那');
+  notP('MOTHER4', 'MOTHER3');
+  notG('MOTHER4', 'MOTHER3');
+  notG('CoD:WORZONE', 'CoD:WARZONE');
+});
+
+const events = loadData('events.js').events;
+const songs = loadData('songs.js').songs;
+const partners = loadData('partners.js').partners;
+const games = loadData('games.js').games;
+
+check('event content abbreviations map through structured content', () => {
+  const lol = events.find((e) => e.content === 'LoL' && /LTK/i.test(e.name));
+  assert.ok(lol, 'no LTK/LoL event found');
+  for (const q of ['英雄联盟', 'LOL', 'LoL', 'リーグ・オブ・レジェンド']) {
+    assert.ok(api.eventMatches(lol, api.searchContext(q)), `LoL event not matched by ${q}`);
+  }
+  assert.equal(lol.name.includes('英雄联盟'), false, 'event title must not be rewritten');
+  const valo = events.find((e) => e.content === 'VALO');
+  assert.ok(valo);
+  for (const q of ['无畏契约', '瓦', 'valorant', 'VALO']) assert.ok(api.eventMatches(valo, api.searchContext(q)));
+  const sf6 = events.find((e) => e.content === 'SF6');
+  assert.ok(sf6);
+  for (const q of ['ストリートファイター6', 'SF6', 'street fighter 6']) assert.ok(api.eventMatches(sf6, api.searchContext(q)));
+  const sfv = events.find((e) => e.content === 'SFV');
+  assert.ok(sfv);
+  assert.ok(!api.eventMatches(sfv, api.searchContext('SF6')));
+  const tft = events.find((e) => e.content === 'TFT');
+  assert.ok(tft);
+  for (const q of ['Teamfight Tactics', 'TFT', '云顶之弈']) assert.ok(api.eventMatches(tft, api.searchContext(q)));
+  // members also match through partner aliases
+  const memberEvent = events.find((e) => e.members.includes('叶'));
+  assert.ok(memberEvent);
+  assert.ok(api.eventMatches(memberEvent, api.searchContext('kanae')));
+});
+
+check('streams match raw text, partner aliases and game aliases', () => {
+  const years = loadData('streams-2026.js').streamsYears;
+  const rows = Object.values(years).flat();
+  const lol = rows.find((s) => s.c === 'League of Legends');
+  assert.ok(lol);
+  assert.ok(api.streamMatches(lol, api.searchContext('英雄联盟')));
+  assert.ok(api.streamMatches(lol, api.searchContext('lol')));
+  const partnerRow = rows.find((s) => s.r.includes('叶'));
+  assert.ok(partnerRow);
+  assert.ok(api.streamMatches(partnerRow, api.searchContext('kanae')));
+  const rawRow = rows.find((s) => s.t.includes('VALORANT') || s.c === 'VALORANT');
+  assert.ok(rawRow);
+  assert.ok(api.streamMatches(rawRow, api.searchContext('VALOR')));
+  assert.ok(!api.streamMatches({t:'VALORANT',c:'VALORANT',e:'',r:[]}, api.searchContext('kanae')));
+});
+
+check('songs match participants through shared partner matcher', () => {
+  const withMochi = songs.find((s) => s.r.includes('剣持刀也'));
+  assert.ok(withMochi);
+  for (const q of ['けんもちとうや', 'kenmochi toya', 'toya', '刀也']) assert.ok(api.songMatches(withMochi, api.searchContext(q)));
+  const withKanae = songs.find((s) => s.r.includes('叶'));
+  assert.ok(withKanae);
+  assert.ok(api.songMatches(withKanae, api.searchContext('kanae')));
+  const rawTitle = songs.find((s) => /[A-Za-z]{3}/.test(s.t));
+  assert.ok(rawTitle);
+  assert.ok(api.songMatches(rawTitle, api.searchContext(rawTitle.t.slice(0, 3))));
+});
+
+check('partners/games/goods row matchers', () => {
+  const kanae = partners.find((p) => p.n === '叶');
+  assert.ok(api.partnerMatches(kanae, api.searchContext('kanae')));
+  assert.ok(api.partnerMatches(kanae, api.searchContext('叶')));
+  const lol = games.find((g) => g.n === 'League of Legends');
+  assert.ok(api.gameMatches(lol, api.searchContext('英雄联盟')));
+  assert.ok(api.gameMatches(lol, api.searchContext('lol')));
+  const goods = loadData('goods.js').goods;
+  const g = goods.find((x) => x.t || x.n);
+  assert.ok(g);
+  assert.ok(api.goodsMatches(g, api.searchContext((g.t || g.n).slice(0, 4))));
+});
+
+check('dictionary integrity and coverage', () => {
+  const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'search_aliases.json'), 'utf8'));
+  const partnerSet = new Set(partners.map((p) => p.n));
+  const gameSet = new Set(games.map((g) => g.n));
+  for (const k of Object.keys(json.partners)) assert.ok(partnerSet.has(k), 'unknown partner key ' + k);
+  for (const k of Object.keys(json.games)) assert.ok(gameSet.has(k), 'unknown game key ' + k);
+  assert.ok(Object.keys(json.partners).length >= 500, 'partner coverage too low');
+  assert.ok(Object.keys(json.games).length >= 300, 'game coverage too low');
+  assert.ok(Object.keys(index.contentGames).length >= 45, 'event content mapping too low');
+  for (const [content, names] of Object.entries(index.contentGames)) {
+    assert.ok(names.length > 0, 'empty content map ' + content);
+    for (const name of names) assert.ok(gameSet.has(name), 'unknown game in contentGames ' + name);
+  }
+  for (let i = 0; i < index.entities.length; i++) {
+    assert.ok(index.aliases[i].length > 0, 'entity without aliases ' + index.entities[i][1]);
+  }
+});
+
+check('shared logic is wired into list/search entry points', () => {
+  const src = fs.readFileSync(path.join(SITE, 'assets', 'js', 'app.js'), 'utf8');
+  for (const fn of ['streamMatches', 'songMatches', 'eventMatches', 'partnerMatches', 'gameMatches', 'goodsMatches']) {
+    assert.ok(src.includes(fn + '('), 'missing shared matcher usage: ' + fn);
+  }
+  assert.ok(src.includes('searchContext(state.q)'));
+  assert.ok(src.includes('loadData("search-aliases")'));
+  assert.ok(src.includes('normalizeSearchText'));
+});
+
+if (!process.exitCode) console.log(`\nsearch alias tests passed: ${passed} groups`);

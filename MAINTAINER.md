@@ -14,6 +14,9 @@ site/                     Vercel 发布目录
   assets/data/*.js        生成数据 + build-report.txt（按路由懒加载；playlists.js 仅大会展开时加载）
   sitemap.xml / robots.txt / assets/og/og.png
 tools/build_site.py       xlsx → 数据（openpyxl）
+tools/search_aliases.json 站内搜索别名词典（partners / games 分开，以正式名为键）
+tools/build_search_index.py  离线生成 site/assets/data/search-aliases.js（build_site.py 自动调用）
+tools/test_search_aliases.mjs  搜索别名离线针对性测试
 tools/build_icons.mjs     reicon → icons.js
 tools/stamp_version.py    内容哈希 → ASSET_V 与所有 ?v=
 tools/prerender_pages.mjs 6 个子页快照（puppeteer-core + 本机 Edge，手动跑）
@@ -50,6 +53,12 @@ design-system/            ui-ux-pro-max 产物
 - 缓存 `tools/playlists.json`（入库，TTL 1 天，`--refresh-playlists` 全量）；失败沿用旧缓存，报告第十节列失败列表。CI 另用 actions/cache 把结果放 `.cache/playlists.json`；加载时两份文件**按每个播放列表的 `ts` 取较新**合并，避免 CI 旧缓存覆盖仓库里较新的缓存（12 月 ev2 曾因此只显示 1 条），否则缓存过期后每次构建都要全量重抓（112 本约 1–2 分钟）。
 - 只留带 `配信済み` 的（Shorts/切り抜き/剪辑约占 22%）；某列表一条都判不出时保留全部，避免整页空白。
 - 输出 `site/assets/data/playlists.js`：`{eventId: [[videoId, 标题, 分钟, 频道], …]}`，事件页首次展开再生リスト时才加载（懒加载，不进 `DATA_ROUTES`）。
+
+**站内搜索别名（离线，不读写 xlsx）**
+- 词典 `tools/search_aliases.json` 分 `partners` / `games`，键为站内正式名；每项可写 `readings`（假名，保留多读音）、`parts`（姓/名文字与读音）、`aliases`（译名、简称、昵称、罗马音）、`exactOnly`（续作/加长名不做部分匹配，如 Apex Legends Mobile、PUBG MOBILE、Overwatch2）。
+- `python tools/build_search_index.py` 只读 `partners.js` / `games.js` / `events.js` 的必要名称与内容字段，生成 `site/assets/data/search-aliases.js`（`window.KZ.searchAliases`：规范化别名、精确表、二元反查表、事件内容→游戏映射）。`python tools/build_site.py` 写完数据后自动调用；`--check` 校验生成物是否最新。
+- 新增/修正搜索别名：改 `tools/search_aliases.json` 后运行 `python tools/build_search_index.py`；需要新人物/游戏以正式名出现在站内数据后再加键；误记、残渣和单条纠错不进搜索词典。`python tools/stamp_version.py` 会把生成的 `search-aliases.js` 计入 `ASSET_V`。
+- 测试：`python tools/build_search_index.py --check`、`node tools/test_search_aliases.mjs`。匹配规则（app.js 共用）：NFKC、大小写、平片假名归一；原文子串保留；别名支持部分匹配（长度≤2 或 3 位 ASCII/数字的歧义短别名仅完整匹配）；事件内容缩写 LoL/VALO/SF6/TFT 等按结构化 `content` 映射回游戏，不改写标题。
 
 ## 3. 数据口径（改脚本前必读）
 
@@ -94,6 +103,7 @@ design-system/            ui-ux-pro-max 产物
 - **路由**：真实路径。`ROUTE_PATHS` 映射 route→URL（summary=/、annual=/annual/…），`routeFromPath()` 反推，`parseUrl()` 读 `location.search`；未知→notfound。URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`。旧 hash（`#/annual?y=2026`）仍可打开并由 `syncUrl()` 换成真实路径。同站链接由 `onDocumentClick()` 拦截 → `navigateTo()`（pushState 不刷新）；前进/后退走 popstate。资源一律绝对路径。点击走 document 级 `[data-act]` 委托。
 - **懒加载**：`index.html` 只 defer 加载 i18n/icons/meta/stats/charts/app；`DATA_ROUTES` 按路由列依赖（summary=partners、streams=partners、annual=全部…），`renderRoute()` 只等这些。配信数据按年拆分：`streams.js` 仅 195 字节年索引（`KZ.streamsMeta`），实数据 `streams-YYYY.js` 9 本；`ensureStreams()` 先索引+最新年即渲染；筛选/排序/搜索/もっと見る 时 `ensureAllStreams()` 并读 9 年（首屏 1.2 MB → 全量 2.7 MB；LCP 9.7→5.1 s、TTI 10.7→5.3 s）。计数用 `streamsMeta.total`，部分加载也显示「5,472 本中 60 本」。`schedulePrefetch()` 首屏 2 s（配信 4 s、尊重 saveData/2g）空闲补读；导航 hover/focus 延迟 150 ms 预取。**加数据文件改 DATA_ROUTES + index.html preload 表；加年份只改 build_site.py 的 `write_streams()`。**
 - **渲染优化**：题名 tooltip 只在实际 hover/focus 时用 `titleTip()` 实测（不做全量强制布局）；筛选栏仅在状态/语言/数据签名变化时重建；`num()` 整数自算千分位（小数才 `toLocaleString`，结果一致）；配信搜索预计算 `_q/_y/_m`。
+- **搜索匹配**：`normalizeSearchText/Key` + `searchContext` 统一处理快速搜索、全站结果、直播、联动、游戏、大会成员/内容、歌曲参与者；索引用 `site/assets/data/search-aliases.js`（按需与列表数据一起加载，避免按键遍历词典）；短查询失败时保留原文子串行为。列表/歌曲/大会/商品文本缓存 `_sq`，流媒体 `_q` 预处理归一化文本。
 - **SEO**：7 页各有 canonical/og:url/og:title；共用 `assets/og/og.png` 1200×630；`twitter:card` 与 WebSite JSON-LD 在 shell；sitemap 7 条由 `build_site.py` 生成。子页是预渲染快照，**数据/数字变了要重跑 `node tools/prerender_pages.mjs`**。
 - **page head**：明朝体 h1 + `.page-note`，标题下 1px 朱线（一页一条）。概要 `page-head--masthead`（大「葛葉」+日期范围），KUZUHA 装饰字已删勿加。KPI ≥768 三列、≤767 两列。
 - **年別まとめ**：`/annual/?y=` 一年一屏；`annualYears()` 只放 `yearly[].n>0` 且已过 7/1 的年；`annualData()` 运行时算，不读 streams。顺序：数字→月别折线→游戏→对方→记录成绩→年表。树图 Top5+右列「その他」；游戏节标题为「よく遊んだゲーム」，下方为「月別のゲーム」堆叠柱（`stats.gamesMonthly`＝各年 12 个月的第 1、2 名及其他，柱内写名，点击到 `/streams/?c=&y=&m=`；≤767 横滚）；对方=场次×时长散点 Top10（点名直标、全点引线）；`partners[].yc` 为排除切片/番组的年度本数（不含两档节目为底，切换节目时加回）；`annual.partnersNote`（2023+）与 `annual.partnersNoteOld`（≤2022，另注 2018–2022 按直播长度估算）末尾按当前口径追加节目说明，`notes.partnersOld` 仅在 ≤2022 显示；成绩 7 类（主办独立）；年表=全优胜+主办+goods Live（排除备注含キャンセル），日期列按最长日期实测（≥120px）、正文左对齐、不写备注、计数只显示非 0；底部入口与单独优胜列表已删。`yearLine()/gameTreemap()/partnerScatter()` 在 charts.js。

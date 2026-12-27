@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "32ccdee4";
+var ASSET_V = "25f3a0b8";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -18,6 +18,7 @@ var events=KZ.events||[];
 var goods=KZ.goods||[];
 var games=KZ.games||[];
 var streams=KZ.streams||null;
+var searchAliases=null;
 var YOUTUBE_TIMELINE={
 "2018":[
 {date:"2018-11-26",name:"新衣装お披露目",url:"https://www.youtube.com/watch?v=lqYSo-RN7QI"},
@@ -77,6 +78,7 @@ var composing=false;
 var searchDirty=false;
 var skipEnterOnce=false;
 var routes=["summary","annual","streams","songs","events","collabs","games"];
+var SEARCH_ROUTES={streams:1,songs:1,events:1,collabs:1,games:1};
 var RESULT_ORDER=["champion","runnerup","third","top10","out","host","other","unknown"];
 function cancelPendingSearch(){
 if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
@@ -443,6 +445,7 @@ function syncData(name){
  events=KZ.events||events;
  goods=KZ.goods||goods;
  games=KZ.games||games;
+ if(KZ.searchAliases)searchAliases=KZ.searchAliases;
  if(KZ.streams){streams=KZ.streams;prepareStreams(streams)}
  dataStamp++;
 }
@@ -463,15 +466,18 @@ function loadData(name){
  return request;
 }
 function neededData(route){
- if(route==="streams"&&state.ev)return ["partners","events","playlists"];
- return DATA_ROUTES[route]||[];
+ var need;
+ if(route==="streams"&&state.ev)need=["partners","events","playlists"];
+ else need=(DATA_ROUTES[route]||[]).slice();
+ if(state.q&&SEARCH_ROUTES[route]&&need.indexOf("search-aliases")<0)need.push("search-aliases");
+ return need;
 }
 function prepareStreams(rows){
  for(const s of rows){
   if(s._y)continue;
   s._y=s.d.slice(0,4);
   s._m=s.d.slice(5,7);
-  s._q=(s.t+" "+s.c+" "+s.r.join(" ")+" "+s.e+(s.a?" 案件":"")).toLowerCase();
+  streamSearchText(s);
  }
 }
 function mergeStreamYear(year){
@@ -593,7 +599,7 @@ const currentView=document.getElementById("view");
 currentView.removeAttribute("data-ready");
 currentView.setAttribute("aria-busy","true");
 currentView.inert=lastRenderedRoute!==null&&lastRenderedRoute!==state.route;
-const jobs=neededData(state.route).filter(name=>!loaded.has(name)).map(loadData);
+ const jobs=neededData(state.route).filter(name=>!loaded.has(name)).map(name=>name==="search-aliases"?loadData(name).catch(function(){}):loadData(name));
 if(state.route==="streams")jobs.push(ensureStreamsForView());
 if((state.route==="collabs"&&state.p)||(state.route==="games"&&state.g))jobs.push(ensureAllStreams());
 if(!jobs.length){render();return}
@@ -1677,11 +1683,166 @@ var viewCountsFlag=null;
 function hasViewCounts(){
  return viewCountsFlag??=(streams||[]).some(s=>typeof s.vw==="number");
 }
+var searchContextQ=null,searchContextIndex=null,searchContextValue=null;
+function normalizeSearchText(v){
+ var s=String(v==null?"":v).normalize("NFKC").toLowerCase();
+ s=s.replace(/[\u30a1-\u30f6]/g,function(ch){return String.fromCharCode(ch.charCodeAt(0)-0x60);});
+ return s.replace(/\s+/g," ").trim();
+}
+function normalizeSearchKey(v){
+ return normalizeSearchText(v)
+ .replace(/[āīūēōâîûêô]/g,function(ch){return({ā:"a",ī:"i",ū:"u",ē:"e",ō:"o",â:"a",î:"i",û:"u",ê:"e",ô:"o"})[ch]||ch;})
+ .replace(/[\s\u3000・･·\-_\/\\:：!！?？'’"“”.,，。、]/g,"");
+}
+function searchSetHas(set,key){
+ return !!set&&Object.prototype.hasOwnProperty.call(set,key);
+}
+function searchIdsToSet(ids,entities,kind){
+ var out=Object.create(null),any=false;
+ for(var id in ids){
+  var e=entities[id];
+  if(e&&e[0]===kind){out[e[1]]=1;any=true;}
+ }
+ return any?out:null;
+}
+function searchAliasCanonicalSet(kind,keyQ){
+ if(!keyQ||!searchAliases||!searchAliases.entities)return null;
+ var entities=searchAliases.entities, exact=searchAliases.exact||{};
+ var ids=Object.create(null);
+ var exactList=exact[keyQ];
+ if(exactList){
+  for(var i=0;i<exactList.length;i++){
+   var eid=exactList[i],ent=entities[eid];
+   if(ent&&ent[0]===kind)ids[eid]=1;
+  }
+ }
+ if(keyQ.length>=2&&searchAliases.grams&&searchAliases.aliases){
+  var lists=[],complete=true;
+  for(var g=0;g<keyQ.length-1;g++){
+   var gram=keyQ.slice(g,g+2),list=searchAliases.grams[gram];
+   if(!list){complete=false;break;}
+   lists.push(list);
+  }
+  if(complete&&lists.length){
+   var best=lists[0];
+   for(var b=1;b<lists.length;b++)if(lists[b].length<best.length)best=lists[b];
+   var aliasRows=searchAliases.aliases;
+   for(var k=0;k<best.length;k++){
+    var id=best[k];
+    if(ids[id])continue;
+    var row=entities[id];
+    if(!row||row[0]!==kind)continue;
+    var keys=aliasRows[id]||[];
+    for(var n=0;n<keys.length;n++){
+     if(keys[n].length>=2&&keys[n].indexOf(keyQ)>=0){ids[id]=1;break;}
+    }
+   }
+  }
+ }
+ return searchIdsToSet(ids,entities,kind);
+}
+function searchContext(q){
+ var raw=String(q==null?"":q);
+ if(searchContextValue&&searchContextQ===raw&&searchContextIndex===searchAliases)return searchContextValue;
+ var textQ=normalizeSearchText(raw),keyQ=normalizeSearchKey(raw);
+ var ctx={q:raw,textQ:textQ,keyQ:keyQ,partners:null,games:null};
+ if(keyQ&&searchAliases){
+  ctx.partners=searchAliasCanonicalSet("p",keyQ);
+  ctx.games=searchAliasCanonicalSet("g",keyQ);
+ }
+ searchContextQ=raw;searchContextIndex=searchAliases;searchContextValue=ctx;
+ return ctx;
+}
+function partnerSearchText(p){
+ if(p._sq==null)p._sq=normalizeSearchText(p.n);
+ return p._sq;
+}
+function gameSearchText(g){
+ if(g._sq==null)g._sq=normalizeSearchText(g.n);
+ return g._sq;
+}
+function eventSearchText(e){
+ if(e._sq==null)e._sq=normalizeSearchText(e.name+" "+e.content+" "+e.team+" "+e.members.join(" "));
+ return e._sq;
+}
+function songSearchText(s){
+ if(s._sq==null)s._sq=normalizeSearchText(s.t+" "+s.e+" "+(s.n||"")+" "+s.r.join(" "));
+ return s._sq;
+}
+function goodsSearchText(g){
+ if(g._sq==null)g._sq=normalizeSearchText(g.t+" "+g.k+" "+g.n);
+ return g._sq;
+}
+function streamSearchText(s){
+ if(s._q==null){
+  const parts=(s.g||[]).map(part=>part.c).join(" ");
+  s._q=normalizeSearchText(s.t+" "+s.c+" "+s.r.join(" ")+" "+s.e+(s.a?" 案件":"")+" "+parts);
+ }
+ return s._q;
+}
+function searchCanonicalField(value,set){
+ if(!set||!value)return false;
+ if(searchSetHas(set,value))return true;
+ var parts=String(value).split(/\s*[\/、,，]\s*/);
+ for(var i=0;i<parts.length;i++)if(parts[i]&&searchSetHas(set,parts[i]))return true;
+ return false;
+}
+function eventContentGameMatches(content,ctx){
+ if(!ctx.games||!searchAliases||!searchAliases.contentGames)return false;
+ var key=normalizeSearchKey(content||"");
+ if(!key)return false;
+ var names=searchAliases.contentGames[key];
+ if(!names)return false;
+ for(var i=0;i<names.length;i++)if(searchSetHas(ctx.games,names[i]))return true;
+ return false;
+}
+function streamMatches(s,ctx){
+ if(!ctx.textQ)return true;
+ if(streamSearchText(s).indexOf(ctx.textQ)>=0)return true;
+ if(ctx.partners&&s.r){
+  for(var i=0;i<s.r.length;i++)if(searchSetHas(ctx.partners,s.r[i]))return true;
+ }
+ if(ctx.games){
+  if(searchCanonicalField(s.c,ctx.games))return true;
+  for(const part of s.g||[])if(searchCanonicalField(part.c,ctx.games))return true;
+ }
+ return false;
+}
+function songMatches(s,ctx){
+ if(!ctx.textQ)return true;
+ if(songSearchText(s).indexOf(ctx.textQ)>=0)return true;
+ if(ctx.partners&&s.r){
+  for(var i=0;i<s.r.length;i++)if(searchSetHas(ctx.partners,s.r[i]))return true;
+ }
+ return false;
+}
+function eventMatches(e,ctx){
+ if(!ctx.textQ)return true;
+ if(eventSearchText(e).indexOf(ctx.textQ)>=0)return true;
+ if(ctx.partners&&e.members){
+  for(var i=0;i<e.members.length;i++)if(searchSetHas(ctx.partners,e.members[i]))return true;
+ }
+ if(ctx.games&&eventContentGameMatches(e.content,ctx))return true;
+ return false;
+}
+function goodsMatches(g,ctx){
+ return !ctx.textQ||goodsSearchText(g).indexOf(ctx.textQ)>=0;
+}
+function partnerMatches(p,ctx){
+ if(!ctx.textQ)return true;
+ if(partnerSearchText(p).indexOf(ctx.textQ)>=0)return true;
+ return !!(ctx.partners&&searchSetHas(ctx.partners,p.n));
+}
+function gameMatches(g,ctx){
+ if(!ctx.textQ)return true;
+ if(gameSearchText(g).indexOf(ctx.textQ)>=0)return true;
+ return !!(ctx.games&&searchSetHas(ctx.games,g.n));
+}
 function streamsFiltered(){
-const list=yearsList.includes(state.y)&&KZ.streamsYears?.[state.y]||streams||[];
-const month=pad2(state.m);
-var q=state.q.toLowerCase();
-var types=parseTypes(state.t);
+ const list=yearsList.includes(state.y)&&KZ.streamsYears?.[state.y]||streams||[];
+ const month=pad2(state.m);
+ var ctx=searchContext(state.q);
+ var types=parseTypes(state.t);
 var otherTypes=types.filter(function(k){return k!=="anken";});
 var needAnken=types.indexOf("anken")>=0;
 var evInfo=state.ev?eventFilterInfo():null;
@@ -1711,20 +1872,20 @@ return list.filter(function(s){
   if(!hit)return false;
   }
  }
- if(q&&s._q.indexOf(q)<0)return false;
+ if(ctx.textQ&&!streamMatches(s,ctx))return false;
  return true;
 });
 }
 function songsFiltered(){
-var q=state.q.toLowerCase();
-return songs
+var ctx=searchContext(state.q);
+ return songs
 .filter(function(s){
 if(state.p&&s.r.indexOf(state.p)<0)return false;
 if(state.y&&s.d.slice(0,4)!==state.y)return false;
 if(state.c&&s.k!==state.c)return false;
 if(state.u&&s.e!==state.u)return false;
 if(state.n&&(s.n||"")!==state.n)return false;
-if(q&&(s.t+" "+s.e+" "+(s.n||"")+" "+s.r.join(" ")).toLowerCase().indexOf(q)<0)return false;
+ if(ctx.textQ&&!songMatches(s,ctx))return false;
 return true;
 })
 .sort(function(a,b){return a.d>b.d?-1:a.d<b.d?1:0;});
@@ -1763,14 +1924,14 @@ return g;
 .sort(function(a,b){return a.last>b.last?-1:a.last<b.last?1:0;});
 }
 function eventsFiltered(){
-var q=state.q.toLowerCase();
+var ctx=searchContext(state.q);
 return events
 .filter(function(e){
 if(state.p&&e.members.indexOf(state.p)<0)return false;
 if(state.y&&e.date.slice(0,4)!==state.y)return false;
 if(state.r&&resultRank(e.result)!==state.r)return false;
 if(state.c&&e.content!==state.c)return false;
-if(q&&(e.name+" "+e.content+" "+e.team+" "+e.members.join(" ")).toLowerCase().indexOf(q)<0)return false;
+ if(ctx.textQ&&!eventMatches(e,ctx))return false;
 return true;
 })
 .sort(function(a,b){
@@ -1781,12 +1942,12 @@ return da>db?-1:da<db?1:0;
 });
 }
 function goodsFiltered(){
-var q=state.q.toLowerCase();
+var ctx=searchContext(state.q);
 return goods
 .filter(function(g){
 if(state.y&&g.d.slice(0,4)!==state.y)return false;
 if(state.c&&g.k!==state.c)return false;
-if(q&&(g.t+" "+g.k+" "+g.n).toLowerCase().indexOf(q)<0)return false;
+ if(ctx.textQ&&!goodsMatches(g,ctx))return false;
 return true;
 })
 .sort(function(a,b){
@@ -1839,10 +2000,10 @@ function programToggleHtml(showLabel){
   '</div><span class="scope-note">'+esc(programScopeDetail())+'</span></div>';
 }
 function partnersFiltered(){
- const q=state.q.toLowerCase(), y=state.y;
+ const ctx=searchContext(state.q), y=state.y;
  const rows=[];
  for(const p of partners){
-  if(q&&!p.n.toLowerCase().includes(q))continue;
+  if(!partnerMatches(p,ctx))continue;
   if(y){
    const st=partnerYearStat(p,y);
    if(!(st.s>0||st.h>0))continue;
@@ -2976,10 +3137,10 @@ var seq=++listOpSeq;
 syncListControls();
 renderFilters();
 var jobs=[];
-neededData(route).forEach(function(name){
- if(!loaded.has(name))jobs.push(loadData(name));
-});
-if(route==="streams"){
+ neededData(route).forEach(function(name){
+  if(!loaded.has(name))jobs.push(name==="search-aliases"?loadData(name).catch(function(){}):loadData(name));
+ });
+ if(route==="streams"){
 if(!streamsDataReadyForView())jobs.push(ensureStreamsForView());
 }
 var finish=function(){
@@ -3247,10 +3408,10 @@ selectHtml("sort-collabs","sortsel",sorts,state.sort,t("sort.label"))+"</span></
 );
 }
 function gamesFiltered(){
-var q=state.q.toLowerCase();
-return games
-.filter(function(g){
-if(q&&g.n.toLowerCase().indexOf(q)<0)return false;
+var ctx=searchContext(state.q);
+ return games
+ .filter(function(g){
+ if(!gameMatches(g,ctx))return false;
 if(state.y&&!(g.y&&g.y[state.y]&&g.y[state.y][0]))return false;
 return true;
 })
@@ -4020,25 +4181,23 @@ function task(id,load,fn){
  target.innerHTML='<p role="status">…</p>';
  load.then(()=>{if(target.isConnected){fn(target);restoreScroll()}}).catch(e=>{console.error(e);if(target.isConnected)target.innerHTML=failure()});
 }
-const loadGroups=()=>Promise.all([ensureAllStreams(),...["partners","games","songs","events","goods"].map(loadData)]);
+const loadGroups=()=>Promise.all([ensureAllStreams(),loadData("search-aliases").catch(()=>{}),...["partners","games","songs","events","goods"].map(loadData)]);
 function lookup(q,mini){
- const needle=q.trim().normalize("NFKC").toLowerCase();
- if(!needle)return "";
- const hit=(...v)=>v.join(" ").normalize("NFKC").toLowerCase().includes(needle);
+ const ctx=searchContext(q);
+ if(!ctx.textQ)return "";
  const byDateDesc=key=>(a,b)=>{
   const da=String(a[key]||""),db=String(b[key]||"");
   if(!da||!db)return da?-1:db?1:0;
   return db.localeCompare(da);
  };
- const partnerNames=p=>[p.n,p.a,p.alias,p.aliases,p.alt,p.alts].flat(Infinity).filter(v=>typeof v==="string"&&v);
- const matches=streams.filter(s=>(s._normalized??=s._q.normalize("NFKC").toLowerCase()).includes(needle)).sort(byDateDesc("d"));
+ const matches=streams.filter(s=>streamMatches(s,ctx)).sort(byDateDesc("d"));
  const sets=[
- [L("配信","配信记录"),matches,s=>link(s.u||"/streams/?q="+enc(s.t),s.d+"  "+s.t)],
- [L("ゲーム","游戏"),games.filter(g=>hit(g.n)),g=>link("/games/?g="+enc(g.n),g.n+" · "+g.h+" h")],
- [L("大会","大会"),events.filter(e=>hit(e.name,e.team,e.content,e.members)).sort(byDateDesc("date")),e=>link("/events/?q="+enc(e.name),[e.date,e.name,e.team].join(" "))],
- [L("コラボ","联动"),partners.filter(p=>partnerNames(p).some(name=>hit(name))),p=>link("/collabs/?p="+enc(p.n),p.n)],
- [L("楽曲","歌曲"),songs.filter(s=>hit(s.t,s.a,s.e,s.n,s.r)).sort(byDateDesc("d")),s=>link("/songs/?q="+enc(s.t),s.t+" · "+s.d)],
- [L("グッズ","周边"),goods.filter(g=>hit(g.n,g.k,g.t)),g=>link("/events/?tab=goods&q="+enc(g.t||g.n),g.t||g.n)]];
+  [L("配信","配信记录"),matches,s=>link(s.u||"/streams/?q="+enc(s.t),s.d+"  "+s.t)],
+  [L("ゲーム","游戏"),games.filter(g=>gameMatches(g,ctx)),g=>link("/games/?g="+enc(g.n),g.n+" · "+g.h+" h")],
+  [L("大会","大会"),events.filter(e=>eventMatches(e,ctx)).sort(byDateDesc("date")),e=>link("/events/?q="+enc(e.name),[e.date,e.name,e.team].join(" "))],
+  [L("コラボ","联动"),partners.filter(p=>partnerMatches(p,ctx)),p=>link("/collabs/?p="+enc(p.n),p.n)],
+  [L("楽曲","歌曲"),songs.filter(s=>songMatches(s,ctx)).sort(byDateDesc("d")),s=>link("/songs/?q="+enc(s.t),s.t+" · "+s.d)],
+  [L("グッズ","周边"),goods.filter(g=>goodsMatches(g,ctx)),g=>link("/events/?tab=goods&q="+enc(g.t||g.n),g.t||g.n)]];
  let out=mini?"":'<div class="ax-tools">'+btn("group",L("すべて","全部"),"",!searchGroup)+sets.map(([title,items],i)=>btn("group",title+" "+items.length,i,searchGroup===String(i))).join("")+'</div>';
  let count=0;
  sets.forEach(([title,items,render],i)=>{
@@ -4052,7 +4211,8 @@ function lookup(q,mini){
  return out+(count?"":'<p>'+L("該当なし","没有匹配记录")+'</p>');
 }
 function searchForm(q=""){
- return '<form id="ax-form" class="ax-tools"><input type="search" required maxlength="160" id="ax-query" aria-label="'+L("全体検索","全站搜索")+'" placeholder="'+L("全体検索","全站搜索")+'" value="'+E(q)+'"><button>'+L("検索","搜索")+'</button></form><div id="ax-results" aria-live="polite"></div>';
+ const label=L("全体検索（人名・ゲーム・別名）","全站搜索（人名、游戏、别名）");
+ return '<form id="ax-form" class="ax-tools"><input type="search" required maxlength="160" id="ax-query" aria-label="'+E(label)+'" placeholder="'+E(label)+'" value="'+E(q)+'"><button>'+L("検索","搜索")+'</button></form><div id="ax-results" aria-live="polite"></div>';
 }
 function showSearch(){
  modal('<h2>'+L("クイック検索","快速搜索")+'</h2>'+searchForm());
@@ -4367,6 +4527,21 @@ syncUrl();
 renderChrome();
 renderRoute();
 schedulePrefetch();
+}
+if(window.__KZ_SEARCH_TEST__){
+window.__KZ_SEARCH_TEST__={
+ normalizeSearchText:normalizeSearchText,
+ normalizeSearchKey:normalizeSearchKey,
+ setSearchAliases:function(d){searchAliases=d;searchContextQ=null;searchContextIndex=null;searchContextValue=null;},
+ searchContext:searchContext,
+ searchAliasCanonicalSet:searchAliasCanonicalSet,
+ streamMatches:streamMatches,
+ songMatches:songMatches,
+ eventMatches:eventMatches,
+ partnerMatches:partnerMatches,
+ gameMatches:gameMatches,
+ goodsMatches:goodsMatches
+};
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);
 else boot();

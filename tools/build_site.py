@@ -3459,6 +3459,10 @@ def main(argv=None):
     write_js("goods.js", "goods", goods)
     write_js("games.js", "games", games_detail)
     write_streams(streams)
+    subprocess.run(
+        [sys.executable, os.path.join(ROOT, "tools", "build_search_index.py")],
+        check=True,
+    )
     subprocess.run(["node", os.path.join(ROOT, "tools", "live_archive.mjs")], check=True)
     write_sitemap(meta)
 

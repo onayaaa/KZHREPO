@@ -1,0 +1,8229 @@
+{
+  "schema": 1,
+  "partners": {
+    "2BASSA": {
+      "readings": [
+        "つばさ"
+      ]
+    },
+    "4rmy": {
+      "readings": [
+        "あーみー"
+      ]
+    },
+    "96猫": {
+      "readings": [
+        "くろねこ"
+      ],
+      "aliases": [
+        "96neko"
+      ]
+    },
+    "ACQUA": {
+      "readings": [
+        "あくあ"
+      ]
+    },
+    "Alelu": {
+      "readings": [
+        "あれる"
+      ]
+    },
+    "AlphaAzur": {
+      "aliases": [
+        "alphaazur",
+        "アルファアズール"
+      ]
+    },
+    "Anya Melfissa": {
+      "aliases": [
+        "アニャ・メルフィッサ"
+      ]
+    },
+    "Aster Arcadia": {
+      "aliases": [
+        "アスター",
+        "アルカディア"
+      ]
+    },
+    "Awaker": {
+      "readings": [
+        "あうぇいかー"
+      ]
+    },
+    "Axel Syrios": {
+      "aliases": [
+        "アクセル・シリオス"
+      ]
+    },
+    "Batsu": {
+      "readings": [
+        "ばつ"
+      ]
+    },
+    "BobSappAim": {
+      "aliases": [
+        "ボブサップエイム"
+      ]
+    },
+    "Bonnivier Pranaja": {
+      "aliases": [
+        "ボンニフィエール",
+        "プラナジャ"
+      ]
+    },
+    "BoraNun": {
+      "aliases": [
+        "ヌンボラ"
+      ]
+    },
+    "CRおじじ": {
+      "aliases": [
+        "おじじ",
+        "リテイルローのおじさん",
+        "しーあーるおじじ",
+        "cr ojiji"
+      ]
+    },
+    "Caedye": {
+      "readings": [
+        "かえで"
+      ]
+    },
+    "Ceros": {
+      "aliases": [
+        "セロス"
+      ]
+    },
+    "Clutch_Fi": {
+      "aliases": [
+        "クラッチ"
+      ]
+    },
+    "Cornn": {
+      "readings": [
+        "こーん"
+      ]
+    },
+    "Courage": {
+      "readings": [
+        "かれーじ"
+      ]
+    },
+    "Cpt": {
+      "readings": [
+        "しーぴーてぃー"
+      ]
+    },
+    "CrazyPapiyoN": {
+      "readings": [
+        "くれいじーぱぴよん",
+        "ぱぴよん"
+      ]
+    },
+    "DJ": {
+      "readings": [
+        "でぃーじぇい"
+      ]
+    },
+    "DJ Genki": {
+      "readings": [
+        "でぃーじぇいげんき"
+      ]
+    },
+    "DJFoy": {
+      "aliases": [
+        "Foy"
+      ]
+    },
+    "DOROSII": {
+      "readings": [
+        "どろしー"
+      ]
+    },
+    "Day1": {
+      "readings": [
+        "でいわん"
+      ],
+      "aliases": [
+        "dayone"
+      ]
+    },
+    "Dep": {
+      "readings": [
+        "でっぷ"
+      ]
+    },
+    "DustelBox": {
+      "readings": [
+        "だすてるぼっくす"
+      ]
+    },
+    "Elira Pendora": {
+      "aliases": [
+        "エリーラ・ペンドラ"
+      ]
+    },
+    "Enna Alouette": {
+      "aliases": [
+        "エナー・アールウェット",
+        "enna alouette"
+      ]
+    },
+    "Eugeo": {
+      "aliases": [
+        "ユージオ"
+      ]
+    },
+    "Euriece": {
+      "readings": [
+        "ゆりーす"
+      ]
+    },
+    "Evi": {
+      "readings": [
+        "えび"
+      ]
+    },
+    "FATE": {
+      "readings": [
+        "ふぇいと"
+      ]
+    },
+    "Fisker": {
+      "readings": [
+        "ふぃすかー"
+      ]
+    },
+    "GAENG": {
+      "readings": [
+        "げん"
+      ]
+    },
+    "GON": {
+      "readings": [
+        "ごん"
+      ]
+    },
+    "Genburten": {
+      "readings": [
+        "じぇんばーてん"
+      ]
+    },
+    "GoTsukishima": {
+      "aliases": [
+        "ごつきしま"
+      ]
+    },
+    "H1NaN": {
+      "readings": [
+        "ひなん"
+      ]
+    },
+    "HIKAKIN": {
+      "aliases": [
+        "ヒカキン"
+      ]
+    },
+    "HaYun": {
+      "aliases": [
+        "ハユン"
+      ]
+    },
+    "Imagine Legends": {
+      "readings": [
+        "いまじんれじぇんず"
+      ]
+    },
+    "Jaeger": {
+      "readings": [
+        "いぇーがー"
+      ]
+    },
+    "JapaneseKoreanUG": {
+      "aliases": [
+        "jkug"
+      ]
+    },
+    "Jr.": {
+      "readings": [
+        "じゅにあ"
+      ]
+    },
+    "JustFocus": {
+      "readings": [
+        "じゃすとふぉーかす"
+      ]
+    },
+    "KAWAII CLUB": {
+      "readings": [
+        "かわいいくらぶ"
+      ]
+    },
+    "KENTA": {
+      "readings": [
+        "けんた"
+      ]
+    },
+    "KUN": {
+      "readings": [
+        "くん"
+      ]
+    },
+    "Kamito": {
+      "readings": [
+        "かみと"
+      ]
+    },
+    "Kanaria": {
+      "aliases": [
+        "カナリア"
+      ]
+    },
+    "Killin9Hit": {
+      "aliases": [
+        "KH"
+      ]
+    },
+    "Kotoka Torahime": {
+      "readings": [
+        "とらひめことか"
+      ],
+      "aliases": [
+        "ことかとらひめ",
+        "虎姫コトカ"
+      ]
+    },
+    "L1ng": {
+      "readings": [
+        "りん"
+      ]
+    },
+    "LEON代表": {
+      "aliases": [
+        "leon",
+        "レオン代表"
+      ]
+    },
+    "LIGHT": {
+      "readings": [
+        "らいと"
+      ]
+    },
+    "Laz": {
+      "readings": [
+        "らず"
+      ]
+    },
+    "Lee Roha": {
+      "aliases": [
+        "イ・ロハ",
+        "lee roha"
+      ]
+    },
+    "MAYANEE": {
+      "readings": [
+        "まやねえ"
+      ]
+    },
+    "MOTHER3": {
+      "readings": [
+        "まざーすりー"
+      ],
+      "aliases": [
+        "マザー3"
+      ]
+    },
+    "Marble": {
+      "readings": [
+        "まーぶる"
+      ]
+    },
+    "Maria Marionette": {
+      "aliases": [
+        "マリア・マリオネット"
+      ]
+    },
+    "Medusa": {
+      "readings": [
+        "めでゅーさ"
+      ]
+    },
+    "Meiy": {
+      "readings": [
+        "めい"
+      ]
+    },
+    "Meloco Kyoran": {
+      "readings": [
+        "きょうらんめろこ"
+      ],
+      "aliases": [
+        "めろこきょらん",
+        "狂蘭メロコ"
+      ]
+    },
+    "Middleee": {
+      "readings": [
+        "みどる"
+      ]
+    },
+    "Mihawk": {
+      "readings": [
+        "みほーく"
+      ]
+    },
+    "Milan": {
+      "readings": [
+        "みらん"
+      ]
+    },
+    "Min Suha": {
+      "aliases": [
+        "ミン・スハ"
+      ]
+    },
+    "Minty": {
+      "readings": [
+        "みんてぃー"
+      ]
+    },
+    "Mondo": {
+      "readings": [
+        "もんど"
+      ]
+    },
+    "MonsterZ": {
+      "readings": [
+        "もんすたーず"
+      ]
+    },
+    "Mukai": {
+      "readings": [
+        "むかい"
+      ]
+    },
+    "Mysta Rias": {
+      "aliases": [
+        "ミスタ・リアス"
+      ]
+    },
+    "NICO": {
+      "readings": [
+        "にこ"
+      ]
+    },
+    "Na Sera": {
+      "readings": [
+        "なせら"
+      ]
+    },
+    "Naoto": {
+      "readings": [
+        "なおと"
+      ]
+    },
+    "Nemoh": {
+      "readings": [
+        "ねも"
+      ]
+    },
+    "Nephrite": {
+      "readings": [
+        "ねふらいと"
+      ]
+    },
+    "NiRU": {
+      "readings": [
+        "にる"
+      ]
+    },
+    "Noble": {
+      "readings": [
+        "のーぶる"
+      ]
+    },
+    "OKDgames": {
+      "readings": [
+        "おーけーでぃーげーむず"
+      ]
+    },
+    "OMSB": {
+      "readings": [
+        "おむすび"
+      ]
+    },
+    "Oh Jiyu": {
+      "aliases": [
+        "オ・ジユ"
+      ]
+    },
+    "OooDa": {
+      "readings": [
+        "おーだ"
+      ]
+    },
+    "Pepper": {
+      "readings": [
+        "ぺっぱー"
+      ]
+    },
+    "Petra Gurin": {
+      "aliases": [
+        "ペトラ・グリン"
+      ]
+    },
+    "Qoo": {
+      "readings": [
+        "くー"
+      ]
+    },
+    "Rainbrain": {
+      "aliases": [
+        "レインブレイン"
+      ]
+    },
+    "Ras": {
+      "readings": [
+        "らす"
+      ]
+    },
+    "Reapered": {
+      "readings": [
+        "りーぱーど"
+      ]
+    },
+    "Recap": {
+      "readings": [
+        "りきゃっぷ"
+      ]
+    },
+    "Recruit": {
+      "readings": [
+        "りくるーと"
+      ]
+    },
+    "Rei7": {
+      "readings": [
+        "れいな"
+      ]
+    },
+    "Reita": {
+      "readings": [
+        "れいた"
+      ]
+    },
+    "Retloff": {
+      "readings": [
+        "れとろふ"
+      ]
+    },
+    "Revol": {
+      "readings": [
+        "れぼる"
+      ]
+    },
+    "Riksa Dhirendra": {
+      "aliases": [
+        "リクサ・ディレンドラ"
+      ]
+    },
+    "RintoXD": {
+      "readings": [
+        "りんと"
+      ]
+    },
+    "RobiN": {
+      "readings": [
+        "ろびん"
+      ]
+    },
+    "Roki": {
+      "readings": [
+        "ろき"
+      ]
+    },
+    "Rua": {
+      "readings": [
+        "るあ"
+      ]
+    },
+    "Ryu Hari": {
+      "readings": [
+        "りゅはり"
+      ]
+    },
+    "SHAKA": {
+      "aliases": [
+        "釈迦",
+        "SYAKA",
+        "しゃか"
+      ]
+    },
+    "SLP": {
+      "readings": [
+        "えすえるぴー"
+      ]
+    },
+    "SPYGEA": {
+      "readings": [
+        "すぱいぎあ"
+      ]
+    },
+    "Sasatikk": {
+      "aliases": [
+        "ささ"
+      ]
+    },
+    "Seffyna": {
+      "aliases": [
+        "セフィナ"
+      ]
+    },
+    "Selen Tatsuki": {
+      "aliases": [
+        "セレン龍月"
+      ]
+    },
+    "Selly": {
+      "readings": [
+        "せりー"
+      ]
+    },
+    "Shu Yamino": {
+      "readings": [
+        "やみのしゅう"
+      ],
+      "aliases": [
+        "闇ノシュウ"
+      ]
+    },
+    "Shuto": {
+      "aliases": [
+        "しゅうと"
+      ]
+    },
+    "SiLenT": {
+      "readings": [
+        "さいれんと"
+      ]
+    },
+    "Sonny Brisko": {
+      "aliases": [
+        "サニー・ブリスコ"
+      ]
+    },
+    "Sou": {
+      "readings": [
+        "そう"
+      ]
+    },
+    "Spicies": {
+      "readings": [
+        "すぱいしーず"
+      ]
+    },
+    "SqLA": {
+      "readings": [
+        "さくら"
+      ]
+    },
+    "TAROU": {
+      "readings": [
+        "たろう"
+      ]
+    },
+    "TENNN": {
+      "readings": [
+        "てん"
+      ]
+    },
+    "TIE_Ru": {
+      "readings": [
+        "てぃーあいいーるー"
+      ]
+    },
+    "TORANECO": {
+      "readings": [
+        "とらねこ"
+      ]
+    },
+    "TQQ": {
+      "readings": [
+        "てぃーきゅーきゅー"
+      ]
+    },
+    "Taida": {
+      "readings": [
+        "たいだ"
+      ]
+    },
+    "Tenchang": {
+      "readings": [
+        "てんちゃん"
+      ]
+    },
+    "Tonbo": {
+      "aliases": [
+        "とんぼ"
+      ]
+    },
+    "UK": {
+      "readings": [
+        "ゆーけー"
+      ]
+    },
+    "UMA": {
+      "readings": [
+        "ゆーえむえー"
+      ]
+    },
+    "U者": {
+      "readings": [
+        "ゆうしゃ"
+      ]
+    },
+    "VanilLa": {
+      "aliases": [
+        "バニラ"
+      ]
+    },
+    "Vezalius Bandage": {
+      "aliases": [
+        "ヴェザリウス・バンデージ"
+      ]
+    },
+    "Vorz": {
+      "readings": [
+        "ぼるず"
+      ]
+    },
+    "Vox Akuma": {
+      "aliases": [
+        "ヴォックス・アクマ"
+      ]
+    },
+    "Wokka": {
+      "aliases": [
+        "ウォッカ"
+      ]
+    },
+    "XQQ": {
+      "readings": [
+        "えっくすきゅーきゅー"
+      ]
+    },
+    "YamatoN": {
+      "readings": [
+        "やまとん"
+      ]
+    },
+    "Yang Nari": {
+      "aliases": [
+        "ヤン・ナリ"
+      ]
+    },
+    "Yo-Sea": {
+      "readings": [
+        "よーしー"
+      ]
+    },
+    "Yuhi": {
+      "readings": [
+        "ゆうひ"
+      ]
+    },
+    "YukaF": {
+      "readings": [
+        "ゆかえふ"
+      ]
+    },
+    "Yutapon": {
+      "aliases": [
+        "ゆたぽん"
+      ]
+    },
+    "Zeder": {
+      "readings": [
+        "ぜだー"
+      ]
+    },
+    "Zerost": {
+      "aliases": [
+        "ゼロスト"
+      ]
+    },
+    "ade": {
+      "readings": [
+        "あで"
+      ]
+    },
+    "apaMEN": {
+      "readings": [
+        "あぱめん"
+      ]
+    },
+    "barce": {
+      "readings": [
+        "ばーす"
+      ]
+    },
+    "cheeky": {
+      "readings": [
+        "ちーきー"
+      ]
+    },
+    "crow": {
+      "readings": [
+        "くろう"
+      ]
+    },
+    "dexyuku": {
+      "readings": [
+        "でゅーく"
+      ]
+    },
+    "dtto.": {
+      "readings": [
+        "でぃっと"
+      ]
+    },
+    "eyes": {
+      "readings": [
+        "あいず"
+      ]
+    },
+    "hetel": {
+      "readings": [
+        "へてる"
+      ]
+    },
+    "iSeNN": {
+      "readings": [
+        "あいせん"
+      ]
+    },
+    "include": {
+      "aliases": [
+        "インクルード"
+      ]
+    },
+    "k4sen": {
+      "aliases": [
+        "かせん"
+      ]
+    },
+    "katsudion": {
+      "readings": [
+        "かつでぃおん"
+      ]
+    },
+    "keisuke3": {
+      "readings": [
+        "けいすけ"
+      ]
+    },
+    "kinako": {
+      "aliases": [
+        "きなこ"
+      ]
+    },
+    "missy": {
+      "readings": [
+        "みっしー"
+      ]
+    },
+    "mittiii": {
+      "aliases": [
+        "mitti",
+        "mittiii"
+      ]
+    },
+    "moment": {
+      "readings": [
+        "もーめんと"
+      ]
+    },
+    "nqrse": {
+      "readings": [
+        "なるせ"
+      ]
+    },
+    "pinky": {
+      "readings": [
+        "ぴんきー"
+      ]
+    },
+    "ralph": {
+      "readings": [
+        "らるふ"
+      ]
+    },
+    "rassya": {
+      "readings": [
+        "らっしゃ"
+      ]
+    },
+    "rion": {
+      "readings": [
+        "りおん"
+      ]
+    },
+    "rpr": {
+      "readings": [
+        "あーるぴーあーる"
+      ]
+    },
+    "syomaru7": {
+      "readings": [
+        "しょうまる",
+        "しょーまる"
+      ]
+    },
+    "ta1yo": {
+      "aliases": [
+        "たいよ"
+      ]
+    },
+    "takej": {
+      "readings": [
+        "たけじぇい"
+      ]
+    },
+    "takera": {
+      "readings": [
+        "たけら"
+      ]
+    },
+    "title": {
+      "readings": [
+        "たいとる"
+      ]
+    },
+    "vuelo": {
+      "readings": [
+        "ぶえろ"
+      ]
+    },
+    "wataneko": {
+      "readings": [
+        "わたねこ"
+      ]
+    },
+    "yas": {
+      "readings": [
+        "やす"
+      ]
+    },
+    "yue": {
+      "readings": [
+        "ゆえ"
+      ]
+    },
+    "zepher": {
+      "readings": [
+        "ぜふぁー"
+      ]
+    },
+    "あきピヨ": {
+      "readings": [
+        "あきぴよ"
+      ]
+    },
+    "あくたがわ": {
+      "readings": [
+        "あくたがわ"
+      ]
+    },
+    "あさぱん": {
+      "readings": [
+        "あさぱん"
+      ]
+    },
+    "あじゃ": {
+      "readings": [
+        "あじゃ"
+      ]
+    },
+    "あっくん大魔王": {
+      "aliases": [
+        "akkun daimaou",
+        "あっくんだいまおう"
+      ]
+    },
+    "あっと": {
+      "readings": [
+        "あっと"
+      ]
+    },
+    "あとばる": {
+      "readings": [
+        "あとばる"
+      ]
+    },
+    "あどみん": {
+      "readings": [
+        "あどみん"
+      ],
+      "aliases": [
+        "admin"
+      ]
+    },
+    "あばだんご": {
+      "readings": [
+        "あばだんご"
+      ]
+    },
+    "あまねあむ": {
+      "readings": [
+        "あまねあむ"
+      ]
+    },
+    "ありけん": {
+      "readings": [
+        "ありけん"
+      ]
+    },
+    "ありさか": {
+      "readings": [
+        "ありさか"
+      ]
+    },
+    "あれる": {
+      "readings": [
+        "あれる"
+      ]
+    },
+    "うせつ": {
+      "readings": [
+        "うせつ"
+      ]
+    },
+    "うましゅー": {
+      "readings": [
+        "うましゅー"
+      ]
+    },
+    "うるか": {
+      "readings": [
+        "うるか"
+      ]
+    },
+    "えでん": {
+      "readings": [
+        "えでん"
+      ]
+    },
+    "えなこ": {
+      "readings": [
+        "えなこ"
+      ]
+    },
+    "えねぽよ": {
+      "readings": [
+        "えねぽよ"
+      ]
+    },
+    "えびンモ": {
+      "readings": [
+        "えびんも"
+      ]
+    },
+    "えま★おうがすと": {
+      "readings": [
+        "えまおうがすと"
+      ]
+    },
+    "える": {
+      "readings": [
+        "える"
+      ]
+    },
+    "えんてぃ": {
+      "readings": [
+        "えんてぃ"
+      ]
+    },
+    "おうぎないだ": {
+      "readings": [
+        "おうぎないだ"
+      ],
+      "aliases": [
+        "扇名いだ"
+      ]
+    },
+    "おおはらMEN": {
+      "aliases": [
+        "ooharaMEN"
+      ]
+    },
+    "おだのぶ": {
+      "readings": [
+        "おだのぶ"
+      ]
+    },
+    "おとにゃん": {
+      "readings": [
+        "おとにゃん"
+      ]
+    },
+    "おなつのにびたし": {
+      "readings": [
+        "おなつのにびたし"
+      ]
+    },
+    "おにや": {
+      "readings": [
+        "おにや"
+      ]
+    },
+    "おぼ": {
+      "readings": [
+        "おぼ"
+      ]
+    },
+    "かざみ": {
+      "readings": [
+        "かざみ"
+      ]
+    },
+    "かしわねこ": {
+      "readings": [
+        "かしわねこ"
+      ]
+    },
+    "かずのこ": {
+      "readings": [
+        "かずのこ"
+      ]
+    },
+    "からつけあっきぃ": {
+      "readings": [
+        "からつけあっきぃ"
+      ]
+    },
+    "かんせる": {
+      "readings": [
+        "かんせる"
+      ]
+    },
+    "がっきー": {
+      "readings": [
+        "がっきー"
+      ],
+      "aliases": [
+        "gakkii"
+      ]
+    },
+    "くらげこん": {
+      "readings": [
+        "くらげこん"
+      ]
+    },
+    "くろのん": {
+      "readings": [
+        "くろのん"
+      ]
+    },
+    "ぐちつぼ": {
+      "readings": [
+        "ぐちつぼ"
+      ]
+    },
+    "けっつん": {
+      "readings": [
+        "けっつん"
+      ]
+    },
+    "けんき": {
+      "readings": [
+        "けんき"
+      ]
+    },
+    "けんつめし": {
+      "readings": [
+        "けんつめし"
+      ]
+    },
+    "げっつん": {
+      "readings": [
+        "げっつん"
+      ]
+    },
+    "こく兄": {
+      "aliases": [
+        "こくにい"
+      ]
+    },
+    "こはならむ": {
+      "readings": [
+        "こはならむ"
+      ]
+    },
+    "ごっちゃん@マイキー": {
+      "readings": [
+        "ごっちゃん",
+        "ごっちゃんまいきー"
+      ]
+    },
+    "ごんかね": {
+      "readings": [
+        "ごんかね"
+      ]
+    },
+    "ささぼー": {
+      "readings": [
+        "ささぼー"
+      ]
+    },
+    "さめのぽき": {
+      "readings": [
+        "さめのぽき"
+      ]
+    },
+    "しのり": {
+      "readings": [
+        "しのり"
+      ]
+    },
+    "しゃるる": {
+      "readings": [
+        "しゃるる"
+      ]
+    },
+    "しょぼすけ": {
+      "readings": [
+        "しょぼすけ"
+      ]
+    },
+    "しらす": {
+      "readings": [
+        "しらす"
+      ]
+    },
+    "しろせんせー": {
+      "readings": [
+        "しろせんせー"
+      ]
+    },
+    "しろまんた": {
+      "readings": [
+        "しろまんた"
+      ]
+    },
+    "しんじさん": {
+      "readings": [
+        "しんじさん"
+      ],
+      "aliases": [
+        "しんじ"
+      ]
+    },
+    "じゃじい": {
+      "readings": [
+        "じゃじい"
+      ]
+    },
+    "じゃすぱー": {
+      "readings": [
+        "じゃすぱー"
+      ],
+      "aliases": [
+        "jasupaa",
+        "jasper"
+      ]
+    },
+    "すず音": {
+      "readings": [
+        "すずね"
+      ]
+    },
+    "すでたき": {
+      "readings": [
+        "すでたき"
+      ]
+    },
+    "すもも": {
+      "readings": [
+        "すもも"
+      ]
+    },
+    "するがモンキー": {
+      "readings": [
+        "するがもんきー"
+      ],
+      "aliases": [
+        "suruga monkey"
+      ]
+    },
+    "そあら": {
+      "readings": [
+        "そあら"
+      ]
+    },
+    "そらる": {
+      "readings": [
+        "そらる"
+      ]
+    },
+    "たかやスペシャル": {
+      "readings": [
+        "たかやすぺしゃる"
+      ],
+      "aliases": [
+        "takaya special"
+      ]
+    },
+    "たぬき忍者": {
+      "aliases": [
+        "tanuki ninja",
+        "たぬきにんじゃ"
+      ]
+    },
+    "たろぺ": {
+      "readings": [
+        "たろぺ"
+      ]
+    },
+    "だいだら": {
+      "readings": [
+        "だいだら"
+      ]
+    },
+    "だるまいずごっど": {
+      "readings": [
+        "だるまいずごっど"
+      ]
+    },
+    "だんたい": {
+      "readings": [
+        "だんたい"
+      ]
+    },
+    "ちぐさ": {
+      "readings": [
+        "ちぐさ"
+      ]
+    },
+    "ちまちん": {
+      "readings": [
+        "ちまちん"
+      ]
+    },
+    "ちゃーちゃん": {
+      "readings": [
+        "ちゃーちゃん"
+      ],
+      "aliases": [
+        "chaachan"
+      ]
+    },
+    "ちょぶり": {
+      "readings": [
+        "ちょぶり"
+      ]
+    },
+    "ちーの": {
+      "readings": [
+        "ちーの"
+      ]
+    },
+    "てつや": {
+      "readings": [
+        "てつや"
+      ]
+    },
+    "てんみりあ": {
+      "readings": [
+        "てんみりあ"
+      ]
+    },
+    "でっぷ": {
+      "readings": [
+        "でっぷ"
+      ]
+    },
+    "でびでび・でびる": {
+      "readings": [
+        "でびでびでびる"
+      ],
+      "parts": [
+        {
+          "text": "でびでび",
+          "readings": [
+            "でびでび"
+          ]
+        },
+        {
+          "text": "でびる",
+          "readings": [
+            "でびる"
+          ]
+        }
+      ]
+    },
+    "とおこ": {
+      "readings": [
+        "とおこ"
+      ]
+    },
+    "とっぴー": {
+      "readings": [
+        "とっぴー"
+      ]
+    },
+    "ととみっくす": {
+      "readings": [
+        "ととみっくす"
+      ]
+    },
+    "どぐら": {
+      "readings": [
+        "どぐら"
+      ]
+    },
+    "どぬく": {
+      "readings": [
+        "どぬく"
+      ]
+    },
+    "どんぱち": {
+      "readings": [
+        "どんぱち"
+      ]
+    },
+    "なぎさっち": {
+      "readings": [
+        "なぎさっち"
+      ]
+    },
+    "なっち": {
+      "readings": [
+        "なっち"
+      ]
+    },
+    "なつめさんち": {
+      "readings": [
+        "なつめさんち"
+      ]
+    },
+    "なるお": {
+      "readings": [
+        "なるお"
+      ]
+    },
+    "にごんご": {
+      "readings": [
+        "にごんご"
+      ]
+    },
+    "にしざわ学園": {
+      "readings": [
+        "にしざわがくえん"
+      ]
+    },
+    "にらかめ": {
+      "readings": [
+        "にらかめ"
+      ]
+    },
+    "ぬゆり": {
+      "readings": [
+        "ぬゆり"
+      ]
+    },
+    "ねすてぃー": {
+      "readings": [
+        "ねすてぃー"
+      ],
+      "aliases": [
+        "ねすてぃ"
+      ]
+    },
+    "のばまん": {
+      "readings": [
+        "のばまん"
+      ]
+    },
+    "はなお": {
+      "readings": [
+        "はなお"
+      ]
+    },
+    "はやまみどり": {
+      "readings": [
+        "はやまみどり"
+      ]
+    },
+    "はりま": {
+      "readings": [
+        "はりま"
+      ]
+    },
+    "はんじょう": {
+      "readings": [
+        "はんじょう"
+      ]
+    },
+    "ばぁう": {
+      "readings": [
+        "ばぁう"
+      ]
+    },
+    "ばあちゃる": {
+      "readings": [
+        "ばあちゃる"
+      ]
+    },
+    "ばりすた": {
+      "readings": [
+        "ばりすた"
+      ]
+    },
+    "ぱる": {
+      "readings": [
+        "ぱる"
+      ]
+    },
+    "ひぐち": {
+      "readings": [
+        "ひぐち"
+      ]
+    },
+    "ひげおやじ": {
+      "readings": [
+        "ひげおやじ"
+      ]
+    },
+    "ひろみち": {
+      "readings": [
+        "ひろみち"
+      ]
+    },
+    "ひろゆき": {
+      "readings": [
+        "ひろゆき"
+      ],
+      "aliases": [
+        "西村博之"
+      ]
+    },
+    "ぴろぱる": {
+      "readings": [
+        "ぴろぱる"
+      ]
+    },
+    "ふぇありす": {
+      "readings": [
+        "ふぇありす"
+      ]
+    },
+    "ふくやマスター": {
+      "readings": [
+        "ふくやますたー"
+      ],
+      "aliases": [
+        "fukuya master"
+      ]
+    },
+    "ふみやっちょ": {
+      "readings": [
+        "ふみやっちょ"
+      ]
+    },
+    "ふらんしすこ": {
+      "readings": [
+        "ふらんしすこ"
+      ],
+      "aliases": [
+        "francisco"
+      ]
+    },
+    "ふ～ど": {
+      "readings": [
+        "ふーど"
+      ],
+      "aliases": [
+        "fuudo"
+      ]
+    },
+    "ぷりっつ": {
+      "readings": [
+        "ぷりっつ"
+      ]
+    },
+    "へしこ": {
+      "readings": [
+        "へしこ"
+      ]
+    },
+    "ぺいんと": {
+      "readings": [
+        "ぺいんと"
+      ]
+    },
+    "ぺちゃんこ": {
+      "readings": [
+        "ぺちゃんこ"
+      ]
+    },
+    "ぼっちぼろまる": {
+      "readings": [
+        "ぼっちぼろまる"
+      ]
+    },
+    "ぼんじゅうる": {
+      "readings": [
+        "ぼんじゅうる"
+      ]
+    },
+    "ぽんぽこ": {
+      "readings": [
+        "ぽんぽこ"
+      ],
+      "aliases": [
+        "甲賀流忍者！ぽんぽこ"
+      ]
+    },
+    "まいたけ": {
+      "readings": [
+        "まいたけ"
+      ]
+    },
+    "まうふぃん": {
+      "readings": [
+        "まうふぃん"
+      ]
+    },
+    "まさのりch": {
+      "aliases": [
+        "まさのり"
+      ]
+    },
+    "ましろ爻": {
+      "readings": [
+        "ましろめめ"
+      ],
+      "aliases": [
+        "ましろ"
+      ]
+    },
+    "まぜ太": {
+      "readings": [
+        "まぜた"
+      ]
+    },
+    "まだら牛": {
+      "aliases": [
+        "まだらうし"
+      ]
+    },
+    "まひろまる": {
+      "readings": [
+        "まひろまる"
+      ]
+    },
+    "まふまふ": {
+      "readings": [
+        "まふまふ"
+      ],
+      "aliases": [
+        "まふ"
+      ]
+    },
+    "まるたけ": {
+      "readings": [
+        "まるたけ"
+      ]
+    },
+    "まるーん": {
+      "readings": [
+        "まるーん"
+      ]
+    },
+    "まろん": {
+      "readings": [
+        "まろん"
+      ]
+    },
+    "まんさや": {
+      "readings": [
+        "まんさや"
+      ]
+    },
+    "みこだよ": {
+      "readings": [
+        "みこだよ"
+      ]
+    },
+    "みこなす": {
+      "readings": [
+        "みこなす"
+      ]
+    },
+    "めいちゃん": {
+      "readings": [
+        "めいちゃん"
+      ]
+    },
+    "めいにー": {
+      "readings": [
+        "めいにー"
+      ]
+    },
+    "めぐみちゃんだよ！VaVa": {
+      "aliases": [
+        "めぐみちゃんだよ",
+        "VaVa"
+      ]
+    },
+    "めろちん": {
+      "readings": [
+        "めろちん"
+      ]
+    },
+    "もちひよこ": {
+      "readings": [
+        "もちひよこ"
+      ]
+    },
+    "ももち": {
+      "readings": [
+        "ももち"
+      ]
+    },
+    "ゆうなぎうしお": {
+      "readings": [
+        "ゆうなぎうしお"
+      ]
+    },
+    "ゆきお": {
+      "readings": [
+        "ゆきお"
+      ]
+    },
+    "ゆとりもやし": {
+      "readings": [
+        "ゆとりもやし"
+      ]
+    },
+    "ゆふな": {
+      "readings": [
+        "ゆふな"
+      ]
+    },
+    "ゆらぎゆら": {
+      "readings": [
+        "ゆらぎゆら"
+      ]
+    },
+    "よしあき": {
+      "readings": [
+        "よしあき"
+      ]
+    },
+    "よしなま": {
+      "readings": [
+        "よしなま"
+      ]
+    },
+    "よっさん": {
+      "readings": [
+        "よっさん"
+      ]
+    },
+    "よっぴ～": {
+      "readings": [
+        "よっぴー"
+      ],
+      "aliases": [
+        "yoppii",
+        "yoppy"
+      ]
+    },
+    "よむ": {
+      "readings": [
+        "よむ"
+      ]
+    },
+    "らいじん": {
+      "readings": [
+        "らいじん"
+      ]
+    },
+    "らっだぁ": {
+      "readings": [
+        "らっだぁ"
+      ],
+      "aliases": [
+        "ラッダ"
+      ]
+    },
+    "りぃる": {
+      "readings": [
+        "りぃる"
+      ]
+    },
+    "りゅうきち": {
+      "readings": [
+        "りゅうきち"
+      ]
+    },
+    "りーり": {
+      "readings": [
+        "りーり"
+      ],
+      "aliases": [
+        "り-り",
+        "riiri"
+      ]
+    },
+    "るぅと": {
+      "readings": [
+        "るぅと"
+      ]
+    },
+    "れいか": {
+      "readings": [
+        "れいか"
+      ]
+    },
+    "れっくす": {
+      "readings": [
+        "れっくす"
+      ]
+    },
+    "れんじろう": {
+      "readings": [
+        "れんじろう"
+      ]
+    },
+    "ろぜっくぴん": {
+      "readings": [
+        "ろぜっくぴん"
+      ]
+    },
+    "わいわい": {
+      "readings": [
+        "わいわい"
+      ],
+      "aliases": [
+        "YY"
+      ]
+    },
+    "わきを": {
+      "readings": [
+        "わきを"
+      ]
+    },
+    "わさんぼん": {
+      "readings": [
+        "わさんぼん"
+      ]
+    },
+    "わしだい": {
+      "readings": [
+        "わしだい"
+      ]
+    },
+    "わずぼーん": {
+      "readings": [
+        "わずぼーん"
+      ],
+      "aliases": [
+        "wazuboon"
+      ]
+    },
+    "わらぶい": {
+      "readings": [
+        "わらぶい"
+      ]
+    },
+    "アイシィVソリッド": {
+      "readings": [
+        "あいしぃぶいそりっど"
+      ]
+    },
+    "アキ・ローゼンタール": {
+      "readings": [
+        "あきろーぜんたーる"
+      ],
+      "parts": [
+        {
+          "text": "アキ",
+          "readings": [
+            "あき"
+          ]
+        },
+        {
+          "text": "ローゼンタール",
+          "readings": [
+            "ろーぜんたーる"
+          ]
+        }
+      ],
+      "aliases": [
+        "アキロゼ",
+        "aki rosen",
+        "aki rosenthal"
+      ]
+    },
+    "アクシア・クローネ": {
+      "readings": [
+        "あくしあくろーね"
+      ],
+      "parts": [
+        {
+          "text": "アクシア",
+          "readings": [
+            "あくしあ"
+          ]
+        },
+        {
+          "text": "クローネ",
+          "readings": [
+            "くろーね"
+          ]
+        }
+      ]
+    },
+    "アステル・レダ": {
+      "readings": [
+        "あすてるれだ"
+      ],
+      "parts": [
+        {
+          "text": "アステル",
+          "readings": [
+            "あすてる"
+          ]
+        },
+        {
+          "text": "レダ",
+          "readings": [
+            "れだ"
+          ]
+        }
+      ],
+      "aliases": [
+        "aster leda"
+      ]
+    },
+    "アズラ・セシリア": {
+      "readings": [
+        "あずらせしりあ"
+      ],
+      "parts": [
+        {
+          "text": "アズラ",
+          "readings": [
+            "あずら"
+          ]
+        },
+        {
+          "text": "セシリア",
+          "readings": [
+            "せしりあ"
+          ]
+        }
+      ]
+    },
+    "アバン・ギャルド": {
+      "readings": [
+        "あばんぎゃるど"
+      ],
+      "parts": [
+        {
+          "text": "アバン",
+          "readings": [
+            "あばん"
+          ]
+        },
+        {
+          "text": "ギャルド",
+          "readings": [
+            "ぎゃるど"
+          ]
+        }
+      ]
+    },
+    "アベレージ": {
+      "readings": [
+        "あべれーじ"
+      ],
+      "aliases": [
+        "average"
+      ]
+    },
+    "アマル": {
+      "readings": [
+        "あまる"
+      ]
+    },
+    "アム郎レイ": {
+      "readings": [
+        "あむろうれい"
+      ]
+    },
+    "アメザリ平井": {
+      "readings": [
+        "あめざりひらい"
+      ]
+    },
+    "アルス・アルマル": {
+      "readings": [
+        "あるすあるまる"
+      ],
+      "parts": [
+        {
+          "text": "アルス",
+          "readings": [
+            "あるす"
+          ]
+        },
+        {
+          "text": "アルマル",
+          "readings": [
+            "あるまる"
+          ]
+        }
+      ],
+      "aliases": [
+        "ars almal"
+      ]
+    },
+    "アルランディス": {
+      "readings": [
+        "あるらんでぃす"
+      ],
+      "aliases": [
+        "arlandis"
+      ]
+    },
+    "アンジュ・カトリーナ": {
+      "readings": [
+        "あんじゅかとりーな"
+      ],
+      "parts": [
+        {
+          "text": "アンジュ",
+          "readings": [
+            "あんじゅ"
+          ]
+        },
+        {
+          "text": "カトリーナ",
+          "readings": [
+            "かとりーな"
+          ]
+        }
+      ],
+      "aliases": [
+        "Ange Katrina"
+      ]
+    },
+    "アンジョー": {
+      "readings": [
+        "あんじょー"
+      ]
+    },
+    "アーサー": {
+      "readings": [
+        "あーさー"
+      ],
+      "aliases": [
+        "Arthur"
+      ]
+    },
+    "アール": {
+      "readings": [
+        "あーる"
+      ]
+    },
+    "イシウ": {
+      "readings": [
+        "いしう"
+      ]
+    },
+    "イナゴン": {
+      "readings": [
+        "いなごん"
+      ]
+    },
+    "イブラヒム": {
+      "readings": [
+        "いぶらひむ"
+      ],
+      "aliases": [
+        "ibrahim",
+        "易卜拉欣"
+      ]
+    },
+    "インサイドちゃんMK2": {
+      "readings": [
+        "いんさいどちゃんまーくつー"
+      ]
+    },
+    "インパルス板倉俊之": {
+      "readings": [
+        "いたくらとしゆき"
+      ],
+      "aliases": [
+        "板倉俊之",
+        "板仓俊之"
+      ]
+    },
+    "ウメハラ": {
+      "readings": [
+        "うめはら"
+      ],
+      "aliases": [
+        "梅原",
+        "梅原大吾",
+        "daigo"
+      ]
+    },
+    "ウル=ケン・ノース": {
+      "readings": [
+        "うるけんのーす"
+      ]
+    },
+    "エクス・アルビオ": {
+      "readings": [
+        "えくすあるびお"
+      ],
+      "parts": [
+        {
+          "text": "エクス",
+          "readings": [
+            "えくす"
+          ]
+        },
+        {
+          "text": "アルビオ",
+          "readings": [
+            "あるびお"
+          ]
+        }
+      ],
+      "aliases": [
+        "ex albio",
+        "エビオ"
+      ]
+    },
+    "エビプール": {
+      "readings": [
+        "えびぷーる"
+      ]
+    },
+    "エリー・コニファー": {
+      "readings": [
+        "えりーこにふぁー"
+      ],
+      "parts": [
+        {
+          "text": "エリー",
+          "readings": [
+            "えりー"
+          ]
+        },
+        {
+          "text": "コニファー",
+          "readings": [
+            "こにふぁー"
+          ]
+        }
+      ],
+      "aliases": [
+        "Eli Conifer"
+      ]
+    },
+    "オオヌキ": {
+      "readings": [
+        "おおぬき"
+      ]
+    },
+    "オムナオト": {
+      "readings": [
+        "おむなおと"
+      ]
+    },
+    "オリバー・エバンス": {
+      "readings": [
+        "おりばーえばんす"
+      ],
+      "parts": [
+        {
+          "text": "オリバー",
+          "readings": [
+            "おりばー"
+          ]
+        },
+        {
+          "text": "エバンス",
+          "readings": [
+            "えばんす"
+          ]
+        }
+      ],
+      "aliases": [
+        "オリバー・エヴァンス",
+        "oliver evans"
+      ]
+    },
+    "カイキング": {
+      "readings": [
+        "かいきんぐ"
+      ]
+    },
+    "カイト": {
+      "readings": [
+        "かいと"
+      ]
+    },
+    "カズ": {
+      "readings": [
+        "かず"
+      ]
+    },
+    "カマたく": {
+      "readings": [
+        "かまたく"
+      ]
+    },
+    "カワクラ": {
+      "readings": [
+        "かわくら"
+      ]
+    },
+    "カワセ": {
+      "readings": [
+        "かわせ"
+      ]
+    },
+    "カワノ": {
+      "readings": [
+        "かわの"
+      ]
+    },
+    "ガチくん": {
+      "readings": [
+        "がちくん"
+      ]
+    },
+    "キョウカ": {
+      "readings": [
+        "きょうか"
+      ]
+    },
+    "キルシュトルテ": {
+      "readings": [
+        "きるしゅとるて"
+      ],
+      "aliases": [
+        "kirschtorte"
+      ]
+    },
+    "ギルくん": {
+      "readings": [
+        "ぎるくん"
+      ],
+      "aliases": [
+        "ぎるる"
+      ]
+    },
+    "ギルザレンⅢ世": {
+      "readings": [
+        "ぎるざれんさんせい"
+      ]
+    },
+    "クリタ": {
+      "readings": [
+        "くりた"
+      ]
+    },
+    "グウェル・オス・ガール": {
+      "readings": [
+        "ぐうぇるおすがーる"
+      ],
+      "parts": [
+        {
+          "text": "グウェル",
+          "readings": [
+            "ぐうぇる"
+          ]
+        },
+        {
+          "text": "オス",
+          "readings": [
+            "おす"
+          ]
+        },
+        {
+          "text": "ガール",
+          "readings": [
+            "がーる"
+          ]
+        }
+      ],
+      "aliases": [
+        "Gwelu Os Gar"
+      ]
+    },
+    "グラニット": {
+      "readings": [
+        "ぐらにっと"
+      ],
+      "aliases": [
+        "granite"
+      ]
+    },
+    "ケリン": {
+      "readings": [
+        "けりん"
+      ]
+    },
+    "コンプサウルス": {
+      "readings": [
+        "こんぷさうるす"
+      ]
+    },
+    "コーサカ": {
+      "readings": [
+        "こーさか"
+      ]
+    },
+    "ゴー☆ジャス": {
+      "readings": [
+        "ごーじゃす"
+      ],
+      "aliases": [
+        "go jas",
+        "gorgeous"
+      ]
+    },
+    "サンシャイン池崎": {
+      "aliases": [
+        "池崎",
+        "sunshine ikezaki"
+      ]
+    },
+    "ザクレイ": {
+      "readings": [
+        "ざくれい"
+      ]
+    },
+    "シェリン・バーガンディ": {
+      "readings": [
+        "しぇりんばーがんでぃ"
+      ],
+      "parts": [
+        {
+          "text": "シェリン",
+          "readings": [
+            "しぇりん"
+          ]
+        },
+        {
+          "text": "バーガンディ",
+          "readings": [
+            "ばーがんでぃ"
+          ]
+        }
+      ],
+      "aliases": [
+        "Shellin Burgundy"
+      ]
+    },
+    "シスター・クレア": {
+      "readings": [
+        "しすたーくれあ"
+      ],
+      "parts": [
+        {
+          "text": "シスター",
+          "readings": [
+            "しすたー"
+          ]
+        },
+        {
+          "text": "クレア",
+          "readings": [
+            "くれあ"
+          ]
+        }
+      ],
+      "aliases": [
+        "Sister Claire"
+      ]
+    },
+    "シトラスのかほり": {
+      "readings": [
+        "しとらすのかほり"
+      ],
+      "aliases": [
+        "citrus no kahori"
+      ]
+    },
+    "シンイチロォ": {
+      "readings": [
+        "しんいちろぉ"
+      ]
+    },
+    "シヴァ": {
+      "readings": [
+        "しゔぁ"
+      ]
+    },
+    "ジョーカー": {
+      "readings": [
+        "じょーかー"
+      ]
+    },
+    "ジョー・力一": {
+      "readings": [
+        "じょーりきいち"
+      ],
+      "parts": [
+        {
+          "text": "ジョー・",
+          "readings": [
+            "じょー"
+          ]
+        },
+        {
+          "text": "力一",
+          "readings": [
+            "りきいち"
+          ]
+        }
+      ]
+    },
+    "スタンミ": {
+      "readings": [
+        "すたんみ"
+      ],
+      "aliases": [
+        "スタンミじゃぱん"
+      ]
+    },
+    "ズズ": {
+      "readings": [
+        "ずず"
+      ]
+    },
+    "セラフ・ダズルガーデン": {
+      "readings": [
+        "せらふだずるがーでん"
+      ],
+      "parts": [
+        {
+          "text": "セラフ",
+          "readings": [
+            "せらふ"
+          ]
+        },
+        {
+          "text": "ダズルガーデン",
+          "readings": [
+            "だずるがーでん"
+          ]
+        }
+      ],
+      "aliases": [
+        "Seraph Dazzlegarden"
+      ]
+    },
+    "ソバルト": {
+      "readings": [
+        "そばると"
+      ]
+    },
+    "ソフィア・ヴァレンタイン": {
+      "readings": [
+        "そふぃあばれんたいん"
+      ],
+      "parts": [
+        {
+          "text": "ソフィア",
+          "readings": [
+            "そふぃあ"
+          ]
+        },
+        {
+          "text": "ヴァレンタイン",
+          "readings": [
+            "ゔぁれんたいん"
+          ]
+        }
+      ],
+      "aliases": [
+        "そふぃあゔぁれんたいん",
+        "sophia valentine"
+      ]
+    },
+    "ソルダム": {
+      "readings": [
+        "そるだむ"
+      ],
+      "aliases": [
+        "Seoldam",
+        "soldam"
+      ]
+    },
+    "タイガ": {
+      "readings": [
+        "たいが"
+      ]
+    },
+    "チョコ": {
+      "readings": [
+        "ちょこ"
+      ]
+    },
+    "デューク": {
+      "readings": [
+        "でゅーく"
+      ],
+      "aliases": [
+        "dyuuku",
+        "duke"
+      ]
+    },
+    "トラボ": {
+      "readings": [
+        "とらぼ"
+      ]
+    },
+    "トントン": {
+      "readings": [
+        "とんとん"
+      ]
+    },
+    "ドズル社": {
+      "readings": [
+        "どずるしゃ"
+      ],
+      "aliases": [
+        "dozle corp"
+      ]
+    },
+    "ドンピシャ": {
+      "readings": [
+        "どんぴしゃ"
+      ]
+    },
+    "ドーセット・アカホシ": {
+      "readings": [
+        "どーせっとあかほし"
+      ],
+      "parts": [
+        {
+          "text": "ドーセット",
+          "readings": [
+            "どーせっと"
+          ]
+        },
+        {
+          "text": "アカホシ",
+          "readings": [
+            "あかほし"
+          ]
+        }
+      ],
+      "aliases": [
+        "dosett akahoshi"
+      ]
+    },
+    "ドーラ": {
+      "readings": [
+        "どーら"
+      ],
+      "aliases": [
+        "Dola"
+      ]
+    },
+    "ナウマン": {
+      "readings": [
+        "なうまん"
+      ]
+    },
+    "ニュイ・ソシエール": {
+      "readings": [
+        "にゅいそしえーる"
+      ],
+      "parts": [
+        {
+          "text": "ニュイ",
+          "readings": [
+            "にゅい"
+          ]
+        },
+        {
+          "text": "ソシエール",
+          "readings": [
+            "そしえーる"
+          ]
+        }
+      ],
+      "aliases": [
+        "Nui Sociere"
+      ]
+    },
+    "ネモ": {
+      "readings": [
+        "ねも"
+      ]
+    },
+    "ハイグレ玉夫": {
+      "aliases": [
+        "たまお"
+      ]
+    },
+    "ハイタニ": {
+      "readings": [
+        "はいたに"
+      ]
+    },
+    "ハセシン": {
+      "readings": [
+        "はせしん"
+      ]
+    },
+    "ハメコ。": {
+      "readings": [
+        "はめこ"
+      ]
+    },
+    "ハンサム折笠": {
+      "readings": [
+        "はんさむおりかさ"
+      ],
+      "aliases": [
+        "handsome orikasa"
+      ]
+    },
+    "ハンティング馬": {
+      "readings": [
+        "はんてぃんぐうま"
+      ],
+      "aliases": [
+        "hunting uma"
+      ]
+    },
+    "バーチャルゴリラ": {
+      "readings": [
+        "ばーちゃるごりら"
+      ],
+      "aliases": [
+        "virtual gorilla",
+        "ゴリラ"
+      ]
+    },
+    "パンディ": {
+      "readings": [
+        "ぱんでぃ"
+      ]
+    },
+    "ヒラノマリ": {
+      "readings": [
+        "ひらのまり"
+      ]
+    },
+    "ピリ辛メンマ": {
+      "readings": [
+        "ぴりからめんま"
+      ]
+    },
+    "ピーナッツくん": {
+      "readings": [
+        "ぴーなっつくん"
+      ],
+      "aliases": [
+        "ピーナッツ",
+        "peanuts kun",
+        "peanuts"
+      ]
+    },
+    "ファム・ファタル": {
+      "readings": [
+        "ふぁむふぁたる"
+      ],
+      "parts": [
+        {
+          "text": "ファム",
+          "readings": [
+            "ふぁむ"
+          ]
+        },
+        {
+          "text": "ファタル",
+          "readings": [
+            "ふぁたる"
+          ]
+        }
+      ]
+    },
+    "ファン太": {
+      "aliases": [
+        "ふぁんた"
+      ]
+    },
+    "フェンリっち": {
+      "readings": [
+        "ふぇんりっち"
+      ],
+      "aliases": [
+        "fenrichi"
+      ]
+    },
+    "フミ": {
+      "readings": [
+        "ふみ"
+      ]
+    },
+    "フレン・E・ルスタリオ": {
+      "readings": [
+        "ふれんいーるすたりお"
+      ],
+      "aliases": [
+        "furen rustario"
+      ]
+    },
+    "ヘンディー": {
+      "readings": [
+        "へんでぃー"
+      ],
+      "aliases": [
+        "トナカイト",
+        "hendii",
+        "hendy"
+      ]
+    },
+    "ベルモンド・バンデラス": {
+      "readings": [
+        "べるもんどばんでらす"
+      ],
+      "parts": [
+        {
+          "text": "ベルモンド",
+          "readings": [
+            "べるもんど"
+          ]
+        },
+        {
+          "text": "バンデラス",
+          "readings": [
+            "ばんでらす"
+          ]
+        }
+      ],
+      "aliases": [
+        "Belmond Banderas"
+      ]
+    },
+    "ペトラナイトメア": {
+      "readings": [
+        "ぺとらないとめあ"
+      ]
+    },
+    "ボチカ": {
+      "readings": [
+        "ぼちか"
+      ]
+    },
+    "ボドカ": {
+      "readings": [
+        "ぼどか"
+      ],
+      "aliases": [
+        "Vodka"
+      ]
+    },
+    "ボンちゃん": {
+      "readings": [
+        "ぼんちゃん"
+      ]
+    },
+    "ポッキー": {
+      "readings": [
+        "ぽっきー"
+      ]
+    },
+    "マゴ": {
+      "readings": [
+        "まご"
+      ]
+    },
+    "マックス": {
+      "readings": [
+        "まっくす"
+      ],
+      "aliases": [
+        "max"
+      ]
+    },
+    "マフィア梶田": {
+      "readings": [
+        "まふぃあかじた"
+      ]
+    },
+    "マリマリマリー": {
+      "readings": [
+        "まりまりまりー"
+      ]
+    },
+    "マリートリコロール": {
+      "readings": [
+        "まりーとりころーる"
+      ]
+    },
+    "ミラン・ケストレル": {
+      "readings": [
+        "みらんけすとれる"
+      ],
+      "parts": [
+        {
+          "text": "ミラン",
+          "readings": [
+            "みらん"
+          ]
+        },
+        {
+          "text": "ケストレル",
+          "readings": [
+            "けすとれる"
+          ]
+        }
+      ],
+      "aliases": [
+        "Milan Kestrel"
+      ]
+    },
+    "メリッサ・キンレンカ": {
+      "readings": [
+        "めりっさきんれんか"
+      ],
+      "parts": [
+        {
+          "text": "メリッサ",
+          "readings": [
+            "めりっさ"
+          ]
+        },
+        {
+          "text": "キンレンカ",
+          "readings": [
+            "きんれんか"
+          ]
+        }
+      ],
+      "aliases": [
+        "Melissa Kinrenka"
+      ]
+    },
+    "メルトン": {
+      "readings": [
+        "めるとん"
+      ]
+    },
+    "メーメントヴァニタス": {
+      "readings": [
+        "めーめんとゔぁにたす"
+      ]
+    },
+    "モイラ": {
+      "readings": [
+        "もいら"
+      ]
+    },
+    "ヤマトイオリ": {
+      "readings": [
+        "やまといおり"
+      ]
+    },
+    "ユキミお姉ちゃん": {
+      "readings": [
+        "ゆきみおねえちゃん"
+      ]
+    },
+    "ユッカ": {
+      "readings": [
+        "ゆっか"
+      ]
+    },
+    "ラトナ・プティ": {
+      "readings": [
+        "らとなぷてぃ"
+      ],
+      "parts": [
+        {
+          "text": "ラトナ",
+          "readings": [
+            "らとな"
+          ]
+        },
+        {
+          "text": "プティ",
+          "readings": [
+            "ぷてぃ"
+          ]
+        }
+      ],
+      "aliases": [
+        "ratna petit"
+      ]
+    },
+    "ラプラス・ダークネス": {
+      "readings": [
+        "らぷらすだーくねす"
+      ],
+      "parts": [
+        {
+          "text": "ラプラス",
+          "readings": [
+            "らぷらす"
+          ]
+        },
+        {
+          "text": "ダークネス",
+          "readings": [
+            "だーくねす"
+          ]
+        }
+      ],
+      "aliases": [
+        "laplus darkness",
+        "laplus"
+      ]
+    },
+    "リグゼ": {
+      "readings": [
+        "りぐぜ"
+      ],
+      "aliases": [
+        "rigze"
+      ]
+    },
+    "リゼ・ヘルエスタ": {
+      "readings": [
+        "りぜへるえすた"
+      ],
+      "parts": [
+        {
+          "text": "リゼ",
+          "readings": [
+            "りぜ"
+          ]
+        },
+        {
+          "text": "ヘルエスタ",
+          "readings": [
+            "へるえすた"
+          ]
+        }
+      ],
+      "aliases": [
+        "lize helesta"
+      ]
+    },
+    "リモーネ先生": {
+      "aliases": [
+        "りもーねせんせい",
+        "limone sensei"
+      ]
+    },
+    "ルイス・キャミー": {
+      "readings": [
+        "るいすきゃみー"
+      ],
+      "parts": [
+        {
+          "text": "ルイス",
+          "readings": [
+            "るいす"
+          ]
+        },
+        {
+          "text": "キャミー",
+          "readings": [
+            "きゃみー"
+          ]
+        }
+      ],
+      "aliases": [
+        "Luis Cammy"
+      ]
+    },
+    "ルンルン": {
+      "readings": [
+        "るんるん"
+      ]
+    },
+    "レイン・パターソン": {
+      "readings": [
+        "れいんぱたーそん"
+      ],
+      "parts": [
+        {
+          "text": "レイン",
+          "readings": [
+            "れいん"
+          ]
+        },
+        {
+          "text": "パターソン",
+          "readings": [
+            "ぱたーそん"
+          ]
+        }
+      ],
+      "aliases": [
+        "Lain Paterson"
+      ]
+    },
+    "レオス・ヴィンセント": {
+      "readings": [
+        "れおすゔぃんせんと"
+      ],
+      "parts": [
+        {
+          "text": "レオス",
+          "readings": [
+            "れおす"
+          ]
+        },
+        {
+          "text": "ヴィンセント",
+          "readings": [
+            "ゔぃんせんと"
+          ]
+        }
+      ],
+      "aliases": [
+        "leos vincent"
+      ]
+    },
+    "レグルシュ・ライオンハート": {
+      "readings": [
+        "れぐるしゅらいおんはーと"
+      ],
+      "parts": [
+        {
+          "text": "レグルシュ",
+          "readings": [
+            "れぐるしゅ"
+          ]
+        },
+        {
+          "text": "ライオンハート",
+          "readings": [
+            "らいおんはーと"
+          ]
+        }
+      ]
+    },
+    "レヨン": {
+      "readings": [
+        "れよん"
+      ]
+    },
+    "レヴィ・エリファ": {
+      "readings": [
+        "れゔぃえりふぁ"
+      ],
+      "parts": [
+        {
+          "text": "レヴィ",
+          "readings": [
+            "れゔぃ"
+          ]
+        },
+        {
+          "text": "エリファ",
+          "readings": [
+            "えりふぁ"
+          ]
+        }
+      ],
+      "aliases": [
+        "Levi Elipha"
+      ]
+    },
+    "ロゼ": {
+      "readings": [
+        "ろぜ"
+      ]
+    },
+    "ロボ子": {
+      "readings": [
+        "ろぼこ"
+      ],
+      "aliases": [
+        "robocosan",
+        "ロボ子さん"
+      ]
+    },
+    "ローレン・イロアス": {
+      "readings": [
+        "ろーれんいろあす"
+      ],
+      "parts": [
+        {
+          "text": "ローレン",
+          "readings": [
+            "ろーれん"
+          ]
+        },
+        {
+          "text": "イロアス",
+          "readings": [
+            "いろあす"
+          ]
+        }
+      ],
+      "aliases": [
+        "lauren iroas"
+      ]
+    },
+    "ワイテルズ": {
+      "readings": [
+        "わいてるず"
+      ],
+      "aliases": [
+        "White Tails"
+      ]
+    },
+    "一ノ瀬うるは": {
+      "aliases": [
+        "いちのせうるは",
+        "うるは"
+      ]
+    },
+    "一条莉々華": {
+      "readings": [
+        "いちじょうりりか"
+      ],
+      "aliases": [
+        "一条莉莉华"
+      ]
+    },
+    "一橋綾人": {
+      "readings": [
+        "ひとつばしあやと"
+      ]
+    },
+    "三枝明那": {
+      "readings": [
+        "さえぐさあきな"
+      ],
+      "parts": [
+        {
+          "text": "三枝",
+          "readings": [
+            "さえぐさ"
+          ]
+        },
+        {
+          "text": "明那",
+          "readings": [
+            "あきな"
+          ]
+        }
+      ]
+    },
+    "不破湊": {
+      "readings": [
+        "ふわみなと"
+      ],
+      "parts": [
+        {
+          "text": "不破",
+          "readings": [
+            "ふわ"
+          ]
+        },
+        {
+          "text": "湊",
+          "readings": [
+            "みなと"
+          ]
+        }
+      ],
+      "aliases": [
+        "不破凑"
+      ]
+    },
+    "中村悠一": {
+      "readings": [
+        "なかむらゆういち"
+      ]
+    },
+    "久我レオ": {
+      "readings": [
+        "くがれお"
+      ],
+      "aliases": [
+        "kuga leo"
+      ]
+    },
+    "久遠千歳": {
+      "readings": [
+        "くどうちとせ"
+      ],
+      "parts": [
+        {
+          "text": "久遠",
+          "readings": [
+            "くどう"
+          ]
+        },
+        {
+          "text": "千歳",
+          "readings": [
+            "ちとせ"
+          ]
+        }
+      ]
+    },
+    "九里詠太": {
+      "readings": [
+        "くりえいた"
+      ]
+    },
+    "乾伸一郎": {
+      "aliases": [
+        "いぬいしんいちろう"
+      ]
+    },
+    "二十日ネル": {
+      "readings": [
+        "はつかねる"
+      ]
+    },
+    "五十嵐梨花": {
+      "readings": [
+        "いがらしりか"
+      ]
+    },
+    "五木左京": {
+      "readings": [
+        "いつきさきょう"
+      ]
+    },
+    "井口理": {
+      "readings": [
+        "いぐちさとる"
+      ]
+    },
+    "伊波ライ": {
+      "readings": [
+        "いなみらい"
+      ]
+    },
+    "伊織もえ": {
+      "readings": [
+        "いおりもえ"
+      ],
+      "aliases": [
+        "伊织萌"
+      ]
+    },
+    "伏見ガク": {
+      "readings": [
+        "ふしみがく"
+      ]
+    },
+    "佐伯イッテツ": {
+      "readings": [
+        "さいきいってつ"
+      ]
+    },
+    "倉持めると": {
+      "readings": [
+        "くらもちめると"
+      ]
+    },
+    "健屋花那": {
+      "readings": [
+        "すこやかな"
+      ],
+      "parts": [
+        {
+          "text": "健屋",
+          "readings": [
+            "すこや"
+          ]
+        },
+        {
+          "text": "花那",
+          "readings": [
+            "かな"
+          ]
+        }
+      ]
+    },
+    "僕は死にまSHEN": {
+      "readings": [
+        "ぼくはしにましぇん"
+      ]
+    },
+    "先斗寧": {
+      "readings": [
+        "ぽんとねい"
+      ]
+    },
+    "先端恐怖症": {
+      "aliases": [
+        "せんたんきょうふしょう"
+      ]
+    },
+    "兎咲ミミ": {
+      "readings": [
+        "とさきみみ"
+      ]
+    },
+    "兎鞠まり": {
+      "readings": [
+        "とまりまり"
+      ],
+      "aliases": [
+        "まり"
+      ]
+    },
+    "八代拓": {
+      "readings": [
+        "やしろたく"
+      ]
+    },
+    "八雲べに": {
+      "readings": [
+        "やくもべに"
+      ]
+    },
+    "出雲霞": {
+      "readings": [
+        "いずもかすみ"
+      ]
+    },
+    "剣持刀也": {
+      "readings": [
+        "けんもちとうや"
+      ],
+      "parts": [
+        {
+          "text": "剣持",
+          "readings": [
+            "けんもち"
+          ]
+        },
+        {
+          "text": "刀也",
+          "readings": [
+            "とうや"
+          ]
+        }
+      ],
+      "aliases": [
+        "剑持刀也",
+        "劍持刀也"
+      ]
+    },
+    "加藤純一": {
+      "readings": [
+        "かとうじゅんいち",
+        "うんこちゃん"
+      ],
+      "aliases": [
+        "加藤纯一",
+        "junichi"
+      ]
+    },
+    "加賀美ハヤト": {
+      "readings": [
+        "かがみはやと"
+      ],
+      "aliases": [
+        "加贺美隼人"
+      ]
+    },
+    "勇気ちひろ": {
+      "readings": [
+        "ゆうきちひろ"
+      ],
+      "parts": [
+        {
+          "text": "勇気",
+          "readings": [
+            "ゆうき"
+          ]
+        },
+        {
+          "text": "ちひろ",
+          "readings": [
+            "ちひろ"
+          ]
+        }
+      ],
+      "aliases": [
+        "勇气千寻"
+      ]
+    },
+    "北小路ヒスイ": {
+      "readings": [
+        "きたこうじひすい"
+      ]
+    },
+    "北村匠海": {
+      "readings": [
+        "きたむらたくみ"
+      ]
+    },
+    "北見遊征": {
+      "readings": [
+        "きたみゆうせい"
+      ],
+      "parts": [
+        {
+          "text": "北見",
+          "readings": [
+            "きたみ"
+          ]
+        },
+        {
+          "text": "遊征",
+          "readings": [
+            "ゆうせい"
+          ]
+        }
+      ]
+    },
+    "十神仁": {
+      "readings": [
+        "とがみじん"
+      ]
+    },
+    "千凛あゆむ": {
+      "readings": [
+        "せんりあゆむ"
+      ]
+    },
+    "千燈ゆうひ": {
+      "readings": [
+        "せんどうゆうひ"
+      ],
+      "aliases": [
+        "sendo yuuhi"
+      ]
+    },
+    "卯埜らび": {
+      "aliases": [
+        "うのらび"
+      ]
+    },
+    "卯月コウ": {
+      "readings": [
+        "うずきこう",
+        "うづきこう"
+      ],
+      "parts": [
+        {
+          "text": "卯月",
+          "readings": [
+            "うづき",
+            "うずき"
+          ]
+        },
+        {
+          "text": "コウ",
+          "readings": [
+            "こう"
+          ]
+        }
+      ],
+      "aliases": [
+        "卯月Kou"
+      ]
+    },
+    "叢雲カゲツ": {
+      "readings": [
+        "むらくもかげつ"
+      ]
+    },
+    "史門": {
+      "aliases": [
+        "しもん"
+      ]
+    },
+    "叶": {
+      "readings": [
+        "かなえ"
+      ],
+      "aliases": [
+        "かなかな",
+        "kanae"
+      ]
+    },
+    "司賀りこ": {
+      "readings": [
+        "しがりこ"
+      ],
+      "parts": [
+        {
+          "text": "司賀",
+          "readings": [
+            "しが"
+          ]
+        },
+        {
+          "text": "りこ",
+          "readings": [
+            "りこ"
+          ]
+        }
+      ]
+    },
+    "吉田直樹": {
+      "readings": [
+        "よしだなおき"
+      ],
+      "aliases": [
+        "吉田直树"
+      ]
+    },
+    "周央サンゴ": {
+      "readings": [
+        "すおうさんご"
+      ],
+      "parts": [
+        {
+          "text": "周央",
+          "readings": [
+            "すおう"
+          ]
+        },
+        {
+          "text": "サンゴ",
+          "readings": [
+            "さんご"
+          ]
+        }
+      ]
+    },
+    "四季凪アキラ": {
+      "readings": [
+        "しきなぎあきら"
+      ]
+    },
+    "因幡はねる": {
+      "readings": [
+        "いなばはねる"
+      ],
+      "aliases": [
+        "はねる"
+      ]
+    },
+    "城瀬いすみ": {
+      "readings": [
+        "しろせいすみ"
+      ],
+      "parts": [
+        {
+          "text": "城瀬",
+          "readings": [
+            "しろせ"
+          ]
+        },
+        {
+          "text": "いすみ",
+          "readings": [
+            "いすみ"
+          ]
+        }
+      ]
+    },
+    "埼凰リンネ": {
+      "readings": [
+        "さいおうりんね"
+      ]
+    },
+    "堀西": {
+      "readings": [
+        "ほりにし"
+      ]
+    },
+    "塚原大地": {
+      "readings": [
+        "つかはらだいち"
+      ]
+    },
+    "壱百満天原サロメ": {
+      "readings": [
+        "ひゃくまんてんばらさろめ"
+      ],
+      "parts": [
+        {
+          "text": "壱百満天原",
+          "readings": [
+            "ひゃくまんてんばら"
+          ]
+        },
+        {
+          "text": "サロメ",
+          "readings": [
+            "さろめ"
+          ]
+        }
+      ]
+    },
+    "変幻リメ": {
+      "readings": [
+        "へんげりめ"
+      ]
+    },
+    "夏代孝明": {
+      "readings": [
+        "なつしろたかあき"
+      ],
+      "aliases": [
+        "夏代"
+      ]
+    },
+    "夏色まつり": {
+      "readings": [
+        "なついろまつり"
+      ],
+      "aliases": [
+        "夏色祭",
+        "まつり"
+      ]
+    },
+    "夕刻ロベル": {
+      "readings": [
+        "ゆうこくろべる"
+      ],
+      "aliases": [
+        "ロベル"
+      ]
+    },
+    "夕陽リリ": {
+      "readings": [
+        "ゆうひりり"
+      ],
+      "parts": [
+        {
+          "text": "夕陽",
+          "readings": [
+            "ゆうひ"
+          ]
+        },
+        {
+          "text": "リリ",
+          "readings": [
+            "りり"
+          ]
+        }
+      ],
+      "aliases": [
+        "夕阳莉莉"
+      ]
+    },
+    "夕霧レイ": {
+      "readings": [
+        "ゆうぎりれい"
+      ]
+    },
+    "夜よいち": {
+      "aliases": [
+        "よるよいち"
+      ]
+    },
+    "夜乃くろむ": {
+      "readings": [
+        "やのくろむ"
+      ]
+    },
+    "夜十神封魔": {
+      "readings": [
+        "やとがみふうま"
+      ]
+    },
+    "夜空メル": {
+      "readings": [
+        "よぞらめる"
+      ],
+      "aliases": [
+        "夜空梅露",
+        "yozora mel",
+        "める",
+        "mel"
+      ]
+    },
+    "夜絆ニウ": {
+      "readings": [
+        "よづなにう"
+      ]
+    },
+    "夜見れな": {
+      "readings": [
+        "よるみれな"
+      ],
+      "parts": [
+        {
+          "text": "夜見",
+          "readings": [
+            "よるみ"
+          ]
+        },
+        {
+          "text": "れな",
+          "readings": [
+            "れな"
+          ]
+        }
+      ]
+    },
+    "夢咲ひぽぽ": {
+      "readings": [
+        "ゆめさきひぽぽ"
+      ]
+    },
+    "夢月ロア": {
+      "readings": [
+        "ゆづきろあ"
+      ],
+      "parts": [
+        {
+          "text": "夢月",
+          "readings": [
+            "ゆづき"
+          ]
+        },
+        {
+          "text": "ロア",
+          "readings": [
+            "ろあ"
+          ]
+        }
+      ]
+    },
+    "夢追翔": {
+      "readings": [
+        "ゆめおいかける"
+      ],
+      "parts": [
+        {
+          "text": "夢追",
+          "readings": [
+            "ゆめおい"
+          ]
+        },
+        {
+          "text": "翔",
+          "readings": [
+            "かける"
+          ]
+        }
+      ],
+      "aliases": [
+        "梦追翔"
+      ]
+    },
+    "夢野あかり": {
+      "aliases": [
+        "あかりん",
+        "ゆめのあかり"
+      ]
+    },
+    "大友美有": {
+      "readings": [
+        "おおともみゆう"
+      ],
+      "aliases": [
+        "otomo miyuu"
+      ]
+    },
+    "大和周平": {
+      "aliases": [
+        "やまとしゅうへい"
+      ]
+    },
+    "大御所にゅん子": {
+      "readings": [
+        "おおごしょにゅんこ"
+      ]
+    },
+    "大空スバル": {
+      "readings": [
+        "おおぞらすばる"
+      ],
+      "aliases": [
+        "大空昴",
+        "すばる"
+      ]
+    },
+    "大谷": {
+      "aliases": [
+        "おおたに"
+      ]
+    },
+    "大須晶": {
+      "readings": [
+        "おおすあきら"
+      ]
+    },
+    "天ノ川ねる": {
+      "readings": [
+        "あまのかわねる"
+      ]
+    },
+    "天ヶ瀬むゆ": {
+      "readings": [
+        "あまがせむゆ"
+      ]
+    },
+    "天宮こころ": {
+      "readings": [
+        "あまみやこころ"
+      ],
+      "parts": [
+        {
+          "text": "天宮",
+          "readings": [
+            "あまみや"
+          ]
+        },
+        {
+          "text": "こころ",
+          "readings": [
+            "こころ"
+          ]
+        }
+      ],
+      "aliases": [
+        "天宫心"
+      ]
+    },
+    "天帝フォルテ": {
+      "aliases": [
+        "てんていふぉるて",
+        "tentei forte",
+        "forte"
+      ]
+    },
+    "天月": {
+      "aliases": [
+        "あまつき"
+      ]
+    },
+    "天羽よつは": {
+      "readings": [
+        "あまはねよつは"
+      ]
+    },
+    "天開司": {
+      "readings": [
+        "てんかいつかさ"
+      ],
+      "parts": [
+        {
+          "text": "天開",
+          "readings": [
+            "てんかい"
+          ]
+        },
+        {
+          "text": "司",
+          "readings": [
+            "つかさ"
+          ]
+        }
+      ]
+    },
+    "天鬼ぷるる": {
+      "aliases": [
+        "あまきぷるる"
+      ]
+    },
+    "奈羅花": {
+      "readings": [
+        "ならか"
+      ]
+    },
+    "奏手イヅル": {
+      "readings": [
+        "かなでいづる"
+      ]
+    },
+    "如月れん": {
+      "aliases": [
+        "きさらぎれん"
+      ]
+    },
+    "姫崎クト": {
+      "readings": [
+        "ひめさきくと"
+      ],
+      "aliases": [
+        "himezaki kuto"
+      ]
+    },
+    "季咲あんこ": {
+      "readings": [
+        "きさきあんこ"
+      ]
+    },
+    "宇佐美リト": {
+      "readings": [
+        "うさみりと"
+      ]
+    },
+    "宇志海いちご": {
+      "readings": [
+        "うしみいちご"
+      ],
+      "parts": [
+        {
+          "text": "宇志海",
+          "readings": [
+            "うしみ"
+          ]
+        },
+        {
+          "text": "いちご",
+          "readings": [
+            "いちご"
+          ]
+        }
+      ]
+    },
+    "安土桃": {
+      "readings": [
+        "あずちもも",
+        "あづちもも"
+      ]
+    },
+    "宙星ぱる": {
+      "readings": [
+        "そらほしぱる"
+      ]
+    },
+    "室内俊夫": {
+      "readings": [
+        "もるぼる"
+      ]
+    },
+    "家入ポポ": {
+      "readings": [
+        "いえいりぽぽ"
+      ]
+    },
+    "家長むぎ": {
+      "readings": [
+        "いえながむぎ"
+      ],
+      "parts": [
+        {
+          "text": "家長",
+          "readings": [
+            "いえなが"
+          ]
+        },
+        {
+          "text": "むぎ",
+          "readings": [
+            "むぎ"
+          ]
+        }
+      ]
+    },
+    "富士葵": {
+      "readings": [
+        "ふじあおい"
+      ],
+      "aliases": [
+        "あおい"
+      ]
+    },
+    "寧々丸": {
+      "readings": [
+        "ねねまる"
+      ]
+    },
+    "小々波いるか": {
+      "readings": [
+        "ここなみいるか"
+      ]
+    },
+    "小柳ロウ": {
+      "readings": [
+        "こやなぎろう"
+      ]
+    },
+    "小森めと": {
+      "readings": [
+        "こもりめと"
+      ],
+      "aliases": [
+        "meto",
+        "komori met"
+      ]
+    },
+    "小清水透": {
+      "readings": [
+        "こしみずとおる"
+      ]
+    },
+    "小笠原仁": {
+      "readings": [
+        "おがさわらじん"
+      ]
+    },
+    "小野町春香": {
+      "readings": [
+        "おのまちはるか"
+      ]
+    },
+    "山田涼介": {
+      "aliases": [
+        "やまだりょうすけ"
+      ]
+    },
+    "山田龍一郎": {
+      "readings": [
+        "やまだりゅういちろう"
+      ]
+    },
+    "山神カルタ": {
+      "readings": [
+        "やまがみかるた"
+      ]
+    },
+    "山黒音玄": {
+      "readings": [
+        "やまぐろねくろ"
+      ]
+    },
+    "岡野タケシ": {
+      "readings": [
+        "おかのたけし"
+      ]
+    },
+    "岩井勇気": {
+      "readings": [
+        "いわいゆうき"
+      ]
+    },
+    "岸堂天真": {
+      "readings": [
+        "きしどうてんま"
+      ]
+    },
+    "島村シャルロット": {
+      "readings": [
+        "しまむらしゃるろっと"
+      ],
+      "aliases": [
+        "shimamura charlotte"
+      ]
+    },
+    "島﨑信長": {
+      "readings": [
+        "しまざきのぶなが"
+      ],
+      "aliases": [
+        "島崎信長",
+        "岛崎信长"
+      ]
+    },
+    "巫神こん": {
+      "readings": [
+        "みかみこん"
+      ]
+    },
+    "布団ちゃん": {
+      "readings": [
+        "ふとんちゃん"
+      ]
+    },
+    "常勝無敗ぐぬぬ": {
+      "readings": [
+        "まけなしぐぬぬ"
+      ]
+    },
+    "常闇トワ": {
+      "readings": [
+        "とこやみとわ"
+      ],
+      "aliases": [
+        "常暗トワ",
+        "常闇永远",
+        "とわ",
+        "常暗永远"
+      ]
+    },
+    "平岩康佑": {
+      "aliases": [
+        "ひらいわこうすけ"
+      ]
+    },
+    "式部めぐり": {
+      "readings": [
+        "しきぶめぐり"
+      ]
+    },
+    "弦月藤士郎": {
+      "readings": [
+        "げんづきとうじろう"
+      ]
+    },
+    "律可": {
+      "readings": [
+        "りっか"
+      ]
+    },
+    "後藤真希": {
+      "readings": [
+        "ごとうまき"
+      ],
+      "aliases": [
+        "maki",
+        "后藤真希"
+      ]
+    },
+    "御伽原江良": {
+      "readings": [
+        "おとぎばらえら"
+      ],
+      "parts": [
+        {
+          "text": "御伽原",
+          "readings": [
+            "おとぎばら"
+          ]
+        },
+        {
+          "text": "江良",
+          "readings": [
+            "えら"
+          ]
+        }
+      ]
+    },
+    "御子神琴音": {
+      "readings": [
+        "みこがみことね"
+      ],
+      "aliases": [
+        "御子神ことね"
+      ]
+    },
+    "御庭そと": {
+      "readings": [
+        "おにわそと"
+      ],
+      "aliases": [
+        "御庭"
+      ]
+    },
+    "御影ヤマト": {
+      "readings": [
+        "みかげやまと"
+      ]
+    },
+    "心白てと": {
+      "readings": [
+        "こはくてと"
+      ]
+    },
+    "志麻": {
+      "readings": [
+        "しま"
+      ]
+    },
+    "恋沼ミヤ": {
+      "readings": [
+        "こいぬまみや"
+      ],
+      "aliases": [
+        "coinuma miya"
+      ]
+    },
+    "恭一郎": {
+      "readings": [
+        "きょういちろう"
+      ]
+    },
+    "愛園愛美": {
+      "readings": [
+        "あいぞのまなみ"
+      ],
+      "parts": [
+        {
+          "text": "愛園",
+          "readings": [
+            "あいぞの"
+          ]
+        },
+        {
+          "text": "愛美",
+          "readings": [
+            "まなみ"
+          ]
+        }
+      ]
+    },
+    "戌亥とこ": {
+      "readings": [
+        "いぬいとこ"
+      ]
+    },
+    "戌神ころね": {
+      "readings": [
+        "いぬがみころね"
+      ],
+      "aliases": [
+        "戌神沁音",
+        "ころね"
+      ]
+    },
+    "成瀬凛": {
+      "aliases": [
+        "なるせりん"
+      ]
+    },
+    "成瀬鳴": {
+      "readings": [
+        "なるせなる"
+      ],
+      "parts": [
+        {
+          "text": "成瀬",
+          "readings": [
+            "なるせ"
+          ]
+        },
+        {
+          "text": "鳴",
+          "readings": [
+            "なる"
+          ]
+        }
+      ]
+    },
+    "折咲もしゅ": {
+      "readings": [
+        "おりさきもしゅ"
+      ]
+    },
+    "文野環": {
+      "readings": [
+        "ふみのたまき"
+      ],
+      "parts": [
+        {
+          "text": "文野",
+          "readings": [
+            "ふみの"
+          ]
+        },
+        {
+          "text": "環",
+          "readings": [
+            "たまき"
+          ]
+        }
+      ]
+    },
+    "日ノ隈らん": {
+      "aliases": [
+        "ひのくまらん"
+      ]
+    },
+    "日向まる": {
+      "readings": [
+        "ひなたまる"
+      ]
+    },
+    "日裏クロ": {
+      "readings": [
+        "ひうらくろ"
+      ]
+    },
+    "早乙女ベリー": {
+      "readings": [
+        "さおとめべりー"
+      ]
+    },
+    "早瀬走": {
+      "readings": [
+        "はやせそう"
+      ],
+      "parts": [
+        {
+          "text": "早瀬",
+          "readings": [
+            "はやせ"
+          ]
+        },
+        {
+          "text": "走",
+          "readings": [
+            "そう"
+          ]
+        }
+      ]
+    },
+    "昏昏アリア": {
+      "aliases": [
+        "こんこんありあ"
+      ]
+    },
+    "星導ショウ": {
+      "readings": [
+        "ほしるべしょう"
+      ],
+      "parts": [
+        {
+          "text": "星導",
+          "readings": [
+            "ほしるべ"
+          ]
+        },
+        {
+          "text": "ショウ",
+          "readings": [
+            "しょう"
+          ]
+        }
+      ]
+    },
+    "星川サラ": {
+      "readings": [
+        "ほしかわさら"
+      ]
+    },
+    "星街すいせい": {
+      "readings": [
+        "ほしまちすいせい"
+      ],
+      "aliases": [
+        "星街彗星",
+        "すいせい"
+      ]
+    },
+    "星降あめる": {
+      "readings": [
+        "ほしふりあめる"
+      ]
+    },
+    "春崎エアル": {
+      "readings": [
+        "はるさきえある"
+      ]
+    },
+    "時風まゆら": {
+      "readings": [
+        "ときかぜまゆら"
+      ]
+    },
+    "暁音": {
+      "readings": [
+        "あかね"
+      ]
+    },
+    "月ノ美兎": {
+      "readings": [
+        "つきのみと"
+      ],
+      "parts": [
+        {
+          "text": "月ノ",
+          "readings": [
+            "つきの"
+          ]
+        },
+        {
+          "text": "美兎",
+          "readings": [
+            "みと"
+          ]
+        }
+      ],
+      "aliases": [
+        "月之美兔"
+      ]
+    },
+    "望月ほぐの": {
+      "readings": [
+        "もちづきほぐの"
+      ]
+    },
+    "朝日南アカネ": {
+      "readings": [
+        "あさひなあかね"
+      ]
+    },
+    "木村良平": {
+      "aliases": [
+        "きむらりょうへい"
+      ]
+    },
+    "未知夜": {
+      "readings": [
+        "みちや"
+      ]
+    },
+    "本田翼": {
+      "readings": [
+        "ほんだつばさ"
+      ]
+    },
+    "本間ひまわり": {
+      "readings": [
+        "ほんまひまわり"
+      ],
+      "aliases": [
+        "本间向日葵"
+      ]
+    },
+    "杏乃みはる": {
+      "readings": [
+        "あんのみはる"
+      ]
+    },
+    "杏戸ゆげ": {
+      "readings": [
+        "あんどゆげ"
+      ]
+    },
+    "来栖夏芽": {
+      "readings": [
+        "くるすなつめ"
+      ]
+    },
+    "東堂コハク": {
+      "readings": [
+        "とうどうこはく"
+      ]
+    },
+    "柊ツルギ": {
+      "aliases": [
+        "ひいらぎつるぎ",
+        "ツルギ"
+      ]
+    },
+    "柚原いづみ": {
+      "readings": [
+        "ゆのはらいづみ"
+      ]
+    },
+    "栞葉るり": {
+      "readings": [
+        "しおりはるり"
+      ],
+      "parts": [
+        {
+          "text": "栞葉",
+          "readings": [
+            "しおりは"
+          ]
+        },
+        {
+          "text": "るり",
+          "readings": [
+            "るり"
+          ]
+        }
+      ]
+    },
+    "桜凛月": {
+      "readings": [
+        "さくらりつき"
+      ],
+      "parts": [
+        {
+          "text": "桜",
+          "readings": [
+            "さくら"
+          ]
+        },
+        {
+          "text": "凛月",
+          "readings": [
+            "りつき"
+          ]
+        }
+      ]
+    },
+    "梔子スイ": {
+      "aliases": [
+        "くちなしすい"
+      ]
+    },
+    "森中花咲": {
+      "readings": [
+        "もりなかかざき"
+      ],
+      "parts": [
+        {
+          "text": "森中",
+          "readings": [
+            "もりなか"
+          ]
+        },
+        {
+          "text": "花咲",
+          "readings": [
+            "かざき"
+          ]
+        }
+      ]
+    },
+    "椎名唯華": {
+      "readings": [
+        "しいなゆいか"
+      ],
+      "parts": [
+        {
+          "text": "椎名",
+          "readings": [
+            "しいな"
+          ]
+        },
+        {
+          "text": "唯華",
+          "readings": [
+            "ゆいか"
+          ]
+        }
+      ],
+      "aliases": [
+        "椎名唯华"
+      ]
+    },
+    "榊ネス": {
+      "readings": [
+        "さかきねす"
+      ]
+    },
+    "樋口楓": {
+      "readings": [
+        "ひぐちかえで"
+      ],
+      "aliases": [
+        "樋口枫"
+      ]
+    },
+    "橘ひなの": {
+      "aliases": [
+        "たちばなひなの"
+      ]
+    },
+    "歌広場淳": {
+      "readings": [
+        "うたひろばじゅん"
+      ]
+    },
+    "歌衣メイカ": {
+      "readings": [
+        "うたいめいか"
+      ],
+      "aliases": [
+        "めいか"
+      ]
+    },
+    "水上蒼太": {
+      "readings": [
+        "みずかみそうた"
+      ]
+    },
+    "水月はるか": {
+      "aliases": [
+        "みずきはるか"
+      ]
+    },
+    "水溜りボンド": {
+      "readings": [
+        "みずたまりぼんど"
+      ]
+    },
+    "水無世燐央": {
+      "readings": [
+        "みなせりお"
+      ]
+    },
+    "水無瀬": {
+      "aliases": [
+        "みなせ"
+      ]
+    },
+    "氷乃渚": {
+      "readings": [
+        "ひのなぎさ"
+      ]
+    },
+    "泉朝樹": {
+      "readings": [
+        "いずみともき"
+      ]
+    },
+    "波兎ちゃい": {
+      "aliases": [
+        "はとちゃい"
+      ]
+    },
+    "海夜叉神": {
+      "readings": [
+        "うみやしゃのかみ"
+      ]
+    },
+    "海妹四葉": {
+      "readings": [
+        "うみせよつは"
+      ],
+      "parts": [
+        {
+          "text": "海妹",
+          "readings": [
+            "うみせ"
+          ]
+        },
+        {
+          "text": "四葉",
+          "readings": [
+            "よつは"
+          ]
+        }
+      ]
+    },
+    "清川麗奈": {
+      "aliases": [
+        "きよかわれいな"
+      ]
+    },
+    "渋谷ハジメ": {
+      "readings": [
+        "しぶやはじめ"
+      ]
+    },
+    "渋谷ハル": {
+      "aliases": [
+        "しぶやはる",
+        "ハル"
+      ]
+    },
+    "渚トラウト": {
+      "readings": [
+        "なぎさとらうと"
+      ]
+    },
+    "渡会雲雀": {
+      "readings": [
+        "わたらいひばり"
+      ],
+      "aliases": [
+        "渡会云雀"
+      ]
+    },
+    "渡邊凌磨": {
+      "readings": [
+        "わたなべりょうま"
+      ],
+      "aliases": [
+        "渡辺凌磨"
+      ]
+    },
+    "湊あくあ": {
+      "aliases": [
+        "みなとあくあ",
+        "minato aqua",
+        "aqua",
+        "あくあ"
+      ]
+    },
+    "瀬尾カザリ": {
+      "readings": [
+        "せおかざり"
+      ]
+    },
+    "瀬戸美夜子": {
+      "readings": [
+        "せとみやこ"
+      ],
+      "parts": [
+        {
+          "text": "瀬戸",
+          "readings": [
+            "せと"
+          ]
+        },
+        {
+          "text": "美夜子",
+          "readings": [
+            "みやこ"
+          ]
+        }
+      ]
+    },
+    "火威青": {
+      "readings": [
+        "ひおどしあお"
+      ]
+    },
+    "火狩夜れんま": {
+      "readings": [
+        "かがりやれんま"
+      ]
+    },
+    "灯油": {
+      "aliases": [
+        "とうゆ"
+      ]
+    },
+    "焼きパン": {
+      "readings": [
+        "やきぱん"
+      ]
+    },
+    "犬山たまき": {
+      "readings": [
+        "いぬやまたまき"
+      ],
+      "aliases": [
+        "犬山玉姬",
+        "たまき"
+      ]
+    },
+    "犬養": {
+      "readings": [
+        "いぬかい"
+      ]
+    },
+    "狐白うる": {
+      "aliases": [
+        "こはくうる"
+      ]
+    },
+    "狩野英孝": {
+      "readings": [
+        "かのえいこう"
+      ]
+    },
+    "猫宮ひなた": {
+      "readings": [
+        "ねこみやひなた"
+      ],
+      "aliases": [
+        "猫宫日向",
+        "ひなた"
+      ]
+    },
+    "猫汰つな": {
+      "readings": [
+        "ねこたつな"
+      ]
+    },
+    "猫麦とろろ": {
+      "aliases": [
+        "ねこむぎとろろ"
+      ]
+    },
+    "獅子堂あかり": {
+      "readings": [
+        "ししどうあかり"
+      ],
+      "parts": [
+        {
+          "text": "獅子堂",
+          "readings": [
+            "ししどう"
+          ]
+        },
+        {
+          "text": "あかり",
+          "readings": [
+            "あかり"
+          ]
+        }
+      ]
+    },
+    "獅子神レオナ": {
+      "aliases": [
+        "ししがみれおな",
+        "shishigami leona",
+        "レオナ",
+        "leona"
+      ]
+    },
+    "獅白ぼたん": {
+      "readings": [
+        "ししろぼたん"
+      ],
+      "aliases": [
+        "獅白牡丹",
+        "ぼたん",
+        "狮白牡丹"
+      ]
+    },
+    "環右金": {
+      "readings": [
+        "たまきうこん"
+      ]
+    },
+    "甘城なつき": {
+      "readings": [
+        "あましろなつき"
+      ],
+      "aliases": [
+        "nachoneko"
+      ]
+    },
+    "甘成じゅい": {
+      "readings": [
+        "あまなりじゅい"
+      ]
+    },
+    "甘狼このみ": {
+      "readings": [
+        "あまかみこのみ"
+      ]
+    },
+    "田中一朗": {
+      "aliases": [
+        "たなかいちろう"
+      ]
+    },
+    "田口尚平": {
+      "aliases": [
+        "たぐちしょうへい"
+      ]
+    },
+    "甲斐田晴": {
+      "readings": [
+        "かいだはる"
+      ]
+    },
+    "男虎": {
+      "readings": [
+        "おのとら"
+      ]
+    },
+    "町田ちま": {
+      "readings": [
+        "まちたちま",
+        "まちだちま"
+      ],
+      "parts": [
+        {
+          "text": "町田",
+          "readings": [
+            "まちた"
+          ]
+        },
+        {
+          "text": "ちま",
+          "readings": [
+            "ちま"
+          ]
+        }
+      ]
+    },
+    "番田長助": {
+      "readings": [
+        "ばんだちょうすけ"
+      ]
+    },
+    "登坂淳一": {
+      "readings": [
+        "とさかじゅんいち"
+      ]
+    },
+    "白上フブキ": {
+      "readings": [
+        "しらかみふぶき"
+      ],
+      "aliases": [
+        "白上吹雪"
+      ]
+    },
+    "白河しらせ": {
+      "readings": [
+        "しらかわしらせ"
+      ]
+    },
+    "白波らむね": {
+      "aliases": [
+        "しらなみらむね"
+      ]
+    },
+    "白波瀬ソル": {
+      "readings": [
+        "しらはせそる"
+      ],
+      "aliases": [
+        "shirahase sol"
+      ]
+    },
+    "白那しずく": {
+      "readings": [
+        "しろなしずく"
+      ]
+    },
+    "白雪レイド": {
+      "aliases": [
+        "しらゆきれいど",
+        "shirayuki raid",
+        "raid"
+      ]
+    },
+    "白雪巴": {
+      "readings": [
+        "しらゆきともえ"
+      ]
+    },
+    "百花繚乱": {
+      "readings": [
+        "ひゃっかりょうらん"
+      ]
+    },
+    "相羽ういは": {
+      "readings": [
+        "あいばういは"
+      ]
+    },
+    "矢毒けろる": {
+      "readings": [
+        "やどくけろる"
+      ]
+    },
+    "矢車りね": {
+      "readings": [
+        "やぐるまりね"
+      ]
+    },
+    "石川プロ": {
+      "readings": [
+        "いしかわぷろ"
+      ],
+      "aliases": [
+        "ishikawa pro"
+      ]
+    },
+    "石狩あかり": {
+      "readings": [
+        "いしかりあかり"
+      ]
+    },
+    "石神のぞみ": {
+      "readings": [
+        "いしがみのぞみ"
+      ]
+    },
+    "社築": {
+      "readings": [
+        "やしろきずく"
+      ],
+      "parts": [
+        {
+          "text": "社",
+          "readings": [
+            "やしろ"
+          ]
+        },
+        {
+          "text": "築",
+          "readings": [
+            "きずく"
+          ]
+        }
+      ],
+      "aliases": [
+        "社筑"
+      ]
+    },
+    "神成きゅぴ": {
+      "readings": [
+        "かみなりきゅぴ"
+      ],
+      "aliases": [
+        "kaminari qpi"
+      ]
+    },
+    "神楽めあ": {
+      "readings": [
+        "かぐらめあ"
+      ],
+      "aliases": [
+        "神乐mea",
+        "めあ"
+      ]
+    },
+    "神田笑一": {
+      "readings": [
+        "かんだしょういち"
+      ],
+      "parts": [
+        {
+          "text": "神田",
+          "readings": [
+            "かんだ"
+          ]
+        },
+        {
+          "text": "笑一",
+          "readings": [
+            "しょういち"
+          ]
+        }
+      ]
+    },
+    "神白ななせ": {
+      "readings": [
+        "かみしろななせ"
+      ]
+    },
+    "秋雪こはく": {
+      "readings": [
+        "しゅせつこはく"
+      ],
+      "aliases": [
+        "syusetu kohaku"
+      ]
+    },
+    "稲荷いろは": {
+      "readings": [
+        "いなりいろは"
+      ]
+    },
+    "稲荷くろむ": {
+      "aliases": [
+        "いなりくろむ"
+      ]
+    },
+    "空星きらめ": {
+      "readings": [
+        "そらほしきらめ"
+      ]
+    },
+    "空澄セナ": {
+      "readings": [
+        "あすみせな"
+      ]
+    },
+    "立川": {
+      "readings": [
+        "たちかわ"
+      ]
+    },
+    "立花はる": {
+      "readings": [
+        "たちばなはる"
+      ]
+    },
+    "竜胆尊": {
+      "readings": [
+        "りんどうみこと"
+      ]
+    },
+    "童田明治": {
+      "readings": [
+        "わらべだめいじー"
+      ],
+      "parts": [
+        {
+          "text": "童田",
+          "readings": [
+            "わらべだ"
+          ]
+        },
+        {
+          "text": "明治",
+          "readings": [
+            "めいじー"
+          ]
+        }
+      ]
+    },
+    "笹木咲": {
+      "readings": [
+        "ささきさく"
+      ],
+      "parts": [
+        {
+          "text": "笹木",
+          "readings": [
+            "ささき"
+          ]
+        },
+        {
+          "text": "咲",
+          "readings": [
+            "さく"
+          ]
+        }
+      ],
+      "aliases": [
+        "saku sasaki"
+      ]
+    },
+    "紗樹万咲": {
+      "readings": [
+        "さきまさき"
+      ]
+    },
+    "紡木こかげ": {
+      "readings": [
+        "つむぎこかげ"
+      ]
+    },
+    "紫咲シオン": {
+      "readings": [
+        "むらさきしおん"
+      ],
+      "aliases": [
+        "紫咲詩音",
+        "紫咲诗音",
+        "しおん"
+      ]
+    },
+    "紫宮るな": {
+      "readings": [
+        "しのみやるな"
+      ]
+    },
+    "絲依とい": {
+      "readings": [
+        "いといとい"
+      ]
+    },
+    "緋八マナ": {
+      "readings": [
+        "ひばちまな"
+      ],
+      "parts": [
+        {
+          "text": "緋八",
+          "readings": [
+            "ひばち"
+          ]
+        },
+        {
+          "text": "マナ",
+          "readings": [
+            "まな"
+          ]
+        }
+      ]
+    },
+    "緋崎ガンマ": {
+      "readings": [
+        "ひざきがんま"
+      ],
+      "aliases": [
+        "hizaki gamma"
+      ]
+    },
+    "緋月ゆい": {
+      "readings": [
+        "ひづきゆい"
+      ]
+    },
+    "総師範KSK": {
+      "readings": [
+        "そうしはんksk",
+        "そうしはんけーえすけー"
+      ],
+      "aliases": [
+        "KSK"
+      ]
+    },
+    "緑仙": {
+      "readings": [
+        "りゅーしぇん"
+      ],
+      "aliases": [
+        "绿仙"
+      ]
+    },
+    "美星メイ": {
+      "readings": [
+        "みほしめい"
+      ]
+    },
+    "群青ロマン": {
+      "readings": [
+        "ぐんじょうろまん"
+      ]
+    },
+    "羽汐なゆた": {
+      "aliases": [
+        "うしおなゆた"
+      ]
+    },
+    "羽流鷲りりり": {
+      "readings": [
+        "うるわしりりり"
+      ]
+    },
+    "羽継烏有": {
+      "readings": [
+        "うつぎうゆ"
+      ]
+    },
+    "翔": {
+      "aliases": [
+        "かける"
+      ]
+    },
+    "翠星アスト": {
+      "readings": [
+        "すいせいあすと"
+      ]
+    },
+    "聖ルナティア": {
+      "readings": [
+        "せいるなてぃあ"
+      ],
+      "aliases": [
+        "sei lunatia"
+      ]
+    },
+    "胡桃のあ": {
+      "readings": [
+        "くるみのあ"
+      ],
+      "aliases": [
+        "のあ",
+        "kurumi noah"
+      ]
+    },
+    "舞元啓介": {
+      "readings": [
+        "まいもとけいすけ"
+      ],
+      "parts": [
+        {
+          "text": "舞元",
+          "readings": [
+            "まいもと"
+          ]
+        },
+        {
+          "text": "啓介",
+          "readings": [
+            "けいすけ"
+          ]
+        }
+      ]
+    },
+    "花ノ木まる": {
+      "readings": [
+        "はなのきまる"
+      ]
+    },
+    "花畑チャイカ": {
+      "readings": [
+        "はなばたけちゃいか"
+      ]
+    },
+    "花白ゆるり": {
+      "readings": [
+        "はなしろゆるり"
+      ]
+    },
+    "花籠つばさ": {
+      "readings": [
+        "はなかごつばさ"
+      ]
+    },
+    "花芽すみれ": {
+      "readings": [
+        "かがすみれ"
+      ]
+    },
+    "花芽なずな": {
+      "readings": [
+        "かがなずな"
+      ]
+    },
+    "英リサ": {
+      "aliases": [
+        "はなぶさりさ",
+        "hanabusa lisa"
+      ]
+    },
+    "荒咬オウガ": {
+      "readings": [
+        "あらがみおうが"
+      ]
+    },
+    "莉犬": {
+      "readings": [
+        "りいぬ"
+      ]
+    },
+    "菊地達弘": {
+      "readings": [
+        "きくちたつひろ"
+      ]
+    },
+    "葉": {
+      "readings": [
+        "よう"
+      ],
+      "aliases": [
+        "Yoh"
+      ]
+    },
+    "葉加瀬冬雪": {
+      "readings": [
+        "はかせふゆき"
+      ],
+      "parts": [
+        {
+          "text": "葉加瀬",
+          "readings": [
+            "はかせ"
+          ]
+        },
+        {
+          "text": "冬雪",
+          "readings": [
+            "ふゆき"
+          ]
+        }
+      ]
+    },
+    "葉山舞鈴": {
+      "readings": [
+        "はやままりん"
+      ],
+      "parts": [
+        {
+          "text": "葉山",
+          "readings": [
+            "はやま"
+          ]
+        },
+        {
+          "text": "舞鈴",
+          "readings": [
+            "まりん"
+          ]
+        }
+      ]
+    },
+    "葛谷りん": {
+      "readings": [
+        "くずやりん"
+      ]
+    },
+    "薬師寺メイ": {
+      "readings": [
+        "やくしじめい"
+      ]
+    },
+    "藍坂しう": {
+      "readings": [
+        "あいさかしう"
+      ]
+    },
+    "藍沢エマ": {
+      "readings": [
+        "あいざわえま"
+      ]
+    },
+    "虹深ぬふ": {
+      "readings": [
+        "にじぷかぬふ"
+      ],
+      "aliases": [
+        "nijipuka nuhu",
+        "虹深°ぬふ"
+      ]
+    },
+    "蛇足": {
+      "readings": [
+        "だそく"
+      ]
+    },
+    "蜜言": {
+      "readings": [
+        "みこと"
+      ]
+    },
+    "蝶屋はなび": {
+      "aliases": [
+        "ちょうやはなび"
+      ]
+    },
+    "行弘賢": {
+      "readings": [
+        "ゆくひろけん"
+      ]
+    },
+    "西園チグサ": {
+      "readings": [
+        "にしぞのちぐさ"
+      ]
+    },
+    "西村歩乃果": {
+      "readings": [
+        "にしむらほのか"
+      ]
+    },
+    "言ノ葉みくろ": {
+      "readings": [
+        "ことのはみくろ"
+      ]
+    },
+    "象先輩": {
+      "aliases": [
+        "ぞうせんぱい",
+        "象"
+      ]
+    },
+    "貴島明日香": {
+      "readings": [
+        "きじまあすか"
+      ]
+    },
+    "赤名": {
+      "readings": [
+        "あかな"
+      ]
+    },
+    "赤坂アカ": {
+      "readings": [
+        "あかさかあか"
+      ],
+      "aliases": [
+        "赤坂明"
+      ]
+    },
+    "赤城ウェン": {
+      "readings": [
+        "あかぎうぇん"
+      ]
+    },
+    "赤彩みあ": {
+      "readings": [
+        "あかいろみあ"
+      ]
+    },
+    "赤羽葉子": {
+      "readings": [
+        "あかばねようこ"
+      ],
+      "aliases": [
+        "赤羽叶子"
+      ]
+    },
+    "赤見かるび": {
+      "aliases": [
+        "あかみかるび",
+        "かるび"
+      ]
+    },
+    "赤髪のとも": {
+      "aliases": [
+        "あかがみのとも"
+      ]
+    },
+    "轟京子": {
+      "readings": [
+        "とどろききょうこ"
+      ]
+    },
+    "遊禅ウラト": {
+      "readings": [
+        "ゆうぜんうらと"
+      ]
+    },
+    "遊間ユーゴ": {
+      "readings": [
+        "あすまゆーご"
+      ],
+      "aliases": [
+        "yugo asuma"
+      ]
+    },
+    "那和ツムグ": {
+      "readings": [
+        "なわつむぐ"
+      ]
+    },
+    "郡道美玲": {
+      "readings": [
+        "ぐんどうみれい"
+      ],
+      "parts": [
+        {
+          "text": "郡道",
+          "readings": [
+            "ぐんどう"
+          ]
+        },
+        {
+          "text": "美玲",
+          "readings": [
+            "みれい"
+          ]
+        }
+      ]
+    },
+    "都築拓紀": {
+      "readings": [
+        "つづきひろき"
+      ]
+    },
+    "酒寄颯馬": {
+      "readings": [
+        "さかよりそうま"
+      ],
+      "parts": [
+        {
+          "text": "酒寄",
+          "readings": [
+            "さかより"
+          ]
+        },
+        {
+          "text": "颯馬",
+          "readings": [
+            "そうま"
+          ]
+        }
+      ]
+    },
+    "鈴原るる": {
+      "readings": [
+        "すずはらるる"
+      ]
+    },
+    "鈴木ノリアキ": {
+      "aliases": [
+        "すずきのりあき"
+      ]
+    },
+    "鈴木勝": {
+      "readings": [
+        "すずきまさる"
+      ]
+    },
+    "鈴鹿詩子": {
+      "readings": [
+        "すずかうたこ"
+      ],
+      "parts": [
+        {
+          "text": "鈴鹿",
+          "readings": [
+            "すずか"
+          ]
+        },
+        {
+          "text": "詩子",
+          "readings": [
+            "うたこ"
+          ]
+        }
+      ]
+    },
+    "鉄塔": {
+      "readings": [
+        "てっとう"
+      ]
+    },
+    "銀城サイネ": {
+      "readings": [
+        "ぎんじょうさいね"
+      ]
+    },
+    "鏑木ろこ": {
+      "readings": [
+        "かぶらきろこ"
+      ],
+      "parts": [
+        {
+          "text": "鏑木",
+          "readings": [
+            "かぶらき"
+          ]
+        },
+        {
+          "text": "ろこ",
+          "readings": [
+            "ろこ"
+          ]
+        }
+      ]
+    },
+    "長尾景": {
+      "readings": [
+        "ながおけい"
+      ]
+    },
+    "間宮康弘": {
+      "readings": [
+        "まみややすひろ"
+      ]
+    },
+    "関優太": {
+      "aliases": [
+        "StylishNoob",
+        "スタヌ",
+        "スタイリッシュヌーブ",
+        "seki yuta",
+        "せきゆうた",
+        "yuta",
+        "ゆうた"
+      ]
+    },
+    "関口メンディー": {
+      "readings": [
+        "せきぐちめんでぃー"
+      ],
+      "aliases": [
+        "関口メンディ",
+        "sekiguchi mendy",
+        "sekiguchi mandy"
+      ]
+    },
+    "闇夜乃モルル": {
+      "readings": [
+        "やみよのもるる"
+      ],
+      "parts": [
+        {
+          "text": "闇夜乃",
+          "readings": [
+            "やみよの"
+          ]
+        },
+        {
+          "text": "モルル",
+          "readings": [
+            "もるる"
+          ]
+        }
+      ]
+    },
+    "雨夜リズ": {
+      "readings": [
+        "あまよりず"
+      ],
+      "aliases": [
+        "amayo liz"
+      ]
+    },
+    "雨森小夜": {
+      "readings": [
+        "あまもりさよ",
+        "あめもりさよ"
+      ],
+      "parts": [
+        {
+          "text": "雨森",
+          "readings": [
+            "あめもり",
+            "あまもり"
+          ]
+        },
+        {
+          "text": "小夜",
+          "readings": [
+            "さよ"
+          ]
+        }
+      ]
+    },
+    "雪城眞尋": {
+      "readings": [
+        "ゆきしろまひろ"
+      ],
+      "parts": [
+        {
+          "text": "雪城",
+          "readings": [
+            "ゆきしろ"
+          ]
+        },
+        {
+          "text": "眞尋",
+          "readings": [
+            "まひろ"
+          ]
+        }
+      ]
+    },
+    "雪汝": {
+      "readings": [
+        "せつな"
+      ]
+    },
+    "電脳少女シロ": {
+      "aliases": [
+        "でんのうしょうじょしろ",
+        "シロ"
+      ]
+    },
+    "青桐エイト": {
+      "readings": [
+        "あおぎりえいと"
+      ]
+    },
+    "静凛": {
+      "readings": [
+        "しずかりん"
+      ],
+      "parts": [
+        {
+          "text": "静",
+          "readings": [
+            "しずか"
+          ]
+        },
+        {
+          "text": "凛",
+          "readings": [
+            "りん"
+          ]
+        }
+      ]
+    },
+    "須田泰生": {
+      "readings": [
+        "すだたいき"
+      ]
+    },
+    "風宮まつり": {
+      "readings": [
+        "かざみやまつり",
+        "かぜみやまつり"
+      ]
+    },
+    "風楽奏斗": {
+      "readings": [
+        "ふうらかなと"
+      ]
+    },
+    "風見くく": {
+      "readings": [
+        "かざみくく"
+      ]
+    },
+    "飛良ひかり": {
+      "readings": [
+        "ひらひかり"
+      ]
+    },
+    "飴乃ももか": {
+      "readings": [
+        "あめのももか"
+      ]
+    },
+    "高井瑛子": {
+      "readings": [
+        "たかいえいこ"
+      ]
+    },
+    "高木": {
+      "aliases": [
+        "たかぎ"
+      ]
+    },
+    "高槻りつ": {
+      "readings": [
+        "たかつきりつ"
+      ]
+    },
+    "高細工さとり": {
+      "readings": [
+        "たかざいくさとり"
+      ]
+    },
+    "髙橋ひかる": {
+      "readings": [
+        "たかはしひかる"
+      ],
+      "aliases": [
+        "高橋ひかる",
+        "高桥光"
+      ]
+    },
+    "鬱先生": {
+      "readings": [
+        "うつせんせい"
+      ]
+    },
+    "鬼ヶ谷テン": {
+      "readings": [
+        "おにがやてん"
+      ]
+    },
+    "鬼多見アユム": {
+      "readings": [
+        "きたみあゆむ"
+      ]
+    },
+    "鬼灯わらべ": {
+      "readings": [
+        "ほおずきわらべ"
+      ]
+    },
+    "魁星": {
+      "readings": [
+        "かいせい"
+      ]
+    },
+    "魔使マオ": {
+      "readings": [
+        "まつかいまお"
+      ],
+      "parts": [
+        {
+          "text": "魔使",
+          "readings": [
+            "まつかい"
+          ]
+        },
+        {
+          "text": "マオ",
+          "readings": [
+            "まお"
+          ]
+        }
+      ]
+    },
+    "魔界ノりりむ": {
+      "readings": [
+        "まかいのりりむ"
+      ],
+      "parts": [
+        {
+          "text": "魔界ノ",
+          "readings": [
+            "まかいの"
+          ]
+        },
+        {
+          "text": "りりむ",
+          "readings": [
+            "りりむ"
+          ]
+        }
+      ],
+      "aliases": [
+        "魔界之莉莉姆"
+      ]
+    },
+    "鳴子ライチ": {
+      "readings": [
+        "なるこらいち"
+      ]
+    },
+    "鴉紋ゆうく": {
+      "readings": [
+        "あもんゆうく"
+      ]
+    },
+    "鷹宮リオン": {
+      "readings": [
+        "たかみやりおん"
+      ],
+      "parts": [
+        {
+          "text": "鷹宮",
+          "readings": [
+            "たかみや"
+          ]
+        },
+        {
+          "text": "リオン",
+          "readings": [
+            "りおん"
+          ]
+        }
+      ],
+      "aliases": [
+        "鹰宫莉音"
+      ]
+    },
+    "鹿乃": {
+      "readings": [
+        "かの"
+      ]
+    },
+    "麻倉シノ": {
+      "readings": [
+        "あさくらしの"
+      ]
+    },
+    "黄身": {
+      "readings": [
+        "きみ"
+      ]
+    },
+    "黒井しば": {
+      "readings": [
+        "くろいしば"
+      ]
+    },
+    "黒川セント": {
+      "readings": [
+        "くろかわせんと"
+      ]
+    },
+    "黒炭酸": {
+      "readings": [
+        "くろたんさん"
+      ]
+    },
+    "黛灰": {
+      "readings": [
+        "まゆずみかい"
+      ],
+      "parts": [
+        {
+          "text": "黛",
+          "readings": [
+            "まゆずみ"
+          ]
+        },
+        {
+          "text": "灰",
+          "readings": [
+            "かい"
+          ]
+        }
+      ]
+    },
+    "龍巻ちせ": {
+      "aliases": [
+        "たつまきちせ"
+      ]
+    },
+    "ＴａｉZi": {
+      "readings": [
+        "たいじ"
+      ]
+    }
+  },
+  "games": {
+    "1-2-Switch": {
+      "aliases": [
+        "ワンツースイッチ"
+      ]
+    },
+    "3D": {
+      "aliases": [
+        "三维",
+        "すりーでぃー"
+      ]
+    },
+    "3Dでバトル": {
+      "aliases": [
+        "3D对战",
+        "3D battle"
+      ]
+    },
+    "7 Days to Die": {
+      "aliases": [
+        "7DTD",
+        "セブンデイズトゥダイ",
+        "七日杀"
+      ]
+    },
+    "8番出口": {
+      "aliases": [
+        "8号出口",
+        "The Exit 8"
+      ]
+    },
+    "A Dance of Fire And Ice": {
+      "aliases": [
+        "ADOFAI",
+        "冰与火之舞",
+        "冰火之舞"
+      ]
+    },
+    "A WAY OUT": {
+      "aliases": [
+        "アウェイアウト",
+        "逃出生天"
+      ]
+    },
+    "AFK：ジャーニー": {
+      "aliases": [
+        "AFK Journey",
+        "剑与远征：启程"
+      ]
+    },
+    "ANTHEM": {
+      "aliases": [
+        "アンセム",
+        "圣歌"
+      ]
+    },
+    "ARC Raiders": {
+      "aliases": [
+        "アークレイダース",
+        "ARC突袭者"
+      ]
+    },
+    "ATLAS": {
+      "aliases": [
+        "アトラス",
+        "阿特拉斯"
+      ]
+    },
+    "Absolver": {
+      "aliases": [
+        "アブソルバー",
+        "赦免者"
+      ]
+    },
+    "Age of Empires IV": {
+      "aliases": [
+        "AoE4",
+        "エイジオブエンパイア4",
+        "帝国时代4",
+        "世紀帝國4",
+        "Age of Empires 4"
+      ]
+    },
+    "Among Us": {
+      "aliases": [
+        "アモングアス",
+        "太空狼人杀",
+        "太空杀",
+        "内鬼",
+        "あもあす"
+      ]
+    },
+    "Among the sleep": {
+      "aliases": [
+        "Among the Sleep",
+        "アモングザスリープ"
+      ]
+    },
+    "AmongUs3D": {
+      "exactOnly": true,
+      "aliases": [
+        "アモングアス3D",
+        "太空狼人杀3D"
+      ]
+    },
+    "Ancestors: The Humankind Odyssey": {
+      "aliases": [
+        "Ancestors",
+        "アンセストラーズ",
+        "先祖：人类奥德赛"
+      ]
+    },
+    "Apex Legends": {
+      "aliases": [
+        "APEX",
+        "エペ",
+        "エイペックス",
+        "アペックス",
+        "エーペックス",
+        "エーペックスレジェンズ",
+        "APEX英雄"
+      ]
+    },
+    "Apex Legends Mobile": {
+      "exactOnly": true,
+      "aliases": [
+        "エペモバイル",
+        "エイペックスモバイル",
+        "Apexモバイル",
+        "APEX英雄手游",
+        "Apex英雄移动版"
+      ]
+    },
+    "Arena Breakout": {
+      "aliases": [
+        "アリーナブレイクアウト",
+        "暗区突围",
+        "Arena Breakout"
+      ]
+    },
+    "Ark: Survival Evolved": {
+      "aliases": [
+        "ARK",
+        "アーク",
+        "方舟生存进化"
+      ]
+    },
+    "BLACK SURVIVAL": {
+      "aliases": [
+        "ブラックサバイバル",
+        "黑色幸存者"
+      ]
+    },
+    "BOMBANANA!": {
+      "aliases": [
+        "ボンバナナ"
+      ]
+    },
+    "Back 4 Blood": {
+      "aliases": [
+        "B4B",
+        "喋血复仇"
+      ]
+    },
+    "Battlefield 6 REDSEC": {
+      "aliases": [
+        "Battlefield 6",
+        "BF6",
+        "战地6",
+        "戰地風雲6",
+        "Battlefield REDSEC"
+      ]
+    },
+    "Biped": {
+      "aliases": [
+        "バイペッド",
+        "只只大冒险"
+      ]
+    },
+    "Blazing Sails": {
+      "aliases": [
+        "ブレイジングセイルズ",
+        "烈焰战舰"
+      ]
+    },
+    "Borderlands3": {
+      "aliases": [
+        "ボーダーランズ3",
+        "无主之地3"
+      ]
+    },
+    "Circle Empires Rivals": {
+      "aliases": [
+        "サークルエンパイアーズ ライバルズ",
+        "环形帝国竞争者"
+      ]
+    },
+    "Civilization VI": {
+      "aliases": [
+        "Civ6",
+        "シヴィライゼーション6",
+        "文明6",
+        "文明VI",
+        "Sid Meier's Civilization VI",
+        "Civilization 6"
+      ]
+    },
+    "Civilization VII": {
+      "exactOnly": true,
+      "aliases": [
+        "Sid Meier's Civilization VII",
+        "Civ7",
+        "シヴィライゼーション7",
+        "文明7",
+        "文明VII",
+        "Civilization 7"
+      ]
+    },
+    "Clandestine": {
+      "aliases": [
+        "クランデスティン"
+      ]
+    },
+    "CoD:BO2": {
+      "aliases": [
+        "BO2",
+        "使命召唤 黑色行动2",
+        "決勝時刻 黑色行動2",
+        "Call of Duty Black Ops 2"
+      ]
+    },
+    "CoD:BO4": {
+      "aliases": [
+        "BO4",
+        "使命召唤 黑色行动4",
+        "決勝時刻 黑色行動4",
+        "Call of Duty Black Ops 4"
+      ]
+    },
+    "CoD:BOCW": {
+      "aliases": [
+        "BOCW",
+        "使命召唤 黑色行动冷战",
+        "決勝時刻 黑色行動冷戰",
+        "Call of Duty Black Ops Cold War"
+      ]
+    },
+    "CoD:MW": {
+      "aliases": [
+        "MW",
+        "使命召唤 现代战争",
+        "決勝時刻 現代戰爭",
+        "Call of Duty Modern Warfare"
+      ]
+    },
+    "CoD:MW2": {
+      "exactOnly": true,
+      "aliases": [
+        "MW2",
+        "使命召唤 现代战争2",
+        "決勝時刻 現代戰爭2",
+        "Call of Duty Modern Warfare 2"
+      ]
+    },
+    "CoD:V": {
+      "aliases": [
+        "COD Vanguard",
+        "Vanguard",
+        "使命召唤 先锋",
+        "決勝時刻 先鋒",
+        "Call of Duty Vanguard"
+      ]
+    },
+    "CoD:WARZONE": {
+      "aliases": [
+        "WARZONE",
+        "使命召唤 战区",
+        "決勝時刻 戰區",
+        "Call of Duty Warzone"
+      ]
+    },
+    "Conqueror's Blade": {
+      "aliases": [
+        "コンファラーズブレイド",
+        "战意"
+      ]
+    },
+    "Content Warning": {
+      "aliases": [
+        "コンテントワーニング",
+        "内容警告"
+      ]
+    },
+    "Cooking Simulator": {
+      "aliases": [
+        "クッキングシミュレーター",
+        "料理模拟器",
+        "Cooking Simulator"
+      ]
+    },
+    "Cult of the Lamb": {
+      "aliases": [
+        "ラム教",
+        "咩咩启示录"
+      ]
+    },
+    "DARK SOULS Ⅲ": {
+      "aliases": [
+        "ダークソウル3",
+        "ダークソウルIII",
+        "黑暗之魂3",
+        "黑暗靈魂3",
+        "Dark Souls 3",
+        "Dark Souls III",
+        "DS3"
+      ]
+    },
+    "DAYZ": {
+      "aliases": [
+        "デイズ",
+        "僵尸末日"
+      ]
+    },
+    "DEATH STRANDING": {
+      "aliases": [
+        "デススト",
+        "デス・ストランディング",
+        "死亡搁浅",
+        "死亡擱淺"
+      ]
+    },
+    "DEMON WORK WALK": {
+      "aliases": [
+        "デーモンワークウォーク"
+      ]
+    },
+    "Dark and Darker": {
+      "aliases": [
+        "ダークアンドダーカー",
+        "越来越黑暗"
+      ]
+    },
+    "Dead by Daylight": {
+      "aliases": [
+        "DBD",
+        "デドバイ",
+        "デッドバイデイライト",
+        "黎明杀机",
+        "黎明死線"
+      ]
+    },
+    "Deadlock": {
+      "aliases": [
+        "デッドロック",
+        "死锁"
+      ]
+    },
+    "Deep Rock Galactic": {
+      "aliases": [
+        "DRG",
+        "ディープロックギャラクティック",
+        "深岩银河",
+        "Deep Rock Galactic"
+      ]
+    },
+    "Detroit Become Human": {
+      "aliases": [
+        "デトロイト ビカム ヒューマン",
+        "底特律：化身为人",
+        "底特律：變人"
+      ]
+    },
+    "Diablo IV": {
+      "aliases": [
+        "ディアブロ4",
+        "暗黑破坏神4",
+        "暗黑破壞神4",
+        "Diablo 4"
+      ]
+    },
+    "Dota Auto Chess": {
+      "aliases": [
+        "DAC",
+        "ドタオートチェス",
+        "ドータオートチェス",
+        "刀塔自走棋"
+      ]
+    },
+    "ELDEN RING": {
+      "aliases": [
+        "エルデンリング",
+        "エルデン",
+        "艾尔登法环",
+        "艾爾登法環",
+        "老头环"
+      ]
+    },
+    "ELDEN RING NIGHTREIGN": {
+      "exactOnly": true,
+      "aliases": [
+        "エルデンリング ナイトレイン",
+        "エルデンリングナイトレイン",
+        "ナイトレイン",
+        "黑夜君临",
+        "黑夜君臨",
+        "nightreign"
+      ]
+    },
+    "Echoes of Aincrad": {
+      "aliases": [
+        "エコーズ・オブ・アインクラッド",
+        "刀剑神域 艾恩葛朗特回响"
+      ]
+    },
+    "Eggy Party": {
+      "aliases": [
+        "エッグパーティー",
+        "蛋仔派对",
+        "蛋仔派對"
+      ]
+    },
+    "Escape from Tarkov": {
+      "aliases": [
+        "EFT",
+        "タルコフ",
+        "逃离塔科夫",
+        "逃離塔科夫"
+      ]
+    },
+    "Eternal Return": {
+      "aliases": [
+        "エターナルリターン",
+        "エタリタ",
+        "永恒轮回",
+        "永恆輪迴"
+      ]
+    },
+    "Eternal Return: Black Survival": {
+      "exactOnly": true,
+      "aliases": [
+        "エターナルリターン ブラックサバイバル",
+        "永恒轮回 黑色幸存者"
+      ]
+    },
+    "FAITH": {
+      "aliases": [
+        "フェイス"
+      ]
+    },
+    "FEIGN": {
+      "aliases": [
+        "フェイン"
+      ]
+    },
+    "FIFA 22": {
+      "aliases": [
+        "FIFA",
+        "EA Sports FIFA 22"
+      ]
+    },
+    "FIFA 23": {
+      "aliases": [
+        "FIFA",
+        "EA Sports FIFA 23"
+      ]
+    },
+    "Fall Guys": {
+      "aliases": [
+        "フォールガイズ",
+        "糖豆人"
+      ]
+    },
+    "Fallout 76": {
+      "aliases": [
+        "FO76",
+        "フォールアウト76",
+        "辐射76"
+      ]
+    },
+    "Final Fantasy VII: The First Soldier": {
+      "aliases": [
+        "FF7FS",
+        "ファイナルファンタジーVII ザ ファーストソルジャー",
+        "最终幻想7第一战士"
+      ]
+    },
+    "Five Nights at Freddy's": {
+      "aliases": [
+        "FNAF",
+        "ファイブナイツアットフレディーズ",
+        "玩具熊的五夜后宫"
+      ]
+    },
+    "Fortnite": {
+      "aliases": [
+        "フォートナイト",
+        "堡垒之夜",
+        "要塞之夜",
+        "ふぉとな"
+      ]
+    },
+    "FragPunk": {
+      "aliases": [
+        "フラグパンク",
+        "界外狂潮"
+      ]
+    },
+    "G-SHOCK紹介": {
+      "aliases": [
+        "G-SHOCK",
+        "G-SHOCK介绍"
+      ]
+    },
+    "GOOSE GOOSE DUCK": {
+      "aliases": [
+        "グースグースダック",
+        "Goose Goose Duck",
+        "鹅鸭杀",
+        "鵝鴨殺"
+      ]
+    },
+    "Gang Beasts": {
+      "aliases": [
+        "ギャングビースト",
+        "基佬大乱斗"
+      ]
+    },
+    "Gartic Phone": {
+      "aliases": [
+        "ガーティックフォン",
+        "你画我猜电话"
+      ]
+    },
+    "Gran Turismo 7": {
+      "aliases": [
+        "GT7",
+        "グランツーリスモ7",
+        "跑车浪漫旅7",
+        "跑車浪漫旅7"
+      ]
+    },
+    "Grand Theft Auto V": {
+      "aliases": [
+        "グランド・セフト・オートV",
+        "GTA5",
+        "GTAV",
+        "GTA",
+        "侠盗猎车手5",
+        "俠盜獵車手5",
+        "グランドセフトオート5",
+        "侠盗飞车5",
+        "俠盜獵車手V",
+        "侠盗猎车手V",
+        "侠盗猎车5"
+      ]
+    },
+    "Green Hell": {
+      "aliases": [
+        "グリーンヘル",
+        "绿色地狱",
+        "Green Hell"
+      ]
+    },
+    "Gundam Evolution": {
+      "aliases": [
+        "ガンダムエボリューション",
+        "ガンエボ",
+        "高达进化",
+        "Venture"
+      ]
+    },
+    "HELLDIVERS 2": {
+      "aliases": [
+        "ヘルダイバーズ2",
+        "绝地潜兵2",
+        "絕地戰兵2"
+      ]
+    },
+    "Hacktag": {
+      "aliases": [
+        "ハックタグ"
+      ]
+    },
+    "Hell Let Loose": {
+      "aliases": [
+        "ヘルレットルース",
+        "人间地狱",
+        "Hell Let Loose"
+      ]
+    },
+    "Highguard": {
+      "aliases": [
+        "ハイガード"
+      ]
+    },
+    "Hogwarts Legacy": {
+      "aliases": [
+        "ホグワーツレガシー",
+        "霍格沃茨之遗",
+        "霍格華茲的傳承"
+      ]
+    },
+    "Hunt: Showdown": {
+      "aliases": [
+        "ハントショーダウン",
+        "猎杀：对决"
+      ]
+    },
+    "Hyper Scape": {
+      "aliases": [
+        "ハイパースケープ",
+        "超猎都市"
+      ]
+    },
+    "Icarus": {
+      "aliases": [
+        "イカロス",
+        "翼星求生"
+      ]
+    },
+    "IdentityV": {
+      "aliases": [
+        "第五人格",
+        "アイデンティティV"
+      ]
+    },
+    "Idol Manager": {
+      "aliases": [
+        "アイドルマネージャー",
+        "偶像经纪人"
+      ]
+    },
+    "ItTakesTwo": {
+      "aliases": [
+        "イットテイクスツー",
+        "双人成行"
+      ]
+    },
+    "Japanese Ramen Simulator": {
+      "aliases": [
+        "ラーメンシミュレーター",
+        "拉面模拟器"
+      ]
+    },
+    "Keep Digging": {
+      "aliases": [
+        "キープディギング",
+        "Keep Digging",
+        "继续挖掘"
+      ]
+    },
+    "LJL観戦": {
+      "aliases": [
+        "LJL",
+        "LJL观战"
+      ]
+    },
+    "League of Legends": {
+      "aliases": [
+        "LOL",
+        "英雄联盟",
+        "英雄聯盟",
+        "リーグ・オブ・レジェンド",
+        "league",
+        "撸啊撸",
+        "リーグオブレジェンズ"
+      ]
+    },
+    "Left 4 Dead 2": {
+      "aliases": [
+        "L4D2",
+        "求生之路2",
+        "惡靈勢力2"
+      ]
+    },
+    "Lethal Company": {
+      "aliases": [
+        "リーサルカンパニー",
+        "致命公司"
+      ]
+    },
+    "METAL GEAR SOLID Δ": {
+      "aliases": [
+        "MGS Δ",
+        "メタルギアソリッド デルタ",
+        "合金装备 Delta",
+        "Metal Gear Solid Delta"
+      ]
+    },
+    "MIMESIS": {
+      "aliases": [
+        "ミメシス",
+        "拟态"
+      ]
+    },
+    "MORDHAU": {
+      "aliases": [
+        "モルデハウ",
+        "雷霆一击"
+      ]
+    },
+    "Marathon": {
+      "aliases": [
+        "マラソン",
+        "马拉松"
+      ]
+    },
+    "Marvel Rivals": {
+      "aliases": [
+        "マーベルライバルズ",
+        "漫威争锋",
+        "漫威爭鋒"
+      ]
+    },
+    "Mecha BREAK": {
+      "aliases": [
+        "メカブレイク",
+        "解限机"
+      ]
+    },
+    "Minecraft": {
+      "aliases": [
+        "マイクラ",
+        "マインクラフト",
+        "我的世界",
+        "當個創世神",
+        "mc",
+        "麦块",
+        "麥塊"
+      ]
+    },
+    "Minecraft Dungeons": {
+      "exactOnly": true,
+      "aliases": [
+        "マインクラフトダンジョンズ",
+        "我的世界地下城"
+      ]
+    },
+    "Murderous Pursuits": {
+      "aliases": [
+        "マーダラスパシューツ",
+        "Murderous Pursuits"
+      ]
+    },
+    "NARAKA: BLADEPOINT": {
+      "aliases": [
+        "NARAKA",
+        "永劫无间",
+        "永劫無間"
+      ]
+    },
+    "NTE: Neverness to Everness": {
+      "aliases": [
+        "NTE",
+        "Neverness to Everness",
+        "异环",
+        "異環"
+      ]
+    },
+    "No, I'm not a Human": {
+      "aliases": [
+        "我不是人类"
+      ]
+    },
+    "ONE PIECE バウンティラッシュ": {
+      "aliases": [
+        "バウンティラッシュ",
+        "海贼王 赏金猎人",
+        "航海王 赏金猎人对决",
+        "One Piece Bounty Rush"
+      ]
+    },
+    "Omega Strikers": {
+      "aliases": [
+        "オメガストライカーズ",
+        "欧米茄前锋"
+      ]
+    },
+    "Overcooked2": {
+      "aliases": [
+        "オーバークック2",
+        "オバクック2",
+        "胡闹厨房2"
+      ]
+    },
+    "Overwatch2": {
+      "exactOnly": true,
+      "aliases": [
+        "オーバーウォッチ2",
+        "OW2",
+        "守望先锋2",
+        "鬥陣特攻2",
+        "守望先锋归来"
+      ]
+    },
+    "PEAK": {
+      "aliases": [
+        "ピーク",
+        "攀登",
+        "峰顶"
+      ]
+    },
+    "PUBG": {
+      "aliases": [
+        "パブジー",
+        "绝地求生",
+        "絕地求生",
+        "playerunknown's battlegrounds",
+        "吃鸡",
+        "绝地求生大逃杀"
+      ]
+    },
+    "PUBG MOBILE": {
+      "exactOnly": true,
+      "aliases": [
+        "PUBGモバイル",
+        "絕地求生M",
+        "绝地求生M",
+        "绝地求生手游"
+      ]
+    },
+    "Paddle Paddle Paddle": {
+      "aliases": [
+        "パドルパドルパドル",
+        "划桨划桨划桨"
+      ]
+    },
+    "PanicQube": {
+      "aliases": [
+        "パニックキューブ",
+        "Panic Cube"
+      ]
+    },
+    "Papers, Please": {
+      "aliases": [
+        "ペーパーズ プリーズ",
+        "请出示证件"
+      ]
+    },
+    "Party Animals": {
+      "aliases": [
+        "パーティーアニマルズ",
+        "猛兽派对",
+        "猛獸派對"
+      ]
+    },
+    "Path of Exile 2": {
+      "aliases": [
+        "PoE2",
+        "パスオブエグザイル2",
+        "流放之路2"
+      ]
+    },
+    "Pokémon LEGENDS アルセウス": {
+      "aliases": [
+        "ポケモン",
+        "ポケモンレジェンズアルセウス",
+        "Pokemon LEGENDS アルセウス",
+        "宝可梦",
+        "寶可夢",
+        "宝可梦传说阿尔宙斯",
+        "寶可夢傳說阿爾宙斯",
+        "Pokemon Legends Arceus"
+      ]
+    },
+    "Pokémon TCG Online": {
+      "aliases": [
+        "PTCGO",
+        "Pokemon TCG Online",
+        "ポケモンTCGオンライン",
+        "宝可梦TCG Online"
+      ]
+    },
+    "Police Stories": {
+      "aliases": [
+        "ポリスストーリーズ",
+        "警察故事"
+      ]
+    },
+    "Pop'nツインビー": {
+      "aliases": [
+        "Pop'n TwinBee",
+        "ツインビー",
+        "兵蜂"
+      ]
+    },
+    "Project Winter": {
+      "aliases": [
+        "プロジェクトウィンター",
+        "冬日计划"
+      ]
+    },
+    "Pummel Party": {
+      "aliases": [
+        "パメルパーティー",
+        "揍击派对"
+      ]
+    },
+    "Q": {
+      "aliases": [
+        "キュー"
+      ]
+    },
+    "R.E.P.O.": {
+      "aliases": [
+        "リポ",
+        "回收公司"
+      ]
+    },
+    "RPGツクール": {
+      "aliases": [
+        "RPG Maker",
+        "RPG制作大师"
+      ]
+    },
+    "Rabbit and Steel": {
+      "aliases": [
+        "ラビットアンドスチール",
+        "Rabbit and Steel",
+        "兔子与钢铁"
+      ]
+    },
+    "Rematch": {
+      "aliases": [
+        "リマッチ"
+      ]
+    },
+    "Remnant: From the Ashes": {
+      "aliases": [
+        "リムナント",
+        "遗迹：灰烬重生"
+      ]
+    },
+    "Rust": {
+      "aliases": [
+        "ラスト",
+        "腐蚀",
+        "腐蝕"
+      ]
+    },
+    "SCUM": {
+      "aliases": [
+        "スカム",
+        "人渣"
+      ]
+    },
+    "SEGA STREAMING THEATER SONIC EDITION": {
+      "aliases": [
+        "SEGA STREAMING THEATER",
+        "ソニック"
+      ]
+    },
+    "SEKIRO": {
+      "aliases": [
+        "隻狼",
+        "只狼",
+        "せきろ",
+        "Sekiro Shadows Die Twice"
+      ]
+    },
+    "STRINOVA": {
+      "aliases": [
+        "ストリノヴァ",
+        "卡拉彼丘"
+      ]
+    },
+    "Second Extinction": {
+      "aliases": [
+        "セカンドエクスティンクション",
+        "二次灭绝"
+      ]
+    },
+    "Shadowverse": {
+      "aliases": [
+        "シャドバ",
+        "影之诗",
+        "闇影詩章"
+      ]
+    },
+    "Shadowverse: Worlds Beyond": {
+      "exactOnly": true,
+      "aliases": [
+        "シャドバWB",
+        " Worlds Beyond",
+        "影之诗 Worlds Beyond",
+        "闇影詩章WB",
+        "影之诗超凡世界",
+        "影之诗世界之遥"
+      ]
+    },
+    "Slay the Spire 2": {
+      "aliases": [
+        "スレイザスパイア2",
+        "杀戮尖塔2"
+      ]
+    },
+    "Splatoon3": {
+      "aliases": [
+        "スプラトゥーン3",
+        "スプラ3",
+        "斯普拉遁3",
+        "噴射戰士3",
+        "スプラ",
+        "喷射战士3",
+        "喷喷3"
+      ]
+    },
+    "Split Fiction": {
+      "aliases": [
+        "スプリットフィクション",
+        "双影奇境"
+      ]
+    },
+    "Super Bunny Man": {
+      "aliases": [
+        "スーパーバニーマン",
+        "超级兔子人",
+        "疯狂兔子人"
+      ]
+    },
+    "Supermarket Simulator": {
+      "aliases": [
+        "スーパーマーケットシミュレーター",
+        "超市模拟器"
+      ]
+    },
+    "Surgeon Simulator 2": {
+      "aliases": [
+        "サージョンシミュレーター2",
+        "外科模拟2"
+      ]
+    },
+    "TETRIS 99": {
+      "aliases": [
+        "テトリス99",
+        "俄罗斯方块99"
+      ]
+    },
+    "THE DIVISION2": {
+      "aliases": [
+        "ディビジョン2",
+        "全境封锁2"
+      ]
+    },
+    "TRPG": {
+      "aliases": [
+        "テーブルテーブルトークRPG",
+        "跑团",
+        "桌面角色扮演"
+      ]
+    },
+    "Teamfight Tactics": {
+      "aliases": [
+        "TFT",
+        "チームファイトタクティクス",
+        "云顶之弈",
+        "雲頂之弈",
+        "聯盟戰棋"
+      ]
+    },
+    "Terraria": {
+      "aliases": [
+        "テラリア",
+        "泰拉瑞亚",
+        "泰拉瑞亞"
+      ]
+    },
+    "The Cycle: Frontie": {
+      "aliases": [
+        "The Cycle Frontier"
+      ]
+    },
+    "The Escapists 2": {
+      "aliases": [
+        "ジ・エスケーピスト2",
+        "逃脱者2"
+      ]
+    },
+    "Thief Simulator": {
+      "aliases": [
+        "シーフシミュレーター",
+        "小偷模拟器"
+      ]
+    },
+    "Totally Accurate Battle Simulator": {
+      "aliases": [
+        "TABS",
+        "トータリーアクレットバトルシミュレーター",
+        "全面战争模拟器"
+      ]
+    },
+    "Tower of Fantasy": {
+      "aliases": [
+        "幻塔",
+        "幻想之塔"
+      ]
+    },
+    "Twitcasting": {
+      "aliases": [
+        "ツイキャス"
+      ]
+    },
+    "UNO": {
+      "aliases": [
+        "ウノ",
+        "优诺"
+      ]
+    },
+    "Undawn": {
+      "aliases": [
+        "アンドーン",
+        "黎明觉醒"
+      ]
+    },
+    "Unrailed 2: Back on Track": {
+      "exactOnly": true,
+      "aliases": [
+        "Unrailed 2",
+        "アンレイルド2",
+        "一起开火车2"
+      ]
+    },
+    "Unrailed!": {
+      "aliases": [
+        "アンレイルド",
+        "一起开火车"
+      ]
+    },
+    "Unravel Two": {
+      "aliases": [
+        "アンラベル2",
+        "毛线小精灵2"
+      ]
+    },
+    "VALORANT": {
+      "aliases": [
+        "VALO",
+        "VALOR",
+        "ヴァロラント",
+        "ヴァロ",
+        "瓦",
+        "无畏契约",
+        "無畏契約",
+        "特戰英豪",
+        "特战英豪",
+        "瓦罗兰特",
+        "瓦洛兰特",
+        "瓦罗兰"
+      ]
+    },
+    "Vampire Survivors": {
+      "aliases": [
+        "ヴァンパイアサバイバーズ",
+        "吸血鬼幸存者"
+      ]
+    },
+    "Void Crew": {
+      "aliases": [
+        "ヴォイドクルー",
+        "虚空船员"
+      ]
+    },
+    "WARDOGS": {
+      "aliases": [
+        "ウォードッグス"
+      ]
+    },
+    "WIND BREAKER 不良たちの英雄譚": {
+      "aliases": [
+        "WIND BREAKER",
+        "防风少年 不良们的英雄谭"
+      ]
+    },
+    "Warlander": {
+      "aliases": [
+        "ウォーランダー"
+      ]
+    },
+    "We Were Here too": {
+      "aliases": [
+        "We Were Here Too",
+        "ウィーウィアーヒア2"
+      ]
+    },
+    "Wii Party": {
+      "aliases": [
+        "Wiiパーティ",
+        "Wii Party"
+      ]
+    },
+    "Winning Post9": {
+      "aliases": [
+        "ウイニングポスト9",
+        "赛马大亨9"
+      ]
+    },
+    "World War Z": {
+      "aliases": [
+        "ワールドウォーZ",
+        "僵尸世界大战"
+      ]
+    },
+    "XERA: Survival": {
+      "aliases": [
+        "XERA",
+        "ゼラサバイバル"
+      ]
+    },
+    "eFootball 2024": {
+      "aliases": [
+        "eFootball",
+        "实况足球2024",
+        "實況足球2024",
+        "ウイイレ"
+      ]
+    },
+    "unVEIL the world": {
+      "aliases": [
+        "アンベイルザワールド"
+      ]
+    },
+    "いっしょにチョキッと スニッパーズ": {
+      "aliases": [
+        "スニッパーズ",
+        "Snipperclips",
+        "一起剪纸吧"
+      ]
+    },
+    "おえかきの森": {
+      "aliases": [
+        "おえもり",
+        "画画森林"
+      ]
+    },
+    "おすそわける メイド イン ワリオ": {
+      "aliases": [
+        "メイド イン ワリオ",
+        "瓦力欧制造",
+        "WarioWare"
+      ]
+    },
+    "がんばれゴエモン2 奇天烈将軍マッギネス": {
+      "aliases": [
+        "がんばれゴエモン2",
+        "Goemon 2",
+        "大盗五右卫门2"
+      ]
+    },
+    "すごろく": {
+      "aliases": [
+        "すごろく",
+        "双六",
+        "大富翁"
+      ]
+    },
+    "たこパ": {
+      "aliases": [
+        "たこパ",
+        "章鱼烧派对"
+      ]
+    },
+    "にじワイテ人狼RPG": {
+      "aliases": [
+        "人狼RPG",
+        "にじわいてじんろうあーるぴーじー"
+      ]
+    },
+    "にゃんこ大戦争": {
+      "aliases": [
+        "にゃんこ",
+        "The Battle Cats",
+        "猫咪大战争",
+        "貓咪大戰爭"
+      ]
+    },
+    "みんなでティア表!": {
+      "aliases": [
+        "ティア表",
+        "Tier List"
+      ]
+    },
+    "みんなのリズム天国": {
+      "aliases": [
+        "リズム天国",
+        "节奏天国",
+        "Rhythm Heaven"
+      ]
+    },
+    "めっちゃカメレオン": {
+      "aliases": [
+        "Mecca Chameleon",
+        "めっちゃカメレオン"
+      ]
+    },
+    "アリーナ・オブ・ヴァラー": {
+      "aliases": [
+        "Arena of Valor",
+        "アリーナオブヴァラー",
+        "传说对决",
+        "傳說對決"
+      ]
+    },
+    "アークナイツ：エンドフィールド": {
+      "aliases": [
+        "エンドフィールド",
+        "明日方舟终末地",
+        "明日方舟終末地",
+        "Arknights Endfield"
+      ]
+    },
+    "オフイベント": {
+      "aliases": [
+        "オフラインイベント",
+        "オフイベント",
+        "线下活动",
+        "Offline Event"
+      ]
+    },
+    "オフラインイベント": {
+      "aliases": [
+        "オフラインイベント",
+        "オフイベント",
+        "线下活动",
+        "Offline Event"
+      ]
+    },
+    "オーバーウォッチ": {
+      "aliases": [
+        "オーバーウォッチ",
+        "OW",
+        "守望先锋",
+        "鬥陣特攻",
+        "overwatch",
+        "overwatch1"
+      ]
+    },
+    "カプコンネットキャッチャーカプとれ": {
+      "aliases": [
+        "カプとれ",
+        "Capcom Net Catcher"
+      ]
+    },
+    "カレー作り": {
+      "aliases": [
+        "做咖喱"
+      ]
+    },
+    "カービィのエアライド": {
+      "aliases": [
+        "カービィエアライド",
+        "星之卡比 飞天赛车",
+        "Kirby Air Ride"
+      ]
+    },
+    "ギター演奏": {
+      "aliases": [
+        "吉他演奏"
+      ]
+    },
+    "ギター練習": {
+      "aliases": [
+        "吉他练习"
+      ]
+    },
+    "クイズ": {
+      "aliases": [
+        "クイズ",
+        "quiz",
+        "猜谜",
+        "问答"
+      ]
+    },
+    "グランブルーファンタジーヴァーサス": {
+      "aliases": [
+        "グラブルVS",
+        "GBVS",
+        "碧蓝幻想Versus",
+        "碧藍幻想Versus",
+        "Granblue Fantasy Versus"
+      ]
+    },
+    "ゲスト出演": {
+      "aliases": [
+        "嘉宾出演"
+      ]
+    },
+    "ゲスト解説": {
+      "aliases": [
+        "嘉宾解说"
+      ]
+    },
+    "コード：ドラゴンブラッド": {
+      "aliases": [
+        "コードドラゴンブラッド",
+        "龙族幻想",
+        "Dragon Raja"
+      ]
+    },
+    "シルバー・アンド・ブラッド": {
+      "aliases": [
+        "Silver and Blood",
+        "シルバー・アンド・ブラッド",
+        "银与血"
+      ]
+    },
+    "スイカゲーム": {
+      "aliases": [
+        "Suika Game",
+        "西瓜游戏",
+        "スイカゲーム"
+      ]
+    },
+    "ストリートファイター": {
+      "aliases": [
+        "SF",
+        "ストリートファイター1",
+        "街霸",
+        "快打旋風",
+        "Street Fighter"
+      ]
+    },
+    "ストリートファイター6": {
+      "aliases": [
+        "SF6",
+        "スト6",
+        "street fighter 6",
+        "街霸6",
+        "快打旋風6",
+        "快打旋风6",
+        "街头霸王6",
+        "街頭霸王6"
+      ]
+    },
+    "ストリートファイターⅤ": {
+      "aliases": [
+        "SFV",
+        "スト5",
+        "ストリートファイター5",
+        "街霸5",
+        "快打旋風5",
+        "Street Fighter V",
+        "streetfighter5",
+        "街头霸王5",
+        "街頭霸王5",
+        "SF5"
+      ]
+    },
+    "スノウブレイク：禁域降臨": {
+      "aliases": [
+        "スノウブレイク",
+        "Snowbreak",
+        "尘白禁区",
+        "塵白禁域"
+      ]
+    },
+    "スプラトゥーン2": {
+      "aliases": [
+        "スプラ2",
+        "斯普拉遁2",
+        "噴射戰士2",
+        "Splatoon 2",
+        "喷射战士2"
+      ]
+    },
+    "スーパー マリオパーティ ジャンボリー": {
+      "exactOnly": true,
+      "aliases": [
+        "マリパジャンボリー",
+        "マリオパーティ ジャンボリー",
+        "马力欧派对 狂欢",
+        "Super Mario Party Jamboree"
+      ]
+    },
+    "スーパードンキーコング": {
+      "aliases": [
+        "スーパードンキー",
+        "Super Donkey Kong",
+        "Donkey Kong Country",
+        "超级大金刚"
+      ]
+    },
+    "スーパーボンバーマンRオンライン": {
+      "aliases": [
+        "ボンバーマン",
+        "ボンバーマンR",
+        "ボンバーマンRオンライン",
+        "スーパーボンバーマンR",
+        "Super Bomberman R Online"
+      ]
+    },
+    "スーパーマリオパーティ": {
+      "aliases": [
+        "スーパーマリオパーティー",
+        "マリパ",
+        "马力欧派对",
+        "瑪利歐派對",
+        "Super Mario Party"
+      ]
+    },
+    "スーパーマリオブラザーズ３": {
+      "aliases": [
+        "マリオ3",
+        "Super Mario Bros 3",
+        "超级马里奥兄弟3",
+        "超級瑪利歐兄弟3"
+      ]
+    },
+    "ゼルダの伝説 BotW": {
+      "aliases": [
+        "ゼルダの伝説 ブレス オブ ザ ワイルド",
+        "ゼルダBotW",
+        "塞尔达传说 旷野之息",
+        "薩爾達傳說 曠野之息",
+        "Breath of the Wild",
+        "BotW",
+        "Zelda BotW"
+      ]
+    },
+    "ゼンレスゾーンゼロ": {
+      "aliases": [
+        "ZZZ",
+        "ゼンゼロ",
+        "绝区零",
+        "絕區零",
+        "Zenless Zone Zero"
+      ]
+    },
+    "ダークエデンM": {
+      "aliases": [
+        "Dark Eden M"
+      ]
+    },
+    "テスト": {
+      "aliases": [
+        "テスト",
+        "test",
+        "测试"
+      ]
+    },
+    "デュエル・マスターズプレイス": {
+      "aliases": [
+        "デュエプレ",
+        "Duel Masters Place",
+        "决斗大师Play's"
+      ]
+    },
+    "デヴィエーション・ゲーム": {
+      "aliases": [
+        "Deviation Game",
+        "デヴィエーション・ゲーム"
+      ]
+    },
+    "トレバ": {
+      "aliases": [
+        "トレバ"
+      ]
+    },
+    "トーク番組": {
+      "aliases": [
+        "脱口秀",
+        "Talk Show",
+        "谈话节目"
+      ]
+    },
+    "ドラゴンクエストⅪs": {
+      "aliases": [
+        "ドラクエ11S",
+        "DQ11S",
+        "ドラゴンクエスト11S",
+        "勇者斗恶龙11S",
+        "勇者鬥惡龍11S",
+        "Dragon Quest XI S"
+      ]
+    },
+    "ドラゴンクエストモンスターズ3": {
+      "aliases": [
+        "DQM3",
+        "ドラクエモンスターズ3",
+        "勇者斗恶龙怪兽篇3",
+        "勇者鬥惡龍怪獸篇3",
+        "Dragon Quest Monsters 3"
+      ]
+    },
+    "ドラゴンズドグマ2": {
+      "aliases": [
+        "DD2",
+        "龙之信条2",
+        "龍族教義2",
+        "Dragons Dogma 2"
+      ]
+    },
+    "ドラゴンボール Sparking! ZERO": {
+      "aliases": [
+        "Sparking ZERO",
+        "ドラゴンボール スパーキング! ゼロ",
+        "七龙珠 电光炸裂 ZERO",
+        "DB Sparking Zero"
+      ]
+    },
+    "ドラゴンボール ゲキシン スクアドラ": {
+      "aliases": [
+        "ドラゴンボール 激神スクアドラ",
+        "激神スクアドラ",
+        "Dragon Ball Gekishin Squadra"
+      ]
+    },
+    "ドラフト": {
+      "aliases": [
+        "ドラフト",
+        "选秀",
+        "Draft"
+      ]
+    },
+    "ドラフト会議": {
+      "aliases": [
+        "选秀会议",
+        "选秀大会"
+      ]
+    },
+    "バイオハザード RE:2": {
+      "aliases": [
+        "バイオRE2",
+        "バイオ2",
+        "バイオハザード2 リメイク",
+        "生化危机2重制版",
+        "惡靈古堡2重製版",
+        "Resident Evil 2",
+        "RE2"
+      ]
+    },
+    "バイオハザード ヴィレッジ": {
+      "aliases": [
+        "バイオハザードヴィレッジ",
+        "バイオ8",
+        "バイオハザード8",
+        "生化危机8",
+        "惡靈古堡8",
+        "Resident Evil Village",
+        "RE8"
+      ]
+    },
+    "バディミッションBOND": {
+      "aliases": [
+        "バディミッション",
+        "搭档任务BOND",
+        "Buddy Mission BOND"
+      ]
+    },
+    "パチンコ": {
+      "aliases": [
+        "パチンコ",
+        "柏青哥",
+        "弹珠机"
+      ]
+    },
+    "パワフルプロ野球2020": {
+      "aliases": [
+        "パワプロ2020",
+        "パワプロ",
+        "実況パワフルプロ野球2020",
+        "Power Pros 2020",
+        "实况力量棒球2020"
+      ]
+    },
+    "パワフルプロ野球2022": {
+      "aliases": [
+        "パワプロ2022",
+        "パワプロ",
+        "実況パワフルプロ野球2022",
+        "Power Pros 2022",
+        "实况力量棒球2022"
+      ]
+    },
+    "パワフルプロ野球2024-2025": {
+      "aliases": [
+        "パワプロ2024",
+        "パワプロ2025",
+        "パワプロ",
+        "実況パワフルプロ野球2024-2025",
+        "Power Pros 2024-2025",
+        "实况力量棒球2024-2025"
+      ]
+    },
+    "ヒューマン フォール フラット": {
+      "aliases": [
+        "Human Fall Flat",
+        "ヒューマンフォールフラット",
+        "人类一败涂地"
+      ]
+    },
+    "ピザを焼く": {
+      "aliases": [
+        "做披萨",
+        "烤披萨"
+      ]
+    },
+    "ファイナルファンタジーXIV": {
+      "aliases": [
+        "FF14",
+        "FFXIV",
+        "ファイナルファンタジー14",
+        "最终幻想14",
+        "最終幻想14",
+        "Final Fantasy XIV",
+        "最终幻想XIV"
+      ]
+    },
+    "ファイナルファンタジー・クリスタルクロニクル": {
+      "aliases": [
+        "FFCC",
+        "最终幻想 水晶编年史",
+        "Final Fantasy Crystal Chronicles"
+      ]
+    },
+    "ブラサバER": {
+      "aliases": [
+        "ブラサバ",
+        "ブラックサバイバルER",
+        "Black Survival Eternal Return"
+      ]
+    },
+    "プレゼント開封": {
+      "aliases": [
+        "礼物开箱"
+      ]
+    },
+    "プロジェクトセカイ": {
+      "aliases": [
+        "プロセカ",
+        "世界计划",
+        "世界計畫",
+        "Project Sekai",
+        "PJSK"
+      ]
+    },
+    "ペルソナ5: The Phantom X": {
+      "aliases": [
+        "P5X",
+        "ペルソナ5X",
+        "女神异闻录5 夜幕魅影",
+        "Persona 5 The Phantom X"
+      ]
+    },
+    "ボイスのみ": {
+      "aliases": [
+        "ボイスのみ",
+        "仅语音"
+      ]
+    },
+    "ボーダーランズ4": {
+      "aliases": [
+        "Borderlands 4",
+        "无主之地4"
+      ]
+    },
+    "ボードゲーム": {
+      "aliases": [
+        "ボードゲーム",
+        "桌游",
+        "Board Game"
+      ]
+    },
+    "ポイント制あっちむいてホイ": {
+      "aliases": [
+        "あっちむいてホイ",
+        "指那边"
+      ]
+    },
+    "ポケカ対戦": {
+      "aliases": [
+        "ポケカ",
+        "宝可梦卡牌",
+        "寶可夢卡牌",
+        "Pokemon TCG"
+      ]
+    },
+    "ポケコロツイン": {
+      "aliases": [
+        "ポケコロ",
+        "Pokecolo Twin"
+      ]
+    },
+    "ポケットモンスター Let's Go! イーブイ": {
+      "aliases": [
+        "ポケモン",
+        "ポケモン Let's Go イーブイ",
+        "宝可梦",
+        "寶可夢",
+        "宝可梦 Let's Go 伊布",
+        "Pokemon Let's Go Eevee",
+        "pokemon lets go eevee"
+      ]
+    },
+    "ポケットモンスター シールド": {
+      "aliases": [
+        "ポケットモンスターシールド",
+        "ポケモン",
+        "ポケモンシールド",
+        "宝可梦",
+        "寶可夢",
+        "宝可梦盾",
+        "寶可夢盾",
+        "Pokemon Shield",
+        "Pokémon Shield",
+        "シールド"
+      ]
+    },
+    "ポケットモンスター スカーレット・バイオレット": {
+      "aliases": [
+        "ポケモン",
+        "ポケモンSV",
+        "スカバイ",
+        "宝可梦",
+        "寶可夢",
+        "宝可梦朱紫",
+        "寶可夢朱紫",
+        "Pokemon Scarlet and Violet",
+        "Pokemon Scarlet Violet"
+      ]
+    },
+    "ポケットモンスタースカーレット": {
+      "aliases": [
+        "ポケモン",
+        "ポケモンスカーレット",
+        "宝可梦",
+        "寶可夢",
+        "宝可梦朱",
+        "寶可夢朱",
+        "Pokemon Scarlet",
+        "Pokémon Scarlet",
+        "スカーレット"
+      ]
+    },
+    "ポケモンユナイト": {
+      "aliases": [
+        "ポケモン",
+        "ポケユナ",
+        "宝可梦",
+        "寶可夢",
+        "宝可梦大集结",
+        "寶可夢大集結",
+        "Pokemon UNITE",
+        "unite"
+      ]
+    },
+    "ポーカーチェイス": {
+      "aliases": [
+        "ポーカーチェイス",
+        "Poker Chase",
+        "扑克追逐"
+      ]
+    },
+    "マジック：ザ・ギャザリング アリーナ": {
+      "aliases": [
+        "MTG Arena",
+        "MTGA",
+        "マジックアリーナ",
+        "万智牌竞技场",
+        "魔法風雲會競技場",
+        "Magic The Gathering Arena"
+      ]
+    },
+    "マモンキング": {
+      "aliases": [
+        "Money King",
+        "マモンキング"
+      ]
+    },
+    "マリオカート ワールド": {
+      "aliases": [
+        "マリカワールド",
+        "マリオカートワールド",
+        "Mario Kart World",
+        "马力欧卡丁车世界",
+        "马里奥赛车世界"
+      ]
+    },
+    "マリオカート8DX": {
+      "aliases": [
+        "マリオカート8 デラックス",
+        "マリカ8DX",
+        "マリカ",
+        "马力欧卡丁车8",
+        "瑪利歐賽車8",
+        "Mario Kart 8 Deluxe",
+        "Mario Kart 8",
+        "mk8dx",
+        "马里奥赛车8",
+        "马里奥赛车8豪华版",
+        "马车8"
+      ]
+    },
+    "マリオパーティ": {
+      "aliases": [
+        "マリオパーティ",
+        "马力欧派对",
+        "Mario Party",
+        "马里奥派对"
+      ]
+    },
+    "マリオパーティ スーパースターズ": {
+      "exactOnly": true,
+      "aliases": [
+        "マリパスーパースターズ",
+        "马力欧派对 超级巨星",
+        "Mario Party Superstars"
+      ]
+    },
+    "マーダーミステリー": {
+      "aliases": [
+        "マダミス",
+        "Murder Mystery",
+        "剧本杀"
+      ]
+    },
+    "モンスターハンターライズ": {
+      "aliases": [
+        "モンハンライズ",
+        "MHR",
+        "MHRise",
+        "怪物猎人崛起",
+        "魔物獵人崛起",
+        "Monster Hunter Rise",
+        "ライズ"
+      ]
+    },
+    "モンスターハンターワイルズ": {
+      "aliases": [
+        "モンハンワイルズ",
+        "MHWilds",
+        "Wilds",
+        "怪物猎人荒野",
+        "魔物獵人荒野",
+        "Monster Hunter Wilds"
+      ]
+    },
+    "モンスターハンター：ワールド": {
+      "aliases": [
+        "モンスターハンターワールド：アイスボーン",
+        "モンハンワールド",
+        "MHW",
+        "怪物猎人世界",
+        "魔物獵人世界",
+        "Monster Hunter World",
+        "モンハンワールド：アイスボーン",
+        "アイスボーン"
+      ]
+    },
+    "ライブイベント": {
+      "aliases": [
+        "ライブイベント",
+        "Live Event",
+        "现场活动"
+      ]
+    },
+    "ライブ感想": {
+      "aliases": [
+        "Live感想"
+      ]
+    },
+    "ラブライブ！スクールアイドルフェスティバル2": {
+      "aliases": [
+        "スクフェス2",
+        "ラブライブ スクフェス2",
+        "Love Live School Idol Festival 2"
+      ]
+    },
+    "リズム天国 ミラクルスターズ": {
+      "aliases": [
+        "Rhythm Heaven Miracle Stars"
+      ]
+    },
+    "リーグ・オブ・レジェンド：ワイルドリフト": {
+      "exactOnly": true,
+      "aliases": [
+        "Wild Rift",
+        "ワイルドリフト",
+        "英雄联盟手游",
+        "League of Legends Wild Rift"
+      ]
+    },
+    "レインボーシックスシージ": {
+      "aliases": [
+        "R6S",
+        "R6",
+        "レインボーシックスシージ",
+        "彩虹六号围攻",
+        "彩六",
+        "Rainbow Six Siege"
+      ]
+    },
+    "レジェンド・オブ・ルーンテラ": {
+      "aliases": [
+        "LoR",
+        "Legends of Runeterra",
+        "符文之地传说",
+        "符文大地傳說"
+      ]
+    },
+    "ロケットリーグ": {
+      "aliases": [
+        "RL",
+        "Rocket League",
+        "火箭联盟",
+        "火箭聯盟"
+      ]
+    },
+    "ロックマンエグゼ5 チームオブブルース": {
+      "aliases": [
+        "ロックマンエグゼ5",
+        "ロックマンエグゼ5 ブルース",
+        "Rockman EXE 5",
+        "洛克人EXE5",
+        "Megaman Battle Network 5"
+      ]
+    },
+    "ロードモバイル": {
+      "aliases": [
+        "Lords Mobile",
+        "王国纪元",
+        "ロードモバイル"
+      ]
+    },
+    "ワギャンパラダイス": {
+      "aliases": [
+        "ワギャンパラダイス",
+        "Wagyan Paradise"
+      ]
+    },
+    "ワンナイト人狼": {
+      "aliases": [
+        "一夜狼人",
+        "One Night Werewolf"
+      ]
+    },
+    "ワードウルフ": {
+      "aliases": [
+        "ワードウルフ",
+        "Word Wolf",
+        "谁是卧底"
+      ]
+    },
+    "一致するまで終われまテン": {
+      "aliases": [
+        "一致到死"
+      ]
+    },
+    "世界のアソビ大全51": {
+      "aliases": [
+        "アソビ大全",
+        "世界游戏大全51",
+        "世界遊戲大全51",
+        "Clubhouse Games 51"
+      ]
+    },
+    "人狼": {
+      "aliases": [
+        "Werewolf",
+        "狼人杀",
+        "狼人殺"
+      ]
+    },
+    "人生ゲーム for Nintendo Switch": {
+      "aliases": [
+        "人生ゲーム",
+        "人生游戏",
+        "The Game of Life"
+      ]
+    },
+    "作詞": {
+      "aliases": [
+        "作词"
+      ]
+    },
+    "僕のヒーローアカデミア ULTRA RUMBLE": {
+      "aliases": [
+        "ヒロアカUR",
+        "ヒロアカ",
+        "我的英雄学院 ULTRA RUMBLE",
+        "我的英雄學院 ULTRA RUMBLE",
+        "My Hero Academia Ultra Rumble"
+      ]
+    },
+    "冒険ダンジョン村": {
+      "aliases": [
+        "冒险地牢村",
+        "冒险村物语"
+      ]
+    },
+    "勝利の女神:NIKKE": {
+      "aliases": [
+        "NIKKE",
+        "ニケ",
+        "胜利女神",
+        "勝利女神",
+        "GODDESS OF VICTORY NIKKE",
+        "胜利女神妮姬",
+        "妮姬"
+      ]
+    },
+    "原神": {
+      "aliases": [
+        "Genshin",
+        "Genshin Impact",
+        "げんしん"
+      ]
+    },
+    "大乱闘スマッシュブラザーズSP": {
+      "aliases": [
+        "スマッシュブラザーズSP",
+        "大乱闘スマッシュブラザーズ SPECIAL",
+        "スマブラSP",
+        "スマブラ",
+        "大乱斗",
+        "任天堂明星大乱斗",
+        "Super Smash Bros Ultimate",
+        "SSBU",
+        "smash",
+        "任天堂明星大乱斗特别版",
+        "任天堂全明星大乱斗"
+      ]
+    },
+    "天穂のサクナヒメ": {
+      "aliases": [
+        "サクナヒメ",
+        "天穗之咲稻姬",
+        "Sakuna Of Rice and Ruin"
+      ]
+    },
+    "学力テスト": {
+      "aliases": [
+        "学力测试"
+      ]
+    },
+    "完全爆弾解除マニュアル": {
+      "aliases": [
+        "爆弾解除",
+        "Keep Talking and Nobody Explodes",
+        "继续说话就不会爆炸",
+        "拆弹"
+      ]
+    },
+    "崩壊:スターレイル": {
+      "aliases": [
+        "スタレ",
+        "崩坏星穹铁道",
+        "崩壞星穹鐵道",
+        "Honkai Star Rail",
+        "Star Rail"
+      ]
+    },
+    "感想放送": {
+      "aliases": [
+        "观后感",
+        "感想直播"
+      ]
+    },
+    "新衣装": {
+      "aliases": [
+        "新服装"
+      ]
+    },
+    "星のカービィ スーパーデラックス": {
+      "aliases": [
+        "カービィSDX",
+        "星之卡比 超级豪华版",
+        "Kirby Super Star"
+      ]
+    },
+    "暁のブレイカーズ": {
+      "aliases": [
+        "晓之破坏者"
+      ]
+    },
+    "栄冠ナイン クロスロード": {
+      "aliases": [
+        "パワフルプロ野球 栄冠ナイン クロスロード",
+        "栄冠クロス",
+        "Eikan Nine Crossroad"
+      ]
+    },
+    "桃太郎電鉄 ～昭和 平成 令和も定番！～": {
+      "aliases": [
+        "桃鉄",
+        "桃太郎電鉄",
+        "桃太郎电铁",
+        "桃太郎電鐵",
+        "Momotaro Dentetsu"
+      ]
+    },
+    "桃太郎電鉄16 北海道大移動の巻!": {
+      "aliases": [
+        "桃鉄16",
+        "桃太郎電鉄16",
+        "桃太郎电铁16",
+        "Momotaro Dentetsu 16"
+      ]
+    },
+    "決戦！平安京": {
+      "aliases": [
+        "决战！平安京",
+        "Onmyoji Arena"
+      ]
+    },
+    "漢字でGO！": {
+      "aliases": [
+        "汉字go"
+      ]
+    },
+    "無期迷途": {
+      "aliases": [
+        "Path to Nowhere",
+        "无期迷途"
+      ]
+    },
+    "焼肉シミュレーター": {
+      "aliases": [
+        "烤肉模拟器"
+      ]
+    },
+    "白夜極光": {
+      "aliases": [
+        "白夜极光",
+        "Alchemy Stars"
+      ]
+    },
+    "直前放送": {
+      "aliases": [
+        "直播前预热"
+      ]
+    },
+    "粘土で工作": {
+      "aliases": [
+        "黏土手工"
+      ]
+    },
+    "荒野行動": {
+      "aliases": [
+        "荒野行动",
+        "Knives Out",
+        "knives out"
+      ]
+    },
+    "身体測定": {
+      "aliases": [
+        "身体测量"
+      ]
+    },
+    "遊戯王マスターデュエル": {
+      "aliases": [
+        "マスターデュエル",
+        "Master Duel",
+        "遊戯王",
+        "游戏王",
+        "遊戲王",
+        "Yu-Gi-Oh Master Duel",
+        "游戏王大师决斗",
+        "游戏王MD"
+      ]
+    },
+    "違う冬のぼくら": {
+      "aliases": [
+        "另一个冬天的我们",
+        "不同的冬天"
+      ]
+    },
+    "都市伝説解体センター": {
+      "aliases": [
+        "都市传说解体中心",
+        "都市傳說解體中心",
+        "Urban Myth Dissolution Center"
+      ]
+    },
+    "雀魂": {
+      "aliases": [
+        "Mahjong Soul",
+        "じゃんたま",
+        "雀魂麻将"
+      ]
+    },
+    "食レポ＆クイズ": {
+      "aliases": [
+        "食レポ",
+        "美食测评",
+        "试吃问答"
+      ]
+    },
+    "食物語": {
+      "aliases": [
+        "食物语",
+        "The Tale of Food"
+      ]
+    },
+    "魂斗羅スピリッツ": {
+      "aliases": [
+        "魂斗罗精神",
+        "Contra Spirits"
+      ]
+    },
+    "鳴潮": {
+      "aliases": [
+        "Wuthering Waves",
+        "鸣潮",
+        "wuwa"
+      ]
+    },
+    "＃コンパスライブアリーナ": {
+      "aliases": [
+        "コンパス",
+        "コンパスライブアリーナ",
+        "#COMPASS",
+        "战斗天赋解析系统"
+      ]
+    }
+  }
+}
