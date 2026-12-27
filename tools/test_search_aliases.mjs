@@ -98,6 +98,21 @@ check('verified readings and structured game segments', () => {
   assert.ok(!api.streamMatches(stream,api.searchContext('VALO')));
 });
 
+check('player handles, channel names and MADTOWN character aliases', () => {
+  for (const [name, queries] of Object.entries({
+    ThintoN: ['ティントン', 'てぃんとん', 'thintonlol'],
+    Ruytv: ['るいてぃーびー', 'るいTV', 'RUYLOG'],
+    Qloud: ['くらうど', 'クラウド'],
+    LeeYun: ['リーユン', 'LxxYun', 'MarcyK', 'Ace'],
+    MAH: ['マー', 'MAH（SiM）', 'SiM MAH'],
+    '変な獣': ['クロノア', 'くろのあ', 'kuronoa'],
+    '天唄サウ': ['天唄サウ', 'あまうたさう', 'amauta sau'],
+    'けっつん': ['けっつん', 'ケッツン', 'kettsun'],
+  })) {
+    for (const query of queries) hasP(query, name);
+  }
+});
+
 check('required person examples', () => {
   for (const q of ['かなえ', 'kanae', 'KANAE', 'kana']) hasP(q, '叶');
   for (const q of ['けんもちとうや', 'けんもち とうや', 'けんもち', 'とうや', 'kenmochi toya', 'kenmochi', 'toya', 'touya', 'tōya']) hasP(q, '剣持刀也');
@@ -130,7 +145,7 @@ check('multiple readings and 叶/葉 distinction', () => {
 });
 
 check('required game examples and sequel separation', () => {
-  for (const q of ['LOL', 'LoL', '英雄联盟', '英雄聯盟', 'リーグ・オブ・レジェンド']) hasG(q, 'League of Legends');
+  for (const q of ['LOL', 'LoL', 'ロル', 'ろる', '英雄联盟', '英雄聯盟', 'リーグ・オブ・レジェンド']) hasG(q, 'League of Legends');
   for (const q of ['エペ', 'APEX', 'apex legends']) hasG(q, 'Apex Legends');
   notG('Apex Legends', 'Apex Legends Mobile');
   hasG('Apex Legends Mobile', 'Apex Legends Mobile');
@@ -173,7 +188,7 @@ const games = loadData('games.js').games;
 check('event content abbreviations map through structured content', () => {
   const lol = events.find((e) => e.content === 'LoL' && /LTK/i.test(e.name));
   assert.ok(lol, 'no LTK/LoL event found');
-  for (const q of ['英雄联盟', 'LOL', 'LoL', 'リーグ・オブ・レジェンド']) {
+  for (const q of ['英雄联盟', 'LOL', 'LoL', 'ロル', 'ろる', 'リーグ・オブ・レジェンド']) {
     assert.ok(api.eventMatches(lol, api.searchContext(q)), `LoL event not matched by ${q}`);
   }
   assert.equal(lol.name.includes('英雄联盟'), false, 'event title must not be rewritten');

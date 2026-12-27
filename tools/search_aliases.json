@@ -321,6 +321,25 @@
         "lee roha"
       ]
     },
+    "LeeYun": {
+      "readings": [
+        "りーゆん"
+      ],
+      "aliases": [
+        "LxxYun",
+        "MarcyK",
+        "Ace"
+      ]
+    },
+    "MAH": {
+      "readings": [
+        "まー"
+      ],
+      "aliases": [
+        "MAH（SiM）",
+        "SiM MAH"
+      ]
+    },
     "MAYANEE": {
       "readings": [
         "まやねえ"
@@ -473,6 +492,11 @@
         "ペトラ・グリン"
       ]
     },
+    "Qloud": {
+      "readings": [
+        "くらうど"
+      ]
+    },
     "Qoo": {
       "readings": [
         "くー"
@@ -546,6 +570,15 @@
     "Rua": {
       "readings": [
         "るあ"
+      ]
+    },
+    "Ruytv": {
+      "readings": [
+        "るいてぃーびー"
+      ],
+      "aliases": [
+        "RUYLOG",
+        "るいTV"
       ]
     },
     "Ryu Hari": {
@@ -661,6 +694,14 @@
     "Tenchang": {
       "readings": [
         "てんちゃん"
+      ]
+    },
+    "ThintoN": {
+      "readings": [
+        "てぃんとん"
+      ],
+      "aliases": [
+        "thintonlol"
       ]
     },
     "Tonbo": {
@@ -1143,11 +1184,6 @@
     "けんつめし": {
       "readings": [
         "けんつめし"
-      ]
-    },
-    "げっつん": {
-      "readings": [
-        "げっつん"
       ]
     },
     "こく兄": {
@@ -3576,6 +3612,11 @@
         }
       ]
     },
+    "変な獣": {
+      "aliases": [
+        "クロノア"
+      ]
+    },
     "変幻リメ": {
       "readings": [
         "へんげりめ"
@@ -3780,6 +3821,14 @@
     "天ヶ瀬むゆ": {
       "readings": [
         "あまがせむゆ"
+      ]
+    },
+    "天唄サウ": {
+      "readings": [
+        "あまうたさう"
+      ],
+      "aliases": [
+        "amauta sau"
       ]
     },
     "天宮こころ": {
@@ -6571,6 +6620,8 @@
     "League of Legends": {
       "aliases": [
         "LOL",
+        "ロル",
+        "ろる",
         "英雄联盟",
         "英雄聯盟",
         "リーグ・オブ・レジェンド",
