@@ -25,7 +25,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://i.ytimg.com" crossorigin>
 <link rel="dns-prefetch" href="https://i.ytimg.com">
-<link rel="stylesheet" href="/assets/css/site.css?v=4f16403b">
+<link rel="stylesheet" href="/assets/css/site.css?v=9fa2648e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2ede3'/%3E%3Cpath d='M10 9v14h4v-5.4l5.6 5.4H25l-6.9-6.6L24.6 9h-5L14 14.4V9z' fill='%2317150f'/%3E%3C/svg%3E">
 <script>document.documentElement.classList.add("js");</script>
 <script>
@@ -46,7 +46,7 @@
     var l = document.createElement("link");
     l.rel = "preload";
     l.as = "script";
-    l.href = "/assets/data/" + n + ".js?v=4f16403b";
+    l.href = "/assets/data/" + n + ".js?v=9fa2648e";
     document.head.appendChild(l);
   });
 })();
@@ -149,7 +149,11 @@
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <p data-i18n="footer.note">非公式アーカイブ ／ データ出典：葛葉倉庫 ／ 各動画・楽曲の権利は権利者に帰属します。</p>
+    <div class="footer-notices">
+      <p data-i18n="footer.disclaimer">本サイトはファン個人が運営する非公式アーカイブです。葛葉本人・ANYCOLOR株式会社・にじさんじとは関係ありません。</p>
+      <p><span data-i18n="footer.note">データ出典：葛葉倉庫 2018-2026（ファン整理）。</span></p>
+      <p><span data-i18n="footer.rights">画像・動画・音楽等の権利は各権利者に帰属します。</span> <a class="footer-guideline" href="https://www.anycolor.co.jp/guidelines/" target="_blank" rel="noopener" data-i18n="footer.guidelines">ANYCOLOR二次創作ガイドライン</a></p>
+    </div>
     <p class="footer-meta">
       <span data-i18n="footer.updated">最終更新</span> <span id="build-date"></span>
       <a class="footer-link" href="https://github.com/onayaaa/KZHREPO" target="_blank" rel="noopener">
@@ -175,13 +179,13 @@
 <div class="tooltip" id="tooltip" role="presentation" aria-hidden="true"></div>
 
 <script>window.__KZ_PRERENDER__="collabs";</script>
-<script defer src="/assets/js/i18n.js?v=4f16403b"></script>
-<script defer src="/assets/js/icons.js?v=4f16403b"></script>
+<script defer src="/assets/js/i18n.js?v=9fa2648e"></script>
+<script defer src="/assets/js/icons.js?v=9fa2648e"></script>
 <!-- ルートごとに必要なデータだけ app.js が遅延読み込みする（meta/stats は常に必要） -->
-<script defer src="/assets/data/meta.js?v=4f16403b"></script>
-<script defer src="/assets/data/stats.js?v=4f16403b"></script>
-<script defer src="/assets/js/charts.js?v=4f16403b"></script>
-<script defer src="/assets/js/app.js?v=4f16403b"></script>
+<script defer src="/assets/data/meta.js?v=9fa2648e"></script>
+<script defer src="/assets/data/stats.js?v=9fa2648e"></script>
+<script defer src="/assets/js/charts.js?v=9fa2648e"></script>
+<script defer src="/assets/js/app.js?v=9fa2648e"></script>
 <!-- Vercel Web Analytics：纯 HTML 用通用路径；启用后的下一次部署注册该路由 -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };

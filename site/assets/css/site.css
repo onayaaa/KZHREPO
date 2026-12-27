@@ -441,6 +441,11 @@ to{stroke-dashoffset:0}}
 .load-more:hover{background:var(--bg-soft);border-color:var(--ink-3)}
 .site-footer{border-top:1px solid var(--line)}
 .footer-inner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s4);max-width:var(--container);margin:0 auto;padding:var(--s7) var(--s5);font-size:13px;color:var(--ink-3)}
+.footer-notices{display:grid;gap:var(--s2);min-width:0;max-width:760px}
+.footer-notices p{line-height:1.7;overflow-wrap:anywhere}
+.footer-guideline{color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;transition:color var(--dur-micro) var(--ease)}
+.footer-guideline:hover{color:var(--ink)}
+.footer-guideline:focus-visible{outline:2px solid var(--ring);outline-offset:2px;color:var(--ink)}
 .data-notes{max-width:var(--container);margin:0 auto;padding:0 var(--s5) var(--s6);border-top:1px solid var(--line-soft)}
 .data-notes summary{display:flex;align-items:center;gap:var(--s2);min-height:44px;font-size:13px;color:var(--ink-2);cursor:pointer;list-style:none}
 .data-notes summary::before{content:"+";display:inline-block;width:12px;color:var(--ink-3);font-family:var(--font);font-size:14px}
