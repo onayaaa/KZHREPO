@@ -3982,27 +3982,52 @@ function showResults(){
 }
 function rankMap(map){return [...map.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
 function summarize(y,cut){
- const start=y+"-01-01",end=y+"-"+cut;
- const inRange=d=>d&&d>=start&&d<=end;
- const inRangeRows=streams.filter(s=>inRange(s.d));
+  const start=y+"-01-01",end=y+"-"+cut;
+  const inRange=d=>d&&d>=start&&d<=end;
+  const inRangeRows=streams.filter(s=>inRange(s.d));
   const rows=inRangeRows.filter(s=>live(s));
- const collabRows=inRangeRows.filter(s=>{
-  if(s.px)return false;
-  if(s.pg)return includePrograms;
-  return live(s);
- });
- const month=Array(12).fill(0),days=new Map(),people=new Map(),play=new Map(),known=new Set(games.map(g=>g.n));
- const add=(map,key,n)=>map.set(key,(map.get(key)||0)+n);
- let minutes=0;
- for(const s of rows){
-  const m=s.m||0;
-  minutes+=m;month[+s._m-1]+=m;add(days,s.d,1);
-  if(known.has(s.c))add(play,s.c,m);
- }
- for(const s of collabRows){
-  new Set(s.r).forEach(name=>add(people,name,1));
- }
-  return {y,month,days,people,play,rows,minutes,cut,songs:songs.filter(s=>inRange(s.d)).length,events:events.filter(e=>inRange(e.date)).length};
+  const collabRows=inRangeRows.filter(s=>{
+   if(s.px)return false;
+   if(s.pg)return includePrograms;
+   return live(s);
+  });
+  const month=Array(12).fill(0),days=new Map(),people=new Map(),play=new Map(),collab=new Map(),known=new Set(games.map(g=>g.n));
+  const add=(map,key,n)=>map.set(key,(map.get(key)||0)+n);
+  let minutes=0;
+  for(const s of rows){
+   const m=s.m||0;
+   minutes+=m;month[+s._m-1]+=m;add(days,s.d,1);
+   if(known.has(s.c))add(play,s.c,m);
+  }
+  for(const s of collabRows){
+   const m=Number(s.m)||0;
+   new Set(s.r).forEach(name=>{
+    add(people,name,1);
+    if(m>0)add(collab,name,m);
+   });
+  }
+   return {y,month,days,people,play,collab,rows,minutes,cut,songs:songs.filter(s=>inRange(s.d)).length,events:events.filter(e=>inRange(e.date)).length};
+}
+function partnerCollabMinutes(y){
+  const map=new Map();
+  for(const p of partners){
+   const h=Number(partnerYearStat(p,y).h)||0;
+   if(h>0)map.set(p.n,h*60);
+  }
+  return map;
+}
+function partnerSamePeriodHours(p,y){
+  const base=Number(p.ys?.[y]??0)||0;
+  const prog=includePrograms?(Number(p.yps?.[y]??0)||0):0;
+  return base+prog;
+}
+function partnerSamePeriodCollabMinutes(y){
+  const map=new Map();
+  for(const p of partners){
+   const h=partnerSamePeriodHours(p,y);
+   if(h>0)map.set(p.n,h*60);
+  }
+  return map;
 }
 function calendarOf(data){
  const first=Date.UTC(+data.y,0,1),last=Date.UTC(+data.y+1,0,1);
@@ -4014,44 +4039,53 @@ function calendarOf(data){
  return '<div class="ax-cal" style="--offset:'+(new Date(first).getUTCDay()+1)+'">'+html+'</div>';
 }
 function compareView(){
- const target=$("ax-compare");if(!target)return;
- const latest=meta.range[1],partial=pair.includes(latest.slice(0,4))&&latest.slice(5)!=="12-31";
- const sync=samePeriod??partial;
- const cut=sync?latest.slice(5):"12-31";
- const [a,b]=pair.map(y=>summarize(y,y===latest.slice(0,4)?latest.slice(5):cut==="02-29"&&new Date(+y,1,29).getMonth()!==1?"02-28":cut));
- const title=pair.join("  /  ")+" · "+scopeName()+" · "+programScopeName();
- const metrics=[[L("配信数","直播场次"),d=>d.rows.length],[L("時間","时长"),d=>num(d.minutes/60,1)+" h"],[L("活動日","活跃天数"),d=>d.days.size],[L("共演者","联动人数"),d=>d.people.size],[L("楽曲","歌曲演唱"),d=>d.songs],[L("大会","大会"),d=>d.events]];
- const labels=yearsList.map(y=>[y,y]);
- const ranges=[a,b].map(d=>d.y+" "+(meta.range[0].startsWith(d.y)?meta.range[0].slice(5):"01-01")+" ～ "+d.cut).join("   /   ");
- let out='<div class="ax-tools">'+pick("ax-a",L("基準","基准"),labels,a.y)+pick("ax-b",L("比較","对比"),labels,b.y)+btn("period",L("同期","同期"),"sync",sync)+btn("period",L("通年","全年"),"year",!sync)+imageBtn()+'</div><p>'+ranges+'</p>';
- out+='<table class="ax-table"><thead><tr><th>'+scopeName()+'</th><th>'+a.y+'</th><th>'+b.y+'</th></tr></thead><tbody>'+
- metrics.map(([key,f])=>'<tr><th>'+key+'</th><td>'+f(a)+'</td><td>'+f(b)+'</td></tr>').join("")+'</tbody></table>';
- const lines=[ranges,programScopeName()+"  /  "+programScopeDetail(),...metrics.map(([key,f])=>key+"   "+f(a)+"  /  "+f(b))];
- const peak=Math.max(1,...a.month,...b.month);
- const hours=(d,i)=>i>=Number(d.cut.slice(0,2))?"—":num(d.month[i]/60,1);
- const monthly=L("月別配信時間","月度直播时长")+" · h";
+  const target=$("ax-compare");if(!target)return;
+  const latest=meta.range[1],partial=pair.includes(latest.slice(0,4))&&latest.slice(5)!=="12-31";
+  const sync=samePeriod??partial;
+  const cut=sync?latest.slice(5):"12-31";
+  const [a,b]=pair.map(y=>summarize(y,y===latest.slice(0,4)?latest.slice(5):cut==="02-29"&&new Date(+y,1,29).getMonth()!==1?"02-28":cut));
+  if(!sync){a.collab=partnerCollabMinutes(a.y);b.collab=partnerCollabMinutes(b.y);}
+  else{
+   if(+a.y>=2023)a.collab=partnerSamePeriodCollabMinutes(a.y);
+   if(+b.y>=2023)b.collab=partnerSamePeriodCollabMinutes(b.y);
+  }
+  const syncEstimate=+a.y<=2022||+b.y<=2022;
+  const syncNote=L("2022年以前の同期コラボ時間は配信の全長から推定しています。","2022 年及以前的同期联动时长按直播全长估算。");
+  const title=pair.join("  /  ")+" · "+scopeName()+" · "+programScopeName();
+  const metrics=[[L("配信数","直播场次"),d=>d.rows.length],[L("時間","时长"),d=>num(d.minutes/60,1)+" h"],[L("活動日","活跃天数"),d=>d.days.size],[L("コラボ人数","联动人数"),d=>d.people.size],[L("楽曲","歌曲演唱"),d=>d.songs],[L("大会","大会"),d=>d.events]];
+  const labels=yearsList.map(y=>[y,y]);
+  const ranges=[a,b].map(d=>d.y+" "+(meta.range[0].startsWith(d.y)?meta.range[0].slice(5):"01-01")+" ～ "+d.cut).join("   /   ");
+  let out='<div class="ax-tools">'+pick("ax-a",L("基準","基准"),labels,a.y)+pick("ax-b",L("比較","对比"),labels,b.y)+btn("period",L("同期","同期"),"sync",sync)+btn("period",L("通年","全年"),"year",!sync)+imageBtn()+'</div><p>'+ranges+'</p>'+(sync&&syncEstimate?'<p>'+E(syncNote)+'</p>':"");
+  out+='<table class="ax-table"><thead><tr><th>'+scopeName()+'</th><th>'+a.y+'</th><th>'+b.y+'</th></tr></thead><tbody>'+
+  metrics.map(([key,f])=>'<tr><th>'+key+'</th><td>'+f(a)+'</td><td>'+f(b)+'</td></tr>').join("")+'</tbody></table>';
+  const lines=[ranges,programScopeName()+"  /  "+programScopeDetail()];
+  if(sync&&syncEstimate)lines.push(syncNote);
+  lines.push(...metrics.map(([key,f])=>key+"   "+f(a)+"  /  "+f(b)));
+  const peak=Math.max(1,...a.month,...b.month);
+  const hours=(d,i)=>i>=Number(d.cut.slice(0,2))?"—":num(d.month[i]/60,1);
+  const monthly=L("月別配信時間","月度直播时长")+" · h";
  out+='<h3>'+monthly+'</h3>';lines.push(monthly);
  out+=a.month.map((m,i)=>{
   const values=hours(a,i)+" / "+hours(b,i);
   lines.push((i+1)+"月   "+values);
   return '<div class="ax-month"><span>'+(i+1)+'月</span><div><i style="width:'+100*m/peak+'%"></i><i style="width:'+100*b.month[i]/peak+'%"></i></div><span>'+values+'</span></div>';
  }).join("");
- for(const d of [a,b])out+='<h3>'+d.y+' · '+L("活動日","活跃日")+'</h3>'+calendarOf(d);
- out+='<div class="ax-key"><span>'+a.y+'</span><span>'+b.y+'</span></div><div class="ax-split">';
- for(const [label,k] of [[L("ゲーム順位","游戏排名"),"play"],[L("共演回数","联动次数"),"people"]]){
-  const game=k==="play",left=rankMap(a[k]),right=rankMap(b[k]);
-  const ranks=[left,right].map(list=>new Map(list.map(([name],i)=>[name,"#"+(i+1)])));
-  const names=[...new Set([...right,...left].map(x=>x[0]))];
-  const max=Math.max(1,left[0]?.[1]||0,right[0]?.[1]||0);
-  const unit=game?"h":L("回","次");
-  out+='<div class="ax-ranking"><h3>'+label+'<small>'+b.y+L(" 年順"," 年排序")+' · '+unit+'</small></h3>';
-  lines.push(label+" · TOP 10  ("+unit+")");
-  const ranking=names.map((n,index)=>{
-   const rank=game?ranks.map(m=>m.get(n)||"—").join(" → "):"";
-   const values=[a,b].map(d=>!d[k].has(n)?"—":game?num(d[k].get(n)/60,1):num(d[k].get(n)));
-   const widths=[a,b].map(d=>100*(d[k].get(n)||0)/max);
-   if(index<10)lines.push({name:n,rank,widths,values});
-   return '<div class="ax-rank"><div>'+E(n)+(rank?'<small>'+rank+'</small>':'')+'</div>'+
+  for(const d of [a,b])out+='<h3>'+d.y+' · '+L("活動日","活跃日")+'</h3>'+calendarOf(d);
+  out+='<div class="ax-key"><span>'+a.y+'</span><span>'+b.y+'</span></div><div class="ax-split">';
+  for(const [label,k] of [[L("ゲーム順位","游戏排名"),"play"],[L("コラボ時間","联动时长"),"collab"]]){
+   const game=k==="play",left=rankMap(a[k]),right=rankMap(b[k]);
+   const ranks=[left,right].map(list=>new Map(list.map(([name],i)=>[name,"#"+(i+1)])));
+   const names=[...new Set([...right,...left].map(x=>x[0]))];
+   const max=Math.max(1,left[0]?.[1]||0,right[0]?.[1]||0);
+   const unit="h";
+   out+='<div class="ax-ranking"><h3>'+label+'<small>'+b.y+L(" 年順"," 年排序")+' · '+unit+'</small></h3>';
+   lines.push(label+" · TOP 10  ("+unit+")");
+   const ranking=names.map((n,index)=>{
+    const rank=game?ranks.map(m=>m.get(n)||"—").join(" → "):"";
+    const values=[a,b].map(d=>!d[k].has(n)?"—":num(d[k].get(n)/60,1));
+    const widths=[a,b].map(d=>100*(d[k].get(n)||0)/max);
+    if(index<10)lines.push({name:n,rank,widths,values});
+    return '<div class="ax-rank"><div>'+E(n)+(rank?'<small>'+rank+'</small>':'')+'</div>'+
     [a,b].map((d,i)=>'<div class="ax-track"><i style="width:'+widths[i]+'%"></i><span><span class="sr-only">'+d.y+' </span>'+values[i]+'</span></div>').join("")+'</div>';
   });
   out+=ranking.slice(0,10).join("")+(ranking.length>10?'<details><summary>'+L("すべて表示","展开全部")+'</summary>'+ranking.slice(10).join("")+'</details>':"")+'</div>';
@@ -4162,7 +4196,7 @@ function enhance(){
   const head=view.querySelector(".page-head");
   const modes=btn("single",t("page.annual"),"",!comparison)+btn("compare",t("page.compare"),"",comparison);
   head?.insertAdjacentHTML("afterend",'<div class="ax-tools">'+modes+'</div>'+programToggleHtml(false)+scopeTools()+(comparison?'<section class="ax" id="ax-compare"></section>':""));
-  if(comparison)task("ax-compare",ensureAllStreams(),compareView);
+  if(comparison)task("ax-compare",Promise.all([ensureAllStreams(),loadData("partners")]),compareView);
  }
 
  if(state.route==="games"&&state.g){

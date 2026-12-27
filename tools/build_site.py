@@ -18,6 +18,8 @@ kzhdata/葛葉仓库YYYY.xlsx + 线上 Google 表格 -> site/assets/data/*.js
 """
 import concurrent.futures
 # (base restored from build_original.py reference)
+import ast
+import calendar
 import datetime
 import html as htmlmod
 import json
@@ -214,7 +216,7 @@ NAME_ALIASES = {
     "ぎるる": "ギルくん",
 }
 
-# 1 セルに複数名が入ってしまったもの（分割して別々の共演者として数える）
+# 1 セルに複数名が入ってしまったもの（分割して別々のコラボ相手として数える）
 NAME_SPLITS = {
     "叶 夢追翔": ("叶", "夢追翔"),
     # 不明な 2 名は捨てて、判明している 叶 だけを残す
@@ -224,7 +226,7 @@ NAME_SPLITS = {
     "アーサーうるか": ("アーサー", "うるか"),
 }
 
-# 共演者として数えない語（本人・単独・组合名）
+# コラボ相手として数えない語（本人・単独・组合名）
 SKIP_NAMES = ("葛葉", "ソロ", "コラボ", "自身", "にじさんじ")
 
 # ゲーム名の表記ゆれ（左＝ゆれ、右＝正）。content 列にそのまま適用する。
@@ -324,7 +326,7 @@ def norm_name(s):
 
 
 def split_names(value):
-    """拆分共演者/成员列。"""
+    """拆分联动对象/成员列。"""
     if value is None:
         return []
     s = norm(value)
@@ -471,6 +473,17 @@ def frame_label(note):
         return "自枠無"
     m = FRAME_TOKEN.search(s)
     return m.group(1) if m else ""
+
+
+NOTE_FIXES = {
+    "ノッブと初\u5171\u6f14": "ノッブと初コラボ",
+}
+
+
+def stream_note(value):
+    """统一备注写法：2019 ノッブ 的旧表记改为「ノッブと初コラボ」。"""
+    s = norm(value)
+    return NOTE_FIXES.get(s, s)
 
 
 def num(v):
@@ -741,7 +754,7 @@ def _resolve_crit_part(part, ws_sum, row):
     return p.strip('"')
 
 
-def _crit_match(crit, value):
+def _crit_match(crit, value, excel_wildcards=False):
     if isinstance(crit, (int, float)) and not isinstance(crit, bool):
         nv = num(value)
         return nv is not None and abs(nv - float(crit)) < 1e-9
@@ -765,7 +778,25 @@ def _crit_match(crit, value):
         if op == ">=":
             return nv >= target
     sv = "" if value is None else str(value)
-    pat = "".join(".*" if ch == "*" else "." if ch == "?" else re.escape(ch) for ch in rest)
+    if excel_wildcards:
+        pat_parts = []
+        j = 0
+        while j < len(rest):
+            ch = rest[j]
+            if ch == "~" and j + 1 < len(rest):
+                pat_parts.append(re.escape(rest[j + 1]))
+                j += 2
+                continue
+            if ch == "*":
+                pat_parts.append(".*")
+            elif ch == "?":
+                pat_parts.append(".")
+            else:
+                pat_parts.append(re.escape(ch))
+            j += 1
+        pat = "".join(pat_parts)
+    else:
+        pat = "".join(".*" if ch == "*" else "." if ch == "?" else re.escape(ch) for ch in rest)
     matched = bool(re.match("^" + pat + "$", sv, re.I | re.S))
     if op in ("=",):
         return matched
@@ -825,6 +856,215 @@ def _sumifs_program_hours(formula, ws_sum, summary_row, program_rows_by_sheet, w
     return (total_minutes / 60.0 if found else 0.0), found
 
 
+def _call_spans(formula, fname):
+    """查找函数调用在公式中的区间：(起点, 终点, 参数起点, 参数终点)。"""
+    out = []
+    low = formula.lower()
+    key = fname.lower()
+    i = 0
+    while True:
+        idx = low.find(key, i)
+        if idx < 0:
+            break
+        if idx > 0 and (formula[idx - 1].isalnum() or formula[idx - 1] == "_"):
+            i = idx + len(key)
+            continue
+        j = idx + len(key)
+        while j < len(formula) and formula[j].isspace():
+            j += 1
+        if j >= len(formula) or formula[j] != "(":
+            i = j
+            continue
+        start = j + 1
+        depth, k, inq = 1, start, False
+        while k < len(formula) and depth > 0:
+            ch = formula[k]
+            if inq:
+                if ch == '"':
+                    if k + 1 < len(formula) and formula[k + 1] == '"':
+                        k += 2
+                        continue
+                    inq = False
+            else:
+                if ch == '"':
+                    inq = True
+                elif ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    depth -= 1
+            k += 1
+        if depth == 0:
+            out.append((idx, k, start, k - 1))
+        i = k
+    return out
+
+
+def _eval_arith_expr(expr):
+    """只计算数字与 + - * / 括号的安全算术式，失败返回 None。"""
+    s = str(expr or "").strip()
+    if s.startswith("="):
+        s = s[1:].strip()
+    if not s:
+        return None
+    try:
+        tree = ast.parse(s, mode="eval")
+    except Exception:
+        return None
+
+    def walk(node):
+        if isinstance(node, ast.Expression):
+            return walk(node.body)
+        if (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, (int, float))
+            and not isinstance(node.value, bool)
+        ):
+            return float(node.value)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            v = walk(node.operand)
+            if v is None:
+                return None
+            return -v if isinstance(node.op, ast.USub) else v
+        if isinstance(node, ast.BinOp) and isinstance(
+                node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+            a = walk(node.left)
+            b = walk(node.right)
+            if a is None or b is None:
+                return None
+            if isinstance(node.op, ast.Add):
+                return a + b
+            if isinstance(node.op, ast.Sub):
+                return a - b
+            if isinstance(node.op, ast.Mult):
+                return a * b
+            if abs(b) < 1e-15:
+                return None
+            return a / b
+        return None
+
+    return walk(tree)
+
+
+def _compile_sumifs_plan(formula, ws_sum, summary_row, wb_val):
+    """把联动公式编译成「SUMIFS 计划 + 算术模板」，供按截止日截断计算。"""
+    spans = _call_spans(formula, "SUMIFS")
+    if not spans:
+        return None
+    calls = []
+    parts = []
+    pos = 0
+    sheetnames = getattr(wb_val, "sheetnames", ())
+    for start, end, inner_start, inner_end in spans:
+        args = _split_top(formula[inner_start:inner_end], ",")
+        if len(args) < 3:
+            return None
+        sref = _parse_ref(args[0])
+        if not sref:
+            return None
+        sheet, scol, _, sr1, sr2 = sref
+        if not sheet or sheet not in sheetnames:
+            return None
+        conditions = []
+        for i in range(1, len(args) - 1, 2):
+            cref = _parse_ref(args[i])
+            if not cref:
+                return None
+            csheet, ccol, _, cr1, cr2 = cref
+            crit = _resolve_criteria(args[i + 1], ws_sum, summary_row)
+            conditions.append((csheet or sheet, ccol, cr1, cr2, crit))
+        if not conditions:
+            return None
+        calls.append({
+            "sheet": sheet, "col": scol, "r1": sr1, "r2": sr2,
+            "conds": conditions,
+        })
+        parts.append(formula[pos:start])
+        parts.append("__S{}__".format(len(calls) - 1))
+        pos = end
+    parts.append(formula[pos:])
+    template = "".join(parts).lstrip("=")
+    check = re.sub(r"__S\d+__", "0", template)
+    adjustment = _eval_arith_expr(check)
+    if adjustment is None:
+        return None
+    return {"template": template, "calls": calls, "adjustment": adjustment}
+
+
+def _sumifs_call_eval(call, month_rows_by_sheet, by_row, cutoff_date=None,
+                      program_rows_by_sheet=None):
+    """按 SUMIFS 条件汇总目标月表行，返回 (分钟数, 截止日后是否还有命中数值行)。"""
+    sheet = call["sheet"]
+    rows = month_rows_by_sheet.get(sheet, ())
+    program_rows = None
+    if program_rows_by_sheet is not None:
+        program_rows = program_rows_by_sheet.get(sheet, ())
+        if not program_rows:
+            return 0.0, False
+    total_minutes = 0.0
+    matched_after = False
+    for row in rows:
+        r = row["r"]
+        if program_rows is not None and r not in program_rows:
+            continue
+        if call["r1"] is not None and call["r2"] is not None and not (call["r1"] <= r <= call["r2"]):
+            continue
+        ok = True
+        for csheet, ccol, cr1, cr2, crit in call["conds"]:
+            if cr1 is not None and cr2 is not None and not (cr1 <= r <= cr2):
+                ok = False
+                break
+            crow = row if csheet == sheet else by_row.get(csheet, {}).get(r)
+            val = crow["v"].get(ccol) if crow else None
+            if not _crit_match(crit, val, excel_wildcards=True):
+                ok = False
+                break
+        if not ok:
+            continue
+        v = num(row["v"].get(call["col"]))
+        if v is None:
+            continue
+        d = row.get("d")
+        if cutoff_date is not None and (d is None or d > cutoff_date):
+            matched_after = True
+            continue
+        total_minutes += v
+    return total_minutes, matched_after
+
+
+def _eval_sumifs_plan(plan, month_rows_by_sheet, by_row, cutoff_date=None):
+    """按截止日执行编译后的公式，返回 (小时结果, 截止日后是否仍有命中数值行)。"""
+    values = []
+    matched_after = False
+    for call in plan["calls"]:
+        val, after = _sumifs_call_eval(
+            call, month_rows_by_sheet, by_row, cutoff_date=cutoff_date)
+        values.append(val)
+        matched_after = matched_after or after
+    expr = re.sub(
+        r"__S(\d+)__",
+        lambda m: repr(values[int(m.group(1))]),
+        plan["template"],
+    )
+    return _eval_arith_expr(expr), matched_after
+
+
+def _plan_included_hours(plan, month_rows_by_sheet, by_row, cutoff_date,
+                         program_rows_by_sheet):
+    """复用原 SUMIFS 条件，返回截止日前命中节目原始行的分钟数换算小时。"""
+    total_minutes = 0.0
+    found = False
+    for call in plan["calls"]:
+        sheet = call["sheet"]
+        if sheet not in program_rows_by_sheet:
+            continue
+        found = True
+        val, _ = _sumifs_call_eval(
+            call, month_rows_by_sheet, by_row, cutoff_date=cutoff_date,
+            program_rows_by_sheet=program_rows_by_sheet)
+        total_minutes += val
+    return (total_minutes / 60.0 if found else 0.0), found
+
+
 def parse_renzoku_detailed(wb_val, wb_form, year, program_rows_by_sheet,
                            program_names_by_month, issues, special_actual):
     """读取联动表合计，并用原表公式条件计算已计入的节目时长。"""
@@ -840,6 +1080,7 @@ def parse_renzoku_detailed(wb_val, wb_form, year, program_rows_by_sheet,
             months = []
             included = 0.0
             inc_months = []
+            cell_descs = []
             for m in range(1, 13):
                 col = m + 1
                 cached = num(ws_val.cell(r, col).value)
@@ -865,6 +1106,16 @@ def parse_renzoku_detailed(wb_val, wb_form, year, program_rows_by_sheet,
                             sname, r, m, ws_form.cell(r, col).coordinate, formula[:100]))
                 elif cached is not None and name in program_names_by_month.get(m, set()):
                     issues.append("手动月值需核对节目是否已计入: {} {}行 {}月".format(sname, r, m))
+                desc = None
+                if formula is not None:
+                    if "sumifs" in formula.lower():
+                        plan = _compile_sumifs_plan(formula, ws_val, r, wb_val)
+                        desc = {"kind": "formula", "plan": plan, "formula": formula, "cached": cached}
+                    else:
+                        desc = {"kind": "other", "plan": None, "formula": formula, "cached": cached}
+                elif cached is not None:
+                    desc = {"kind": "manual", "plan": None, "formula": None, "cached": cached}
+                cell_descs.append(desc)
                 special = SPECIAL_BY_YM.get((year, m))
                 if special and name in special[1] and cached is not None:
                     adjusted = max(0.0, cached)
@@ -882,6 +1133,7 @@ def parse_renzoku_detailed(wb_val, wb_form, year, program_rows_by_sheet,
             ent = out.setdefault(name, {
                 "total": 0.0, "included": 0.0,
                 "months": [None] * 12, "included_months": [0.0] * 12,
+                "_cells": [[] for _ in range(12)],
             })
             if total_v is not None:
                 ent["total"] += total_v
@@ -890,6 +1142,8 @@ def parse_renzoku_detailed(wb_val, wb_form, year, program_rows_by_sheet,
                 if v is not None:
                     ent["months"][i] = (ent["months"][i] or 0.0) + v
                 ent["included_months"][i] += inc_months[i] if i < len(inc_months) else 0.0
+                if i < len(cell_descs) and cell_descs[i] is not None:
+                    ent["_cells"][i].append(cell_descs[i])
     return out
 
 
@@ -898,6 +1152,224 @@ def parse_renzoku_detailed(wb_val, wb_form, year, program_rows_by_sheet,
 
 MONTH_HEADER = re.compile(r"^(\d{1,2})月$")
 FOOTER_WORDS = ("总时间", "総時間", "总時間")
+
+
+def collect_month_rows(ws, year, month):
+    """按原表 A 列值班（分段行继承上一行日期）收集月表原始行，用于联动公式截断。"""
+    rows = []
+    cur_day = None
+    for r in range(2, (ws.max_row or 0) + 1):
+        ca = ws.cell(r, 1)
+        cb = ws.cell(r, 2)
+        cc = ws.cell(r, 3)
+        cd = ws.cell(r, 4)
+        ce = ws.cell(r, 5)
+        cf = ws.cell(r, 6)
+        cg = ws.cell(r, 7)
+        a, b, c, d, e, f, g = (
+            ca.value, cb.value, cc.value, cd.value, ce.value, cf.value, cg.value,
+        )
+        blob = " ".join(norm(x) for x in (a, b, c))
+        if any(w in blob for w in FOOTER_WORDS):
+            break
+        if isinstance(a, str) and MONTH_HEADER.match(a.strip()):
+            cur_day = None
+            continue
+        if isinstance(b, str) and b.strip() in ("标题", "タイトル"):
+            continue
+        av = num(a)
+        if av is not None:
+            day = int(av)
+            if 1 <= day <= 31:
+                cur_day = day
+            elif not isinstance(b, (int, float)) and b in (None, ""):
+                cur_day = None
+        if cur_day is None:
+            continue
+        rows.append({
+            "r": r,
+            "d": datetime.date(year, month, cur_day),
+            "v": {1: a, 2: b, 3: c, 4: d, 5: e, 6: f, 7: g},
+        })
+    return rows
+
+
+def same_period_cutoff_dates(years, latest_date):
+    """站点唯一同期截止日按历年同日计算；非闰年 02-29 按 02-28。"""
+    if not latest_date:
+        return {}
+    try:
+        latest = datetime.date.fromisoformat(str(latest_date))
+    except ValueError:
+        return {}
+    out = {}
+    for y in years:
+        try:
+            out[y] = datetime.date(int(y), latest.month, latest.day)
+        except ValueError:
+            day = latest.day
+            if latest.month == 2:
+                day = min(day, calendar.monthrange(int(y), 2)[1])
+            out[y] = datetime.date(int(y), latest.month, day)
+    return out
+
+
+def _partial_month_linkage(cells, month_rows_by_sheet, by_row, cut_date,
+                           program_rows_by_sheet, year, name, month, issues):
+    """按截止日截断联动表某个人某月的月值及已计入节目小时。"""
+    month_total = 0.0
+    included_total = 0.0
+    for desc in cells or ():
+        if not desc:
+            continue
+        plan = desc.get("plan")
+        cached = desc.get("cached")
+        if plan is not None:
+            value, matched_after = _eval_sumifs_plan(
+                plan, month_rows_by_sheet, by_row, cutoff_date=cut_date)
+            if value is None:
+                issues.append("同期无法解析联动公式: {} {} {}月".format(year, name, month))
+                continue
+            if matched_after and abs(float(plan.get("adjustment") or 0.0)) > 1e-9:
+                issues.append(
+                    "同期无法按日分配公式常数校正: {} {} {}月 {}（该月按0保守处理）".format(
+                        year, name, month, desc.get("formula") or ""))
+                continue
+            if matched_after or cached is None:
+                month_value = value
+            else:
+                # 所有命中数值行都在截止日前：整格原表月值可直接采用
+                month_value = float(cached)
+            inc_value, _found = _plan_included_hours(
+                plan, month_rows_by_sheet, by_row, cut_date, program_rows_by_sheet)
+            month_total += month_value
+            included_total += inc_value
+        else:
+            if cached is not None:
+                issues.append(
+                    "同期无法按日分配手填/非常规月值: {} {} {}月 {:.6f}h（该月按0保守处理）".format(
+                        year, name, month, float(cached)))
+            continue
+    special = SPECIAL_BY_YM.get((year, month))
+    if special and name in special[1]:
+        try:
+            special_date = datetime.date.fromisoformat(special[0])
+        except ValueError:
+            special_date = None
+        if special_date is not None and cut_date >= special_date:
+            adjusted = max(0.0, month_total)
+            included_total = adjusted
+    return month_total, included_total
+
+
+def compute_same_period_linkage_hours(renzoku_detail, same_period_ctx,
+                                      cutoff_by_year, issues):
+    """预计算 2023+ 每人每年同期的普通联动小时（未加回节目）。"""
+    out = {}
+    for y in sorted(renzoku_detail):
+        if y < 2023:
+            continue
+        cut = cutoff_by_year.get(y)
+        if cut is None:
+            continue
+        detail = renzoku_detail.get(y) or {}
+        ctx = same_period_ctx.get(y) or {}
+        month_rows_by_sheet = ctx.get("month_rows") or {}
+        program_rows_by_sheet = ctx.get("program_rows") or {}
+        by_row = {
+            sh: {row["r"]: row for row in rows}
+            for sh, rows in month_rows_by_sheet.items()
+        }
+        prefix = "{}{:02d}".format(y, cut.month)
+        sheet_name = None
+        for nm in month_rows_by_sheet:
+            if nm == prefix or nm.startswith(prefix + "~") or nm.startswith(prefix):
+                sheet_name = nm
+                break
+        rows_cut = month_rows_by_sheet.get(sheet_name, []) if sheet_name else []
+        last_day = calendar.monthrange(y, cut.month)[1]
+        month_complete = cut.day >= last_day or not any(
+            row.get("d") and row["d"] > cut and any(
+                norm(row["v"].get(c)) != "" for c in (2, 3, 4, 5, 6, 7))
+            for row in rows_cut
+        )
+        year_out = {}
+        for name, ent in detail.items():
+            months = ent.get("months") or [None] * 12
+            inc_months = ent.get("included_months") or [0.0] * 12
+            cells_by_month = ent.get("_cells") or [[] for _ in range(12)]
+            total_same = 0.0
+            included_same = 0.0
+            for m in range(1, 13):
+                if m > cut.month:
+                    break
+                if m < cut.month or month_complete:
+                    v = months[m - 1] if m - 1 < len(months) else None
+                    if v is not None:
+                        total_same += float(v)
+                    if m - 1 < len(inc_months):
+                        included_same += float(inc_months[m - 1] or 0.0)
+                else:
+                    cells = cells_by_month[m - 1] if m - 1 < len(cells_by_month) else []
+                    mv, iv = _partial_month_linkage(
+                        cells, month_rows_by_sheet, by_row, cut,
+                        program_rows_by_sheet, y, name, m, issues)
+                    total_same += mv
+                    included_same += iv
+            base = total_same - included_same
+            if base < -1e-6:
+                issues.append(
+                    "{} {}: 同期联动表 {:.6f}h 小于已计入节目 {:.6f}h（按0处理）".format(
+                        y, name, total_same, included_same))
+                base = 0.0
+            elif base < 0:
+                base = 0.0
+            year_out[name] = base
+        out[y] = year_out
+    return out
+
+
+def compute_same_period_program_hours(streams, special_actual, cutoff_by_year):
+    """预计算 2023+ 每人每年同期的节目小时（复用原分段/特殊校正口径）。"""
+    out = defaultdict(lambda: defaultdict(float))
+    for s in streams:
+        if not s.get("pg"):
+            continue
+        d = s.get("d") or ""
+        year_key = d[:4]
+        try:
+            yi = int(year_key)
+        except ValueError:
+            continue
+        cut = cutoff_by_year.get(yi)
+        if cut is None or d > cut.isoformat():
+            continue
+        names = s.get("r") or []
+        people = []
+        for nm in names:
+            if nm and nm not in people:
+                people.append(nm)
+        if not people:
+            continue
+        durations = {nm: 0.0 for nm in people}
+        for seg in s.get("_segs") or []:
+            sm = float(seg.get("m") or 0.0)
+            if sm <= 0:
+                continue
+            targets = seg.get("r") or people
+            for nm in targets:
+                if nm in durations:
+                    durations[nm] += sm
+        for nm in people:
+            actual_h = special_actual.get((d, nm))
+            if actual_h is not None:
+                dm = float(actual_h) * 60.0
+            else:
+                dm = durations.get(nm, 0.0)
+                if dm <= 0:
+                    dm = float(s.get("m") or 0.0)
+            out[year_key][nm] += dm / 60.0
+    return out
 
 
 def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
@@ -979,7 +1451,7 @@ def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
                 "c": game_name(norm(c)),
                 "e": norm(e),
                 "r": partners,
-                "n": norm(g),
+                "n": stream_note(g),
                 "fr": frame_label(g),
                 "k": classify(c, b),
                 "g": [],
@@ -2195,6 +2667,8 @@ def main(argv=None):
     summary_issues = []
     missing_summary_rows = []
     special_actual = {}
+    same_period_ctx = {}
+    same_period_issues = []
     file_info = []
 
     for year in years:
@@ -2222,9 +2696,12 @@ def main(argv=None):
         month_keys.sort()
         year_streams = 0
         year_records = []
+        month_rows_for_cut = {} if year >= 2023 else None
         for idx, (m, name) in enumerate(month_keys):
             ws = wb[name]
             got, footer, _ = parse_month_sheet(ws, year, m, ctx, sheet_name=name)
+            if month_rows_for_cut is not None:
+                month_rows_for_cut[name] = collect_month_rows(ws, year, m)
             streams.extend(got)
             year_records.extend(got)
             year_streams += len(got)
@@ -2272,6 +2749,12 @@ def main(argv=None):
                 wb, wb_form, year, program_rows_by_sheet, program_names_by_month,
                 issues, special_actual)
             renzoku_detail[year] = detail
+            if year >= 2023:
+                same_period_ctx[year] = {
+                    "month_rows": month_rows_for_cut or {},
+                    "program_rows": program_rows_by_sheet,
+                    "program_names": program_names_by_month,
+                }
             for issue in issues:
                 summary_issues.append("{}: {}".format(year, issue))
             bucket = {}
@@ -2317,8 +2800,8 @@ def main(argv=None):
         wb.close()
 
     # ------------------------------------------------------------ normalize
-    # 切り抜き（k=clip）は本編の共演者を引き継がない：
-    # カードに相手を出さず、共演者の本数・時間にも数えない（時間は元々 live のみ）。
+    # 切り抜き（k=clip）は本編のコラボ相手を引き継がない：
+    # カードに相手を出さず、コラボ相手の本数・時間にも数えない（時間は元々 live のみ）。
     for s in streams:
         if s["k"] == "clip":
             s["r"] = []
@@ -2386,6 +2869,14 @@ def main(argv=None):
             cell = prog_by_year[year_key][nm]
             cell[0] += 1
             cell[1] += dm
+    # 2023+ 同期预计算：以站点唯一截止日（全部数据最新日）按历年同日截断，闰年 02-29 -> 02-28。
+    latest_date_str = max((s.get("d") or "" for s in streams), default="")
+    same_cutoff_by_year = same_period_cutoff_dates(
+        [y for y in years if y >= 2023], latest_date_str)
+    same_period_prog = compute_same_period_program_hours(
+        streams, special_actual, same_cutoff_by_year)
+    same_period_base = compute_same_period_linkage_hours(
+        renzoku_detail, same_period_ctx, same_cutoff_by_year, same_period_issues)
     streams.sort(key=lambda s: (s["d"], s["i"]))
     songs.sort(key=lambda x: x["d"])
     events.sort(key=lambda x: x["date"] or x["dateText"])
@@ -2619,6 +3110,7 @@ def main(argv=None):
     for p in partner_map.values():
         name = p["n"]
         y_out, yp_out, yc_out = {}, {}, {}
+        ys_out, yps_out = {}, {}
         for year_key in sorted(p["years"]):
             try:
                 yi = int(year_key)
@@ -2654,26 +3146,35 @@ def main(argv=None):
             yc_out[year_key] = base_yc
             if pg_count:
                 yp_out[year_key] = [int(pg_count), round(pg_hours, 8)]
+            if yi >= 2023 and year_key in y_out:
+                same_h = same_period_base.get(yi, {}).get(name, 0.0)
+                ys_out[year_key] = round(same_h, 8)
+                same_ph = same_period_prog.get(year_key, {}).get(name, 0.0)
+                if year_key in yp_out or same_ph > 1e-9:
+                    yps_out[year_key] = round(same_ph, 8)
         s_base = sum(v[0] for v in y_out.values())
         h_base = sum(v[1] for v in y_out.values())
         s_prog = sum(v[0] for v in yp_out.values())
         h_prog = sum(v[1] for v in yp_out.values())
-        partner_rows_out.append(
-            {
-                "n": name,
-                "s": s_base,
-                "h": round(h_base, 8),
-                "ps": s_prog,
-                "ph": round(h_prog, 8),
-                "so": p["so"],
-                "ev": p["ev"],
-                "l": p["l"],
-                "f": p["f"],
-                "y": {k: y_out[k] for k in sorted(y_out)},
-                "yp": {k: yp_out[k] for k in sorted(yp_out)},
-                "yc": {k: yc_out[k] for k in sorted(yc_out)},
-            }
-        )
+        row = {
+            "n": name,
+            "s": s_base,
+            "h": round(h_base, 8),
+            "ps": s_prog,
+            "ph": round(h_prog, 8),
+            "so": p["so"],
+            "ev": p["ev"],
+            "l": p["l"],
+            "f": p["f"],
+            "y": {k: y_out[k] for k in sorted(y_out)},
+            "yp": {k: yp_out[k] for k in sorted(yp_out)},
+            "yc": {k: yc_out[k] for k in sorted(yc_out)},
+        }
+        if ys_out:
+            row["ys"] = {k: ys_out[k] for k in sorted(ys_out)}
+        if yps_out:
+            row["yps"] = {k: yps_out[k] for k in sorted(yps_out)}
+        partner_rows_out.append(row)
     partners = sorted(
         partner_rows_out,
         key=lambda x: (-x["h"], -x["s"], x["n"]),
@@ -2811,7 +3312,7 @@ def main(argv=None):
     log("  配信: {live} / 公式切り抜き: {clips} / Shorts: {shorts}".format(**meta["counts"]))
     log("  配信总时长: {hours} 小时".format(**meta["counts"]))
     log("  歌: {songs} / 大会企划: {events} / 直播合集: {collections} / グッズ&イベント: {goods}".format(**meta["counts"]))
-    log("  共演者(去重): {partners}".format(**meta["counts"]))
+    log("  联动对象(去重): {partners}".format(**meta["counts"]))
     log("  案件（配信＋案件、備考含「案件」も含む）: {} 条 / {:.1f} h".format(
         len(anken_group), sum(s["m"] for s in anken_group) / 60.0))
     log("")
@@ -2831,7 +3332,7 @@ def main(argv=None):
             )
         )
     log("")
-    log("== 四、共演者 Top20（2023-2026 与「联动20XX」对比；站内已采用联动表口径）==")
+    log("== 四、联动对象 Top20（2023-2026 与「联动20XX」对比；站内已采用联动表口径）==")
     recent = defaultdict(float)
     for s in streams:
         if s["k"] != "live" or s["d"] < "2023-01-01":
@@ -2865,7 +3366,7 @@ def main(argv=None):
     dates_all = [s["d"] for s in streams if s["d"]]
     log("  日期范围: {} 〜 {}".format(min(dates_all), max(dates_all)))
     bad = [s for s in streams if s["r"] and any(n == "葛葉" for n in s["r"])]
-    log("  共演者中残留「葛葉」: {}".format(len(bad)))
+    log("  联动对象中残留「葛葉」: {}".format(len(bad)))
     log("")
     log("== 六、里程碑（源表 vs 展示） ==")
     for ms in meta["milestones"]:
@@ -2885,7 +3386,7 @@ def main(argv=None):
         for e in ctx["errors"]:
             log("    " + e)
     oncers = [p["n"] for p in partners if p["s"] == 1 and p["so"] == 0 and p["ev"] == 0]
-    log("  仅出现 1 次的共演者(可能是名字变体): {} 人".format(len(oncers)))
+    log("  仅出现 1 次的联动对象(可能是名字变体): {} 人".format(len(oncers)))
     if oncers:
         log("    " + "、".join(oncers[:40]))
     log("")
@@ -3028,6 +3529,16 @@ def main(argv=None):
         ph = sum(p["yp"].get(yk, [0, 0])[1] for p in partners)
         log("  {} 联动合计: 不含节目 {} 条 {:.6f}h / 可加节目 {} 条 {:.6f}h / 含节目 {} 条 {:.6f}h".format(
             y, bn, bh, pn, ph, bn + pn, bh + ph))
+    log("")
+    log("== 十三、同期预计算（2023+ 联动表口径） ==")
+    log("  站点同期截止日: {}".format(latest_date_str or "（无数据）"))
+    for y in sorted(same_cutoff_by_year):
+        log("  {}: 截止 {}".format(y, iso(same_cutoff_by_year[y])))
+    log("  无法按日精确分配（按0保守处理、不估算）: {} 条".format(len(same_period_issues)))
+    for issue in same_period_issues[:30]:
+        log("    - " + issue)
+    if len(same_period_issues) > 30:
+        log("    … 另有 {} 条".format(len(same_period_issues) - 30))
 
     with open(os.path.join(OUT_DIR, "build-report.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(REPORT))

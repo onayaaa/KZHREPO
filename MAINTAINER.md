@@ -60,7 +60,7 @@ design-system/            ui-ux-pro-max 产物
 5. 歌/大会企画/グッズ&イベント/直播合集/概要/订阅推移是**累计表**：后写覆盖前写，取最晚册。
 6. 直播合集双区块：A/B/C=游戏合集，E=公式播放列表（`t:"game"|"list"`）。
 7. 直播20XX 网格只含配信，站内时长一律按 type=live 行自算。
-8. 共演時間（`partners[].h`、`y[年][1]`）2023+ 用「联动20XX」表合计；缺个人汇总行时普通联动按 0（不使用全长估算）。2022 以前按配信全尺自算，番組（公式番組/番組）不计入。
+8. 联动时长（`partners[].h`、`y[年][1]`）2023+ 用「联动20XX」表合计；缺个人汇总行时普通联动按 0（不使用全长估算）。2022 以前按配信全尺自算，番組（公式番組/番組）不计入。
 9. `meta.counts.songTitles` = 曲名正規化去重数（现 242）；概要 KPI/页脚用它，改 `songGroups()` 时同步改 `build_site.py`。
 10. 两档节目（くろなん / Cellmates）由 `program_info()` 从标题、E 列、备注及两个特例 ID 识别，只保留本編与ミニ（排除 Shorts、切片、舞台裏映像等）；合格记录写 `pg`/`pk`，相关但排除的写 `px`。快速筛选六类写 `q`（自窗 `self` / 他窗 `other` / `song` / `liveshow` / `kuronan` / `cellmates`，至多一个）。窗别按标题底色 `FFFFE6DD`（自窗）/`FFF3F3F3`（他窗），备注兜底，无法识别按他窗并在 `build-report.txt` 第十二节逐条列出。
 11. `partners[]` 的 `y[年]` 为不含两档节目的 `[次数, 时长]`，`yc[年]` 为散点图口径的不含节目本数，`yp[年]` 为可加回的合格节目；`s/h` 为不含节目合计，`ps/ph` 为节目合计。2023+ 按「联动」表 SUMIFS 公式条件检查节目原始行是否已计入并扣除，保留合计与手动修正；缺少汇总行仅记录并补节目。
@@ -75,7 +75,7 @@ design-system/            ui-ux-pro-max 产物
 | 2021 | +0.0% | 2026 | 1394.0 h vs 1393.9 h（+0.0%） |
 | 2022 | −0.0% | | |
 
-共演者校对只比 2023–2026（「联动」表 2023+），第四节并列自算值与表值。
+联动对象校对只比 2023–2026（「联动」表 2023+），第四节并列自算值与表值。
 
 **更新**
 - 数据源统一 kzhdata/；线上年册由 CI 从 Google 表格下载，改本地 xlsx 只影响本地预览。
@@ -112,7 +112,7 @@ design-system/            ui-ux-pro-max 产物
 - **配色/字体/间距/组件视觉**：见 [DESIGN.md](DESIGN.md) §2–4。改样式前先读该文件的 token 与禁则。
 - **缩略图**：`attach_og_images()` 取 `og:image`/`twitter:image` 存 `m`，缓存 `tools/og-images.json`（URL→`{src,ts,status}`，fail 7 天重试）；不下载图片，前端 `<img referrerpolicy="no-referrer">` 16:9（桌面 112×63/手机 80×45），失败显示分类名占位。全量重抓 `--refresh-og-images`。版权归权利人。
 - **联动 CTA**：`data-act="partner"` 在 `route==="collabs" && state.p===v` 时 `navigate("streams",{p})`，避免自己 toggle。
-- **共演時間**：联动/概要/个人页直接用 `p.h`/`p.y`（个人页分年柱也读 `p.y`），不在 app.js 按 stream 重算；表中没有的相手显示「0 時間・N 回」属预期。
+- **联动时长**：联动/概要/个人页直接用 `p.h`/`p.y`（个人页分年柱也读 `p.y`），不在 app.js 按 stream 重算；表中没有的相手显示「0 時間・N 回」属预期。
 - **种类**：`stats.types` 的 live/bangumi/song/clip/short 互斥，合计=总数（3783+480+122+985+102=5472）；`ライブ`/`案件` 是 live 子类；案件=`内容=案件`或备注含「案件」（歌/番組除外）写 `a:1`；`meta.counts.live/hours` 不含番組/歌。
 - **大会/成绩**：`normalize_date_text()` 统一 `2019.11.23–24`；`resultRank()` 先主催、再準優勝，`優勝/1位/チャンピオン/MVP/勝利`=champion；0 件不显示「優勝 N 件」；冠军=朱色实填（标题左朱条保留）、主催=墨色实填、ライブ=空心描边；成绩条主催用与其它成绩相同的墨色阶（0.24）。
 - **大会的再生リスト**：`events[].pn` = 只含配信存档的本数（0 则维持原来的外链）。行右侧「再生リスト（N 本）」按钮（`data-act="pl"`）在行内展开视频列表（缩略图 `mqdefault` + 标题 + 时长 ／ 频道，点击跳 YouTube），`data-act="plmore"` 一次展开全部（首屏 8 条）；状态在 `expandedPlaylists`/`playlistLimits`，`aria-expanded`/`aria-controls` 同步、键盘 Enter/Space 可用；≤767px 隐藏本数、面板拉通整行；懒加载 `playlists.js`，失败显示「无法加载」。
@@ -121,7 +121,7 @@ design-system/            ui-ux-pro-max 产物
 - **返回顶部**：`#to-top` 固定右下，>1 屏出现，无过渡；点击 scrollTo 0 并聚焦 `#main`。
 - **版本串**：`python tools/stamp_version.py` 对 `git ls-files` 的 js/css 算 8 位哈希（app.js 先抹版本行、换行 LF），写 `ASSET_V` 与所有 HTML `?v=`；`--check` 供 CI。①只算 git 追踪文件（新 js 未提交不进哈希）；②必须 LF 归一化（Windows/CI 一致）；只匹配 `/assets/...?v=`，不误改 YouTube `?v=`。
 - **压缩格式**：site.css 一规则一行；app/charts/poster 去注释/空行/非必要空格、左对齐；少改多看，按函数审查。
-- **ゲーム页**：构建用 `NON_GAME`（告知/企画/衣装等）与含 `/` 多标题过滤，取 **1 時間以上** 单一标题（约 330 个，`n/s/h/l/f`、`y`、`p` Top8、`py`=年別 Top8 `[名前,本数,時間]`）写 games.js；年度页的「月別のゲーム」用 `stats.gamesMonthly`（同口径，年→`a`/`b` 各 12 个月 `[名前,時間]`、`o` 12 个月その他）；`viewGames()` 复用 `.partner-row`，初始 60 件 `state.limit` + `data-act="more"`；`state.g` 登记进 URL 相关函数；CTA `data-act="gamefilter"`；**详情页「よく一緒に遊ぶ相手」随年份切换**（有 `state.y` 用 `g.py[y]`，全期間用 `g.p`；该年没有共演时显示 `game.partnersEmpty`）。
+- **ゲーム页**：构建用 `NON_GAME`（告知/企画/衣装等）与含 `/` 多标题过滤，取 **1 時間以上** 单一标题（约 330 个，`n/s/h/l/f`、`y`、`p` Top8、`py`=年別 Top8 `[名前,本数,時間]`）写 games.js；年度页的「月別のゲーム」用 `stats.gamesMonthly`（同口径，年→`a`/`b` 各 12 个月 `[名前,時間]`、`o` 12 个月その他）；`viewGames()` 复用 `.partner-row`，初始 60 件 `state.limit` + `data-act="more"`；`state.g` 登记进 URL 相关函数；CTA `data-act="gamefilter"`；**详情页「よく一緒に遊ぶ相手」随年份切换**（有 `state.y` 用 `g.py[y]`，全期間用 `g.p`；该年没有联动时显示 `game.partnersEmpty`）。
 
 ## 6. 字体与图标
 
@@ -160,8 +160,8 @@ GitHub Actions（push + 每 12 h，后者由 Cloudflare Worker Cron 调 `workflo
 
 ## 8. 已知限制
 
-- 非官方数据，名字变体已尽量合并；仅 1 次的共演者仍可能是变体。
-- 2023+ 共演時間取「联动」表，表里没有的相手该年为 0（只在大会/スト鯖出现）；2022 以前按全尺自算偏大。
+- 非官方数据，名字变体已尽量合并；仅 1 次的联动对象仍可能是变体。
+- 2023+ 联动时长取「联动」表，表里没有的相手该年为 0（只在大会/スト鯖出现）；2022 以前按全尺自算偏大。
 - 封面 `maxresdefault`→`hqdefault`/占位；非 YouTube 平台只有占位。
 - 播放量构建时更新（≤12 h）；删除/私享/非 YouTube 无播放量；直播中数字会变。
 - `*.vercel.app` 大陆可能被墙；`html/body` 设 `overflow-x: clip`，新增横向容器要放 `.heat-wrap`/`.table-wrap`。
@@ -201,4 +201,4 @@ python -m http.server 8000 --directory site
 4. 依次运行 `node tools/prerender_pages.mjs --check`、`python tools/stamp_version.py --check`、`node tools/smoke.mjs` 和 `node tools/archive_checks.mjs`。最后一项使用端口 8987，并将截图写入 .tmp。
 5. 发布流水线使用既有 Google Sheet 来源，抓取与预渲染校验各最多尝试三次。失败时不执行生产部署。
 
-首页保留所有记录。直播默认排除节目、歌曲、切片和 Shorts。游戏按原始主分类归档。首页和年度对比热力图共用每日时长分档与配色。联动页保留列表和姓名搜索。年度首次记录按纯直播日期及记录编号排序，游戏匹配主分类和分段，共演者按姓名去重。年度对比使用双横条，单年总结和对比互斥。图片显示前十名，网页可展开全榜。个人联动详情的首次联动直播固定取完整直播数据中最早的纯直播记录，不随年份和节目筛选变化。直播页合计时长按秒四舍五入，满一小时向下取整小时并加千分位，不足一小时显示分和秒。
+首页保留所有记录。直播默认排除节目、歌曲、切片和 Shorts。游戏按原始主分类归档。首页和年度对比热力图共用每日时长分档与配色。联动页保留列表和姓名搜索。年度首次记录按纯直播日期及记录编号排序，游戏匹配主分类和分段，联动对象按姓名去重。年度对比使用双横条，单年总结和对比互斥。图片显示前十名，网页可展开全榜。个人联动详情的首次联动直播固定取完整直播数据中最早的纯直播记录，不随年份和节目筛选变化。直播页合计时长按秒四舍五入，满一小时向下取整小时并加千分位，不足一小时显示分和秒。
