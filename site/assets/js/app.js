@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "9fa2648e";
+var ASSET_V = "32ccdee4";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -202,11 +202,15 @@ return('<div class="empty">'+"<p>"+esc(message)+"</p>"+(showClear?'<button type=
 }
 function hasFilters(){
 if(state.p&&!(state.route==="events"&&state.tab==="goods"))return true;
-return!!(state.y||state.m||state.c||state.t||state.r||state.u||state.n||state.q||state.g||state.av);
+return!!(state.y||state.m||state.c||state.t||state.r||state.u||state.n||state.q||state.g||state.av||state.ev);
 }
 var QUICK_TYPES=["self","other","song","liveshow","kuronan","cellmates"];
 var LEGACY_TYPES=["live","bangumi","anken","clip","short"];
 var TYPE_ORDER=QUICK_TYPES.concat(LEGACY_TYPES);
+var SOLO_PARTNER="ソロ";
+function partnerFilterLabel(v){
+return v===SOLO_PARTNER?t("filter.solo"):v;
+}
 /* 直播页类型按钮顺序：案件/切り抜き/Shorts 并入主组；live/bangumi 仅保留在旧 URL 解析与匹配 */
 var TYPE_BAR_TYPES=QUICK_TYPES.concat(["anken","clip","short"]);
 function parseTypes(t){
@@ -258,7 +262,7 @@ return routes.indexOf(key)>=0?key:"";
 }
 function parseQuery(query,route){
 var out={
-route:route,find:"",p:"",y:"",m:"",c:"",t:"",u:"",q:"",r:"",n:"",g:"",av:"",sort:defaultSort(route),tab:"events",limit:60,heatYear:"",
+route:route,find:"",p:"",y:"",m:"",c:"",t:"",u:"",q:"",r:"",n:"",g:"",av:"",ev:"",sort:defaultSort(route),tab:"events",limit:60,heatYear:"",
 dy:"",ry:"",};
 query.split("&").forEach(function(pair){
 if(!pair)return;
@@ -269,6 +273,7 @@ if(k==="hy")k="heatYear";
 if(Object.prototype.hasOwnProperty.call(out,k)&&k!=="route"&&k!=="limit")out[k]=v;
 });
 if(route!=="summary")out.find="";
+if(out.route!=="streams")out.ev="";
 if(out.heatYear==="")out.heatYear=latestYear();
 if(out.route==="annual"){
 var annualList=annualYears();
@@ -307,6 +312,7 @@ if(state.m)parts.push("m="+encodeURIComponent(state.m));
 if(state.c)parts.push("c="+encodeURIComponent(state.c));
 if(state.t)parts.push("t="+parseTypes(state.t).join(","));
 if(state.route==="streams"&&state.av)parts.push("av="+encodeURIComponent(state.av));
+if(state.route==="streams"&&state.ev)parts.push("ev="+encodeURIComponent(state.ev));
 if(state.q)parts.push("q="+encodeURIComponent(state.q));
 if(state.route==="songs"&&state.u)parts.push("u="+encodeURIComponent(state.u));
 if(state.route==="songs"&&state.n)parts.push("n="+encodeURIComponent(state.n));
@@ -457,6 +463,7 @@ function loadData(name){
  return request;
 }
 function neededData(route){
+ if(route==="streams"&&state.ev)return ["partners","events","playlists"];
  return DATA_ROUTES[route]||[];
 }
 function prepareStreams(rows){
@@ -464,7 +471,7 @@ function prepareStreams(rows){
   if(s._y)continue;
   s._y=s.d.slice(0,4);
   s._m=s.d.slice(5,7);
-  s._q=(s.t+" "+s.c+" "+s.r.join(" ")+" "+s.e).toLowerCase();
+  s._q=(s.t+" "+s.c+" "+s.r.join(" ")+" "+s.e+(s.a?" 案件":"")).toLowerCase();
  }
 }
 function mergeStreamYear(year){
@@ -486,7 +493,7 @@ function loadStreamsYear(year){
  return loadData(key);
 }
 function streamsListStable(){
-return!(state.av||state.q||state.y||state.m||state.c||state.t||state.p)&&state.sort==="new";
+return!(state.av||state.q||state.y||state.m||state.c||state.t||state.p||state.ev)&&state.sort==="new";
 }
 function refreshStreamsCount(){
 var total=streamsTotal();
@@ -559,6 +566,7 @@ async function ensureStreams(){
 function ensureStreamsForView(){
  const year=state.y;
  if(state.route!=="streams")return ensureAllStreams();
+ if(state.ev)return ensureAllStreams();
  if(year&&yearsList.includes(year))return Promise.all([loadData("streams"),loadStreamsYear(year)]);
  if(hasFilters()||state.sort!=="new"||state.limit>60||restorePoint)return ensureAllStreams();
  return ensureStreams();
@@ -698,12 +706,14 @@ return{v:String(y),n:h};
 });
 groups.push({act:"year",key:"y",label:t("filter.year"),items:years,sub:true});
 groups.push({act:"month",key:"m",label:t("filter.month"),items:monthsForYear(state.y),pad:true});
-var partnerItems=partners.slice(0,14).map(function(p){
-return{v:p.n,n:p.s};
-});
-if(state.p&&!partnerItems.some(function(x){return x.v===state.p;})){
-partnerItems.unshift({v:state.p,n:0});
-}
+ var soloMeta=(window.KZ.streamsMeta||{}).cats||{};
+ var soloCount=soloMeta.solo&&soloMeta.solo.n||0;
+ var partnerItems=[{v:SOLO_PARTNER,label:t("filter.solo"),n:soloCount}].concat(partners.slice(0,14).map(function(p){
+ return{v:p.n,n:p.s};
+ }));
+ if(state.p&&!partnerItems.some(function(x){return x.v===state.p;})){
+ partnerItems.splice(1,0,{v:state.p,n:0});
+ }
 groups.push({act:"partner",key:"p",label:t("filter.partner"),items:partnerItems});
 var contents=(stats.games||[]).slice(0,12).map(function(g){
 return{v:g.name,n:g.count};
@@ -893,6 +903,7 @@ if(group.act==="month")return t("filter.monthValue",{m:Number(v)});
 if(group.act==="type")return t("type."+v);
 if(group.act==="avail")return t("avail."+v);
 if(group.act==="result")return t("result."+v);
+if(group.act==="partner")return partnerFilterLabel(v);
 return v;
 }
 function optionHtml(group,item){
@@ -1279,7 +1290,7 @@ function filterCondSummary(){
 var entries=[];
 if(state.y)entries.push(t("filter.yearValue",{y:state.y}));
 if(state.m)entries.push(t("filter.monthValue",{m:Number(state.m)}));
-if(state.p)entries.push(state.p);
+if(state.p)entries.push(partnerFilterLabel(state.p));
 if(state.c)entries.push(state.c);
 var types=parseTypes(state.t);
 if(types.length)entries.push(t("filter.typeCount",{n:types.length}));
@@ -1287,6 +1298,10 @@ if(state.r)entries.push(t("result."+state.r));
 if(state.u)entries.push(state.u);
 if(state.n)entries.push(state.n);
 if(state.av)entries.push(t("avail."+state.av));
+if(state.ev){
+var ev=eventById(state.ev);
+entries.push(t("streams.event")+" "+(ev?ev.name:state.ev));
+}
 if(!entries.length)return"";
 var sep=" · ";
 var full=entries.join(sep);
@@ -1667,24 +1682,37 @@ const list=yearsList.includes(state.y)&&KZ.streamsYears?.[state.y]||streams||[];
 const month=pad2(state.m);
 var q=state.q.toLowerCase();
 var types=parseTypes(state.t);
+var otherTypes=types.filter(function(k){return k!=="anken";});
+var needAnken=types.indexOf("anken")>=0;
+var evInfo=state.ev?eventFilterInfo():null;
+if(state.ev&&(!evInfo||!evInfo.valid))return[];
 return list.filter(function(s){
-if(state.p&&s.r.indexOf(state.p)<0)return false;
-if(state.y&&s._y!==state.y)return false;
-if(state.m&&s._m!==month)return false;
-if(state.c&&s.c!==state.c)return false;
-if(state.av){
-if(s.p!=="youtube")return false;
-if((s.av||"")!==state.av)return false;
-}
-if(types.length){
-var hit=false;
-for(var ti=0;ti<types.length;ti++){
-if(matchStreamType(s,types[ti])){hit=true;break;}
-}
-if(!hit)return false;
-}
-if(q&&s._q.indexOf(q)<0)return false;
-return true;
+ if(state.p){
+  if(state.p===SOLO_PARTNER){if(!s.solo)return false;}
+  else if(s.r.indexOf(state.p)<0)return false;
+ }
+ if(state.ev){
+  if(s.p!=="youtube"||!s.v||!evInfo.ids[s.v])return false;
+ }
+ if(state.y&&s._y!==state.y)return false;
+ if(state.m&&s._m!==month)return false;
+ if(state.c&&s.c!==state.c)return false;
+ if(state.av){
+  if(s.p!=="youtube")return false;
+  if((s.av||"")!==state.av)return false;
+ }
+ if(types.length){
+  if(needAnken&&!s.a)return false;
+  if(otherTypes.length){
+  var hit=false;
+  for(var ti=0;ti<otherTypes.length;ti++){
+   if(matchStreamType(s,otherTypes[ti])){hit=true;break;}
+  }
+  if(!hit)return false;
+  }
+ }
+ if(q&&s._q.indexOf(q)<0)return false;
+ return true;
 });
 }
 function songsFiltered(){
@@ -2004,7 +2032,8 @@ resultHtml='<span class="record-result'+(rk==="champion"?" is-champion":rk==="ho
 var plSide="";
 if(e.pn){
 var open=!!expandedPlaylists[e.i];
-plSide='<button type="button" class="record-link record-toggle" data-act="pl" data-v="'+esc(e.i)+'" aria-expanded="'+(open?"true":"false")+'" aria-controls="pl-'+esc(e.i)+'">'+esc(t("section.collections"))+'<span class="pl-count">'+esc(t("events.playlistCount",{n:num(e.pn)}))+'</span><span class="record-toggle-caret" aria-hidden="true">'+ICON("chevron-down")+"</span></button>";
+plSide='<span class="record-pl-tools"><button type="button" class="record-link record-toggle" data-act="pl" data-v="'+esc(e.i)+'" aria-expanded="'+(open?"true":"false")+'" aria-controls="pl-'+esc(e.i)+'">'+esc(t("section.collections"))+'<span class="pl-count">'+esc(t("events.playlistCount",{n:num(e.pn)}))+'</span><span class="record-toggle-caret" aria-hidden="true">'+ICON("chevron-down")+"</span></button>"+
+'<a class="record-link record-streams-link" href="/streams/?ev='+encodeURIComponent(eventFilterKey(e))+'">'+esc(t("events.viewStreams"))+"</a></span>";
 }else if(e.playlist){
 plSide='<a class="record-link" href="'+esc(e.playlist)+'" target="_blank" rel="noopener noreferrer">'+esc(t("section.collections"))+"</a>";
 }
@@ -2029,25 +2058,74 @@ return('<li class="record record--event has-thumb'+(rk==="champion"?" is-champio
 function ensurePlaylists(){
 if(window.KZ.playlists)return Promise.resolve();
 if(playlistsLoad)return playlistsLoad;
-playlistsLoad=new Promise(function(resolve,reject){
-var s=document.createElement("script");
-s.src="/assets/data/playlists.js?v="+ASSET_V;
-s.onload=function(){
-resolve();
-};
-s.onerror=function(){
+playlistsLoad=loadData("playlists").catch(function(err){
 playlistsLoad=null;
-reject(new Error("playlists"));
-};
-document.body.appendChild(s);
+throw err;
 });
 return playlistsLoad;
 }
+// Row numbers change as events are added. A playlist can also cover more than one event.
+function eventFilterKey(e){
+const list=/[?&]list=([A-Za-z0-9_-]+)/.exec(e.playlist||"");
+return list?(e.date||e.dateText)+"."+list[1]:e.i;
+}
 function eventById(id){
 for(var i=0;i<(events||[]).length;i++){
-if(events[i].i===id)return events[i];
+if(events[i].i===id||eventFilterKey(events[i])===id)return events[i];
 }
 return null;
+}
+function eventPlaylistRows(evId){
+var pls=window.KZ&&window.KZ.playlists||{};
+var rows=pls[evId];
+return Array.isArray(rows)?rows:[];
+}
+function eventFilterInfo(){
+if(!state.ev)return null;
+var ev=eventById(state.ev);
+var rows=ev?eventPlaylistRows(ev.i):[];
+var valid=!!(ev&&rows.length);
+var ids=null;
+if(valid){
+ids=Object.create(null);
+for(var i=0;i<rows.length;i++){
+var row=rows[i];
+if(row&&row[0])ids[row[0]]=1;
+}
+}
+var total=rows.length;
+var included=0;
+if(valid){
+if(typeof ev.plm==="number")included=ev.plm;
+else{
+var have=Object.create(null);
+var all=streams||[];
+for(var j=0;j<all.length;j++){
+if(all[j].p==="youtube"&&all[j].v)have[all[j].v]=1;
+}
+var seen=Object.create(null);
+for(var k=0;k<rows.length;k++){
+var id=rows[k]&&rows[k][0];
+if(id&&!seen[id]&&have[id]){seen[id]=1;included++;}
+}
+}
+}
+return{id:state.ev,event:ev||null,rows:rows,valid:valid,ids:ids,total:total,included:included,diff:valid&&included!==total};
+}
+function eventConditionHtml(){
+if(!state.ev)return"";
+var info=eventFilterInfo();
+var name=info&&info.event?info.event.name:state.ev;
+var html='<div class="stream-event" data-ev="'+esc(state.ev)+'"><span class="stream-event-chip"><span class="k">'+esc(t("streams.event"))+'</span><span class="v" lang="ja">'+esc(name)+'</span><button type="button" class="stream-event-remove" data-act="clearevent" aria-label="'+esc(t("streams.removeEvent"))+'">×</button></span>';
+if(info&&info.valid){
+var coverage=info.diff
+?t("streams.playlistDiff",{total:num(info.total),included:num(info.included),missing:num(info.total-info.included)})
+:t("streams.playlistCoverage",{total:num(info.total),included:num(info.included)});
+html+='<span class="stream-event-coverage'+(info.diff?" is-diff":"")+'">'+esc(coverage)+"</span>";
+}else{
+html+='<span class="stream-event-coverage is-diff">'+esc(t("streams.eventInvalid"))+"</span>";
+}
+return html+"</div>";
 }
 function playlistPanelHtml(e){
 var rows=((window.KZ.playlists||{})[e.i]||[]);
@@ -2729,10 +2807,11 @@ typeFilterToggleHtml(sel)+
 }
 var LIST_ROUTES={streams:1,songs:1,events:1,collabs:1,games:1};
 function streamsDataReadyForView(extra=0){
-if(state.route!=="streams")return true;
-if(state.y&&yearsList.includes(state.y)){
-return !!(streams&&KZ.streamsYears&&KZ.streamsYears[state.y]);
-}
+ if(state.route!=="streams")return true;
+ if(state.ev)return !!(streamsComplete&&streams);
+ if(state.y&&yearsList.includes(state.y)){
+  return !!(streams&&KZ.streamsYears&&KZ.streamsYears[state.y]);
+ }
 if(hasFilters()||state.sort!=="new"||state.limit+extra>60||restorePoint)return !!(streamsComplete&&streams);
 var metaYears=KZ.streamsMeta&&KZ.streamsMeta.years||[];
 var latest=metaYears[metaYears.length-1];
@@ -2747,10 +2826,11 @@ function streamsTotalForList(list){
 return hasFilters()?list.length:streamsTotal();
 }
 function streamResultsHtml(list){
-if(!list.length)return emptyState(t("empty.streams"),hasFilters());
+var condition=eventConditionHtml();
+if(!list.length)return condition+emptyState(t("empty.streams"),hasFilters());
 var shownCount=Math.min(state.limit,list.length);
 var total=streamsTotalForList(list);
-return '<div class="card-grid card-grid--streams">'+streamCardListHtml(list,0,shownCount)+"</div>"+(total>shownCount
+return condition+'<div class="card-grid card-grid--streams">'+streamCardListHtml(list,0,shownCount)+"</div>"+(total>shownCount
 ?'<button type="button" class="load-more" data-act="more">'+esc(t("loadmore",{n:num(total-shownCount)}))+"</button>"
 :"");
 }
@@ -2896,12 +2976,11 @@ var seq=++listOpSeq;
 syncListControls();
 renderFilters();
 var jobs=[];
+neededData(route).forEach(function(name){
+ if(!loaded.has(name))jobs.push(loadData(name));
+});
 if(route==="streams"){
 if(!streamsDataReadyForView())jobs.push(ensureStreamsForView());
-}else{
-neededData(route).forEach(function(name){
-if(!loaded.has(name))jobs.push(loadData(name));
-});
 }
 var finish=function(){
 if(seq!==listOpSeq||state.route!==route)return;
@@ -3071,12 +3150,12 @@ return best;
 function partnerDetail(p){
 var y=state.y;
 var inYear=function(d){return!y||String(d||"").slice(0,4)===y;};
-var allList=(streams||[])
-.filter(function(s){
-if(s.r.indexOf(p.n)<0)return false;
-if(s.px)return false;
-if(s.pg&&!includePrograms)return false;
-return true;
+ var allList=(streams||[])
+ .filter(function(s){
+ if(s.r.indexOf(p.n)<0)return false;
+ if(s.px&&!s.pf)return false;
+ if(s.pg&&!includePrograms)return false;
+ return true;
 })
 .sort(function(a,b){return a.d>b.d?-1:1;});
 var list=y?allList.filter(function(s){return inYear(s.d);}):allList;
@@ -3589,7 +3668,7 @@ else setState({y:y===state.y?"":y,m:""});
 }else if(act==="partner"){
 var name=v||"";
 if(state.route==="collabs"&&name&&state.p===name){
-navigate("streams",{p:name,y:"",m:"",c:"",t:"",q:"",u:"",r:""});
+navigate("streams",{p:name,y:"",m:"",c:"",t:"",q:"",u:"",r:"",ev:""});
 }else{
 setPartner(name===state.p?"":name);
 }
@@ -3654,10 +3733,12 @@ renderContent();
 }else if(act==="songkind"){
 setState({c:v,limit:60});
 }else if(act==="gamefilter"){
-navigate("streams",{c:v,y:state.y,m:"",p:"",t:"live",q:"",r:"",g:""});
+navigate("streams",{c:v,y:state.y,m:"",p:"",t:"live",q:"",r:"",g:"",ev:""});
+}else if(act==="clearevent"){
+setState({ev:"",limit:60});
 }else if(act==="clear"){
 cancelPendingSearch();
-Object.assign(state,{p:"",y:"",m:"",c:"",t:"",q:"",u:"",r:"",n:"",g:"",av:"",limit:60});
+Object.assign(state,{p:"",y:"",m:"",c:"",t:"",q:"",u:"",r:"",n:"",g:"",av:"",ev:"",limit:60});
 syncUrl();
 if(LIST_ROUTES[state.route]&&listShellReady())refreshListRoute();
 else renderRoute();
@@ -3987,7 +4068,7 @@ function summarize(y,cut){
   const inRangeRows=streams.filter(s=>inRange(s.d));
   const rows=inRangeRows.filter(s=>live(s));
   const collabRows=inRangeRows.filter(s=>{
-   if(s.px)return false;
+   if(s.px&&!s.pf)return false;
    if(s.pg)return includePrograms;
    return live(s);
   });

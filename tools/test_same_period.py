@@ -73,9 +73,7 @@ def test_local_workbooks():
                                 year, name, m, fv[:120])
                         assert cut_val is not None
             assert checked > 0
-            if year == 2026:
-                assert not has_after_cutoff
-            if year in (2024, 2025):
+            if year in (2024, 2025, 2026):
                 assert has_after_cutoff
             print("workbook {} formula plans ok ({})".format(year, checked))
         finally:
@@ -102,9 +100,11 @@ def test_segment_date_inheritance():
             if b.num(ws.cell(rr, 1).value) is not None
         )
         assert rows[seg_r]["d"] == datetime.date(2026, 12, prev_day)
-        # 2026-12 月表在 24 日之后只有空日期占位行，整月可用月值等于截止日值
+        # 截止日由实际直播记录决定，月底的空日期占位行不能延后截止日。
+        streams, _, _ = b.parse_month_sheet(ws, 2026, 12, {"anomalies": []})
+        last_content = datetime.date.fromisoformat(max(s["d"] for s in streams))
         assert not any(
-            row["d"] > datetime.date(2026, 12, 24)
+            row["d"] > last_content
             and any(b.norm(row["v"].get(c)) != "" for c in (2, 3, 4, 5, 6, 7))
             for row in rows.values()
         )

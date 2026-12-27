@@ -68,6 +68,7 @@ YT_VIEWS_BATCH = 50  # videos.list 单次 id 上限
 PLAYLISTS_CACHE = os.path.join(ROOT, "tools", "playlists.json")
 PLAYLISTS_CI_CACHE = os.path.join(ROOT, ".cache", "playlists.json")
 PLAYLISTS_TTL = 86400
+STREAM_CORRECTIONS = os.path.join(ROOT, "tools", "stream_corrections.json")
 INNERTUBE_URL = "https://www.youtube.com/youtubei/v1/browse"
 INNERTUBE_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
 INNERTUBE_CLIENT = {
@@ -484,6 +485,115 @@ def stream_note(value):
     """统一备注写法：2019 ノッブ 的旧表记改为「ノッブと初コラボ」。"""
     s = norm(value)
     return NOTE_FIXES.get(s, s)
+
+
+def is_explicit_solo(value):
+    """组合/对象栏显式写「ソロ」时视为单人（不把ソロ当人物）。"""
+    s = norm(value)
+    if not s:
+        return False
+    if s == "ソロ":
+        return True
+    return any(norm(p) == "ソロ" for p in re.split(r"[、,，/／;；\n]+", s))
+
+
+def load_stream_corrections(path=None):
+    """读取纳入版本管理的构建期修正数据（按视频ID/日期标题匹配）。"""
+    path = path or STREAM_CORRECTIONS
+    if not os.path.exists(path):
+        return []
+    with open(path, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    items = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        raise RuntimeError("invalid stream corrections file: {}".format(path))
+    return items
+
+
+def apply_stream_corrections(streams, items, issues=None):
+    """把构建期修正应用到解析后的记录；只补空/补缺，不覆盖后续人工更新。
+
+    匹配优先级：稳定 YouTube 视频 ID；无视频 ID 时用日期 + 规范化标题
+    （并可用规范化 URL 消歧）。不使用表格行号。
+    """
+    if issues is None:
+        issues = []
+    stats = Counter()
+    by_vid = defaultdict(list)
+    by_dt = defaultdict(list)
+    for s in streams:
+        if s.get("v"):
+            by_vid[s["v"]].append(s)
+        by_dt[(s.get("d") or "", s.get("t") or "")].append(s)
+
+    for item in items:
+        if not isinstance(item, dict):
+            stats["invalid"] += 1
+            continue
+        vid = norm(item.get("v"))
+        date = norm(item.get("d"))
+        title = norm(item.get("t"))
+        cands = []
+        if vid:
+            cands = list(by_vid.get(vid) or [])
+        if len(cands) != 1:
+            dt_cands = list(by_dt.get((date, title)) or [])
+            if len(dt_cands) != 1 and item.get("u"):
+                want_u = canonical_url(item.get("u"))
+                dt_cands = [
+                    s for s in streams
+                    if s.get("d") == date and s.get("t") == title and s.get("u") == want_u
+                ]
+            if len(dt_cands) == 1:
+                cands = dt_cands
+        if len(cands) != 1:
+            stats["unmatched"] += 1
+            issues.append("修正未匹配（{} {} {}）".format(
+                vid or "-", date, (title or "")[:40]))
+            continue
+        s = cands[0]
+        if vid and (s.get("d") != date or s.get("t") != title):
+            stats["validated_mismatch"] += 1
+            issues.append("修正按视频ID命中但日期/标题与快照不同：{}（{} / {}）".format(
+                vid, date, (title or "")[:40]))
+        stats["matched"] += 1
+
+        if "content" in item:
+            val = game_name(norm(item.get("content")))
+            if val:
+                if not (s.get("c") or ""):
+                    s["c"] = val
+                    stats["content_filled"] += 1
+                else:
+                    # 保留源表/用户后来更新的内容
+                    stats["content_kept"] += 1
+
+        if "partners" in item:
+            added = 0
+            for raw in item.get("partners") or []:
+                nm = norm_name(raw)
+                if not nm or nm in SKIP_NAMES:
+                    continue
+                if nm not in s["r"]:
+                    s["r"].append(nm)
+                    added += 1
+            if added:
+                stats["partners_added"] += added
+                stats["partner_rows"] += 1
+                s["_partner_fix"] = 1
+                s["pf"] = 1
+            else:
+                stats["partner_rows_kept"] += 1
+
+        if item.get("non_solo"):
+            s["_non_solo"] = 1
+            stats["non_solo"] += 1
+
+        if item.get("clip"):
+            s["k"] = "clip"
+            s["r"] = []
+            stats["clip"] += 1
+    return stats
 
 
 def num(v):
@@ -1385,6 +1495,25 @@ def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
     cur_day = None
     cur = None
     day_seq = defaultdict(int)
+    # 月表 C/E/F 存在纵向合并单元格：仅这三列沿用合并区左上角的值。
+    # B 列合并通常用于跨分段标题，不可照搬，否则分段会被误判成新配信。
+    merged_src = {}
+    merged_ranges = getattr(ws, "merged_cells", None)
+    for rng in (merged_ranges.ranges if merged_ranges else ()):
+        if rng.min_row == rng.max_row:
+            continue
+        for rr in range(rng.min_row, rng.max_row + 1):
+            for cc in range(rng.min_col, rng.max_col + 1):
+                if cc in (3, 5, 6) and (rr != rng.min_row or cc != rng.min_col):
+                    merged_src[(rr, cc)] = (rng.min_row, rng.min_col)
+
+    def cell_value(rr, cc, cell=None):
+        cell = cell or ws.cell(rr, cc)
+        v = cell.value
+        if v is None and (rr, cc) in merged_src:
+            tr, tc = merged_src[(rr, cc)]
+            v = ws.cell(tr, tc).value
+        return v
 
     for r in range(2, ws.max_row + 1):
         ca = ws.cell(r, 1)
@@ -1395,9 +1524,10 @@ def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
         cf = ws.cell(r, 6)
         cg = ws.cell(r, 7)
 
-        a, b, c, d, e, f, g = (
-            ca.value, cb.value, cc.value, cd.value, ce.value, cf.value, cg.value,
-        )
+        a, b, d, g = ca.value, cb.value, cd.value, cg.value
+        c = cell_value(r, 3, cc)
+        e = cell_value(r, 5, ce)
+        f = cell_value(r, 6, cf)
         blob = " ".join(norm(x) for x in (a, b, c))
         if any(w in blob for w in FOOTER_WORDS):
             hours = None
@@ -1458,6 +1588,8 @@ def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
                 "_sheet": sheet_name or getattr(ws, "title", ""),
                 "_rows": [r],
                 "_fill": fill_key,
+                "_has_e": 1 if norm(e) else 0,
+                "_solo": 1 if (is_explicit_solo(e) or is_explicit_solo(f)) else 0,
             }
             st["p"], st["v"] = parse_link(st["u"])
             st["c"] = corrected_game(st["v"], st["c"])
@@ -1472,6 +1604,12 @@ def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
             seg = {}
             if "_rows" in cur:
                 cur["_rows"].append(r)
+            if norm(e):
+                cur["_has_e"] = 1
+                if is_explicit_solo(e):
+                    cur["_solo"] = 1
+            if norm(f) and is_explicit_solo(f):
+                cur["_solo"] = 1
             if norm(c):
                 seg["c"] = corrected_game(cur["v"], game_name(norm(c)))
             if norm(f):
@@ -1817,7 +1955,7 @@ def _og_url_of(item, keys):
     return ""
 
 
-def attach_og_images(jobs, refresh=False):
+def attach_og_images(jobs, refresh=False, offline=False):
     """jobs: [(record, url, label)]。为每条记录补 m（og:image 的绝对 URL）。
 
     带缓存，只抓缺失或 7 天前失败的页面；label 用于报告里区分商品/大会。
@@ -1835,7 +1973,8 @@ def attach_og_images(jobs, refresh=False):
             continue
         if not refresh and ent.get("status") == "fail" and now - int(ent.get("ts") or 0) < 7 * 86400:
             continue
-        todo.append(url)
+        if not offline:
+            todo.append(url)
 
     if todo:
         print("og:image: fetching {} page(s)".format(len(todo)))
@@ -2065,7 +2204,7 @@ def _save_playlists_cache(cache):
     return ok
 
 
-def attach_playlist_items(events, refresh=False):
+def attach_playlist_items(events, refresh=False, offline=False):
     """大会の再生リストから「配信済み」動画だけ抜き、events[].pn と {eid: rows} を作る。
 
     返回 info（构建报告用）。rows は [動画ID, タイトル, 分, チャンネル] の配列。
@@ -2105,7 +2244,10 @@ def attach_playlist_items(events, refresh=False):
     for pid in pids:
         ent = cache["pl"].get(pid) or {}
         fresh = bool(ent.get("items") is not None and (now - int(ent.get("ts") or 0)) < PLAYLISTS_TTL)
-        if refresh or not fresh:
+        if offline:
+            if ent.get("items") is not None:
+                info["from_cache"] += 1
+        elif refresh or not fresh:
             todo.append(pid)
         else:
             info["from_cache"] += 1
@@ -2339,7 +2481,7 @@ def classify_missing_youtube(ids):
     return out
 
 
-def attach_view_counts(streams, refresh=False):
+def attach_view_counts(streams, refresh=False, offline=False):
     """为 streams 中的 YouTube 行补 vw（播放量）与 av（可访问状态）。
 
     - 缓存新鲜时只补抓缓存里没有的新视频；超过 TTL 或 refresh 时全量刷新。
@@ -2373,7 +2515,7 @@ def attach_view_counts(streams, refresh=False):
     info["cached_before"] = len(cache["v"])
     info["corrupt"] = cache["corrupt"]
     info["ts"] = cache["ts"]
-    key = (os.environ.get("KZ_YT_API_KEY") or "").strip()
+    key = "" if offline else (os.environ.get("KZ_YT_API_KEY") or "").strip()
     now = int(time.time())
     full = refresh or not cache["ts"] or (now - cache["ts"]) >= YT_VIEWS_TTL
     targets = ids if full else [vid for vid in ids if vid not in cache["v"]]
@@ -2628,6 +2770,7 @@ def main(argv=None):
     refresh_views = "--refresh-views" in argv
     refresh_playlists = "--refresh-playlists" in argv
     use_google_sheet = "--google-sheet" in argv
+    offline = "--offline" in argv
     sheet_paths = {}
     years = local_years()
     if use_google_sheet:
@@ -2800,11 +2943,25 @@ def main(argv=None):
         wb.close()
 
     # ------------------------------------------------------------ normalize
+    # 构建期数据修正：独立数据文件按视频ID/日期标题匹配，不依赖 .tmp 或行号。
+    correction_issues = []
+    correction_items = load_stream_corrections()
+    corr_stats = apply_stream_corrections(streams, correction_items, correction_issues)
     # 切り抜き（k=clip）は本編のコラボ相手を引き継がない：
     # カードに相手を出さず、コラボ相手の本数・時間にも数えない（時間は元々 live のみ）。
     for s in streams:
         if s["k"] == "clip":
             s["r"] = []
+            s.pop("solo", None)
+            continue
+        explicit_solo = bool(s.get("_solo"))
+        has_e = bool(s.get("_has_e")) or bool(norm(s.get("e")))
+        base_solo = (not has_e) and (not s["r"]) and not s.get("_non_solo")
+        if explicit_solo or base_solo:
+            s["solo"] = 1
+    solo_total = sum(1 for s in streams if s.get("solo"))
+    mixed_solo = sum(1 for s in streams if s.get("solo") and s.get("r"))
+    solo_by_year = Counter(s["d"][:4] for s in streams if s.get("solo"))
     # 快速筛选六类（互斥，至多一个）
     for s in streams:
         if s["k"] != "live":
@@ -2883,24 +3040,29 @@ def main(argv=None):
     goods.sort(key=lambda x: x["d"], reverse=True)
     og_jobs = [(g, g.get("u") or "", "goods") for g in goods]
     og_jobs += [(e, e.get("announce") or e.get("playlist") or "", "events") for e in events]
-    og_stats = attach_og_images(og_jobs, refresh=refresh_og_images)
+    og_stats = attach_og_images(og_jobs, refresh=refresh_og_images, offline=offline)
     goods_img = og_stats.get("goods") or {"ok": 0, "with_url": 0, "total": 0, "fetched": 0, "hosts": Counter()}
     events_img = og_stats.get("events") or {"ok": 0, "with_url": 0, "total": 0, "fetched": 0, "hosts": Counter()}
     subscribers.sort(key=lambda x: (x["d"], x["n"]))
 
     # 播放量：构建时从 YouTube Data API 取（无 key / 失败时用缓存，构建继续）
-    views_info = attach_view_counts(streams, refresh=refresh_views)
+    views_info = attach_view_counts(streams, refresh=refresh_views, offline=offline)
     if views_info["status"] != "empty":
         print("views: {} ids, {} attached, {} missing, {} requests (status: {})".format(
             views_info["ids"], views_info["attached"], views_info["missing"],
             views_info["requests"], views_info["status"]))
 
     # 大会の再生リスト：配信済み動画だけを取って events[].pn と playlists.js にする
-    pl_info = attach_playlist_items(events, refresh=refresh_playlists)
+    pl_info = attach_playlist_items(events, refresh=refresh_playlists, offline=offline)
     if pl_info["playlists"]:
         print("playlists: {} list(s), {} event(s) expandable, {} videos ({} live), fetched {} / failed {}".format(
             pl_info["playlists"], pl_info["events_ok"], pl_info["items"], pl_info["live"],
             pl_info["fetched"], len(pl_info["failed"])))
+    site_vids = {s.get("v") for s in streams if s.get("p") == "youtube" and s.get("v")}
+    for ev in events:
+        rows = pl_info["out"].get(ev["i"])
+        if rows is not None:
+            ev["plm"] = sum(1 for row in rows if row and row[0] in site_vids)
 
     # ------------------------------------------------------------- aggregates
     live = [s for s in streams if s["k"] == "live"]
@@ -3072,7 +3234,7 @@ def main(argv=None):
         }
     )
     for s in streams:
-        if s.get("px"):
+        if s.get("px") and not s.get("_partner_fix"):
             continue
         year_key = s["d"][:4]
         for name in s["r"]:
@@ -3200,6 +3362,8 @@ def main(argv=None):
             "collections": len(collections),
             "partners": len(partners),
             "hours": round(sum(s["m"] for s in live) / 60.0),
+            "solo": solo_total,
+            "mixedSolo": mixed_solo,
         },
         "milestones": sorted(milestones, key=lambda x: x["d"]),
         "links": links,
@@ -3539,6 +3703,39 @@ def main(argv=None):
         log("    - " + issue)
     if len(same_period_issues) > 30:
         log("    … 另有 {} 条".format(len(same_period_issues) - 30))
+    log("")
+    log("== 十四、构建期数据修正与单人 ==")
+    log("  修正条目: {} 条 | 匹配 {} 条 | 未匹配 {} 条".format(
+        len(correction_items), corr_stats.get("matched", 0), corr_stats.get("unmatched", 0)))
+    log("  content: 补空 {} 条 / 保留源表已有 {} 条".format(
+        corr_stats.get("content_filled", 0), corr_stats.get("content_kept", 0)))
+    log("  partners: 补入 {} 条记录 / {} 个姓名（已存在保留 {} 条记录）".format(
+        corr_stats.get("partner_rows", 0), corr_stats.get("partners_added", 0),
+        corr_stats.get("partner_rows_kept", 0)))
+    log("  non_solo: {} 条 | clip: {} 条".format(
+        corr_stats.get("non_solo", 0), corr_stats.get("clip", 0)))
+    if correction_issues:
+        for issue in correction_issues[:30]:
+            log("    - " + issue)
+        if len(correction_issues) > 30:
+            log("    … 另有 {} 条".format(len(correction_issues) - 30))
+    log("  单人（不含切片）: {} 条 / 其中同时含联动 {} 条 | 切片排除: {} 条".format(
+        solo_total, mixed_solo, len(clips)))
+    log("  单人年度: " + " / ".join(
+        "{}={}".format(y, solo_by_year.get(str(y), 0)) for y in sorted(years)))
+    log("  202303!C40 合并值核对: {}".format(
+        next((
+            "{} / {} / {}".format(s.get("c"), s.get("e"), "、".join(s.get("r") or []))
+            for s in streams
+            if s.get("d") == "2023-03-26" and "加減はなしだ" in (s.get("t") or "")
+        ), "未找到")))
+    log("  202012!C38: content={} / 非单人={} / 对象数={}".format(
+        next((s.get("c") for s in streams if s.get("v") == "9uKI7-E3hXc"), "(未找到)"),
+        next(("是" if not s.get("solo") else "否" for s in streams if s.get("v") == "9uKI7-E3hXc"), "?"),
+        len(next((s.get("r") or [] for s in streams if s.get("v") == "9uKI7-E3hXc"), []))))
+    log("  202106!C4: content={} / 非单人={}".format(
+        next((s.get("c") for s in streams if s.get("v") == "bOI7neZ704w"), "(未找到)"),
+        next(("是" if not s.get("solo") else "否" for s in streams if s.get("v") == "bOI7neZ704w"), "?")))
 
     with open(os.path.join(OUT_DIR, "build-report.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(REPORT))
@@ -3566,7 +3763,7 @@ def write_streams(streams):
     """
     type_keys = (
         "self", "other", "song", "liveshow", "kuronan", "cellmates",
-        "live", "bangumi", "anken", "clip", "short",
+        "live", "bangumi", "anken", "clip", "short", "solo",
     )
 
     def match_type(s, key):
@@ -3583,6 +3780,8 @@ def write_streams(streams):
             return s.get("k") == "clip"
         if key == "short":
             return s.get("k") == "short"
+        if key == "solo":
+            return bool(s.get("solo"))
         return False
 
     def blank_cats():
