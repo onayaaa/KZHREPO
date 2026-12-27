@@ -105,12 +105,43 @@ check('player handles, channel names and MADTOWN character aliases', () => {
     Qloud: ['くらうど', 'クラウド'],
     LeeYun: ['リーユン', 'LxxYun', 'MarcyK', 'Ace'],
     MAH: ['マー', 'MAH（SiM）', 'SiM MAH'],
-    '変な獣': ['クロノア', 'くろのあ', 'kuronoa'],
+    'クロノア': ['クロノア', '変な獣', 'くろのあ', 'kuronoa'],
     '天唄サウ': ['天唄サウ', 'あまうたさう', 'amauta sau'],
     'けっつん': ['けっつん', 'ケッツン', 'kettsun'],
   })) {
     for (const query of queries) hasP(query, name);
   }
+});
+
+check('formal partner corrections, merged aliases and split combos', () => {
+  for (const [name, queries] of Object.entries({
+    'あれる': ['あれる', 'Alelu', 'alelu'],
+    'デューク': ['デューク', 'でゅーく', 'dexyuku', 'dyuuku', 'duke'],
+    'KAWAII CLUB': ['KAWAII CLUB', 'カワクラ', 'かわいいくらぶ', 'かわくら'],
+    '那和ツムグ': ['那和ツムグ', 'アム郎レイ', 'なわつむぐ', 'あむろうれい'],
+    '神成きゅぴ': ['神成きゅぴ', 'ハンティング馬', 'かみなりきゅぴ', 'はんてぃんぐうま', 'kaminari qpi', 'hunting uma'],
+    '虹深°ぬふ': ['虹深°ぬふ', '虹深ぬふ', 'にじぷかぬふ', 'nijipuka nuhu'],
+    'マリー・トリコロール': ['マリー・トリコロール', 'マリートリコロール', 'まりーとりころーる'],
+    '夕凪潮': ['夕凪潮', 'ゆうなぎうしお'],
+    '葉山翠': ['葉山翠', 'はやまみどり'],
+    'ちぐさくん': ['ちぐさくん', 'ちぐさ'],
+    'クロノア': ['クロノア', '変な獣', 'くろのあ', 'kuronoa'],
+    '宙星ぱる': ['宙星ぱる', 'ぱる', 'そらほしぱる'],
+    Dep: ['Dep', 'でっぷ'],
+    DJFoy: ['DJFoy', 'DJ', 'Foy', 'でぃーじぇい'],
+    'アンジョー': ['アンジョー', 'あんじょー', 'MonsterZ', 'もんすたーず', 'MonsterZ MATE', 'MATE(アンジョー/コーサカ)', 'アンジョーコーサカ', 'アンジョー/コーサカ'],
+    'コーサカ': ['コーサカ', 'こーさか', 'MonsterZ', 'もんすたーず', 'MonsterZ MATE', 'MATE(アンジョー/コーサカ)', 'アンジョーコーサカ'],
+    'めぐみちゃんだよ！': ['めぐみちゃんだよ！', 'めぐみちゃんだよ', 'めぐみちゃんだよ！VaVa'],
+    VaVa: ['VaVa', 'vava', 'めぐみちゃんだよ！VaVa'],
+    'カイト': ['カイト', 'かいと'],
+    'DJ Genki': ['DJ Genki', 'でぃーじぇいげんき'],
+    '西園チグサ': ['西園チグサ', 'にしぞのちぐさ'],
+  })) {
+    for (const query of queries) hasP(query, name);
+  }
+  notP('DJFoy', 'DJ Genki');
+  notP('めぐみ', 'VaVa');
+  notP('アンジョ', 'コーサカ');
 });
 
 check('required person examples', () => {
@@ -257,6 +288,18 @@ check('dictionary integrity and coverage', () => {
   const gameSet = new Set(games.map((g) => g.n));
   for (const k of Object.keys(json.partners)) assert.ok(partnerSet.has(k), 'unknown partner key ' + k);
   for (const k of Object.keys(json.games)) assert.ok(gameSet.has(k), 'unknown game key ' + k);
+  for (const oldName of ['Alelu', 'dexyuku', 'カワクラ', 'アム郎レイ', 'ハンティング馬', '虹深ぬふ', 'マリートリコロール', 'ゆうなぎうしお', 'はやまみどり', 'ちぐさ', '変な獣', 'ぱる', 'でっぷ', 'DJ', 'MonsterZ', 'めぐみちゃんだよ！VaVa']) {
+    assert.ok(!partnerSet.has(oldName), 'legacy name must not remain a standalone partner: ' + oldName);
+    assert.ok(!Object.prototype.hasOwnProperty.call(json.partners, oldName), 'legacy dictionary key must be removed: ' + oldName);
+  }
+  for (const formal of ['あれる', 'デューク', 'KAWAII CLUB', '那和ツムグ', '神成きゅぴ', '虹深°ぬふ', 'マリー・トリコロール', '夕凪潮', '葉山翠', 'ちぐさくん', 'クロノア', '宙星ぱる', 'Dep', 'DJFoy', 'アンジョー', 'コーサカ', 'めぐみちゃんだよ！', 'VaVa', 'カイト', 'DJ Genki', '西園チグサ']) {
+    assert.ok(partnerSet.has(formal), 'missing formal partner: ' + formal);
+  }
+  const byName = new Map(partners.map((p) => [p.n, p]));
+  const are = byName.get('あれる');
+  assert.ok(are && are.l <= '2020-12-07' && are.f >= '2024-04-15', 'merged first/last dates must follow formal name');
+  const djfoy = byName.get('DJFoy');
+  assert.ok(djfoy && djfoy.l <= '2021-07-01' && djfoy.f >= '2021-08-06', 'DJFoy stats must combine DJ/Foy without duplication');
   assert.ok(Object.keys(json.partners).length >= 500, 'partner coverage too low');
   assert.ok(Object.keys(json.games).length >= 300, 'game coverage too low');
   assert.ok(Object.keys(index.contentGames).length >= 45, 'event content mapping too low');

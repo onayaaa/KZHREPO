@@ -113,7 +113,8 @@ NAME_ALIASES = {
     # 大小文字・全角半角・空白
     "ceros": "Ceros",
     "Day１": "Day1",
-    "alelu": "Alelu",
+    "Alelu": "あれる",
+    "alelu": "あれる",
     "Ｒａｓ": "Ras",
     "RAS": "Ras",
     "Ta1yo": "ta1yo",
@@ -134,6 +135,19 @@ NAME_ALIASES = {
     "コーサカ)": "コーサカ",
     "ハメコ": "ハメコ。",
     "(三枝明那)": "三枝明那",
+    # 正式名の統一（旧名・表記ゆれは検索用に残す）
+    "dexyuku": "デューク",
+    "カワクラ": "KAWAII CLUB",
+    "アム郎レイ": "那和ツムグ",
+    "ハンティング馬": "神成きゅぴ",
+    "虹深ぬふ": "虹深°ぬふ",
+    "マリートリコロール": "マリー・トリコロール",
+    "ゆうなぎうしお": "夕凪潮",
+    "はやまみどり": "葉山翠",
+    "ちぐさ": "ちぐさくん",
+    "変な獣": "クロノア",
+    "ぱる": "宙星ぱる",
+    "でっぷ": "Dep",
     # 誤記
     "げっつん": "けっつん",
     "天唄サル": "天唄サウ",
@@ -154,6 +168,7 @@ NAME_ALIASES = {
     "スタンミジャパン": "スタンミ",
     "しんじ": "しんじさん",
     "まさのり": "まさのりch",
+    "DJ": "DJFoy",
     "Foy": "DJFoy",
     "おじじ": "CRおじじ",
     # 同じ人の活動名違い（本名・別名）
@@ -227,6 +242,11 @@ NAME_SPLITS = {
     # 区切り記号が抜けて 2 人分がつながったセル
     "セレン龍月ボンニフィエール・プラナジャ": ("Selen Tatsuki", "Bonnivier Pranaja"),
     "アーサーうるか": ("アーサー", "うるか"),
+    # 組合名・連結名は構成する個人に分解する（組合名自体は人物にしない）
+    "MonsterZ": ("アンジョー", "コーサカ"),
+    "MonsterZ MATE": ("アンジョー", "コーサカ"),
+    "MATE(アンジョー/コーサカ)": ("アンジョー", "コーサカ"),
+    "めぐみちゃんだよ！VaVa": ("めぐみちゃんだよ！", "VaVa"),
 }
 
 # コラボ相手として数えない語（本人・単独・组合名）
@@ -335,17 +355,26 @@ def split_names(value):
     s = norm(value)
     if not s:
         return []
-    parts = re.split(r"[、,，/／;；\n]+", s)
     out = []
+
+    def add_name(name):
+        if name in SKIP_NAMES:
+            return
+        if name not in out:
+            out.append(name)
+
+    whole = norm_name(s)
+    if whole in NAME_SPLITS:
+        for name in NAME_SPLITS[whole]:
+            add_name(name)
+        return out
+    parts = re.split(r"[、,，/／;；\n]+", s)
     for p in parts:
         p = norm_name(p)
         if not p:
             continue
         for name in NAME_SPLITS.get(p, (p,)):
-            if name in SKIP_NAMES:
-                continue
-            if name not in out:
-                out.append(name)
+            add_name(name)
     return out
 
 

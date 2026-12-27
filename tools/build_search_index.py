@@ -201,6 +201,16 @@ def is_short_alias(key):
     return bool(re.fullmatch(r"[a-z0-9]+", key) and len(key) <= 3)
 
 
+# A search for part of one member’s name must not return the other member.
+COMBINED_KEYS = {normalize_key(label) for label in (
+    "MATE(アンジョー/コーサカ)", "アンジョーコーサカ", "めぐみちゃんだよ！VaVa",
+)}
+
+
+def is_exact_alias(key):
+    return key in COMBINED_KEYS
+
+
 def entity_variants(canonical, spec):
     """Return all raw aliases generated from one JSON entry + canonical."""
     raw = [canonical]
@@ -302,13 +312,14 @@ def build():
                 exact[key].append(eid)
 
     # Bigram inverted index for partial alias matching; short aliases (<=2 chars)
-    # stay exact-only so ambiguous one/two-character nicknames do not over-match.
+    # and combined names stay exact-only so ambiguous nicknames and
+    # malformed split residues do not over-match.
     grams = {}
     for eid, keys in enumerate(aliases):
         if exact_only[eid]:
             continue
         for key in keys:
-            if is_short_alias(key):
+            if is_short_alias(key) or is_exact_alias(key):
                 continue
             seen = set()
             for i in range(len(key) - 1):
