@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "ff9cc013";
+var ASSET_V = "04dbd48c";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -187,9 +187,20 @@ return s.c||t("type.live");
 }
 /* 卡片标题下的「内容」：有空显示，但歌/ライブ/案件/番組/公式切り抜き/Shorts 与种类标签重复时不显示 */
 var CONTENT_DUP={"歌":1,"歌ってみた":1,"ライブ":1,"案件":1,"公式番組":1,"番組":1,"公式切り抜き":1,"Shorts":1};
-function contentLabelOf(s){
-var c=(s.c||"").trim();
-return c&&!CONTENT_DUP[c]?c:"";
+// The first row carries the primary category; later rows of the same stream
+// carry additional content in g. Keep their original order and deduplicate.
+function streamContentValues(s){
+ var values=[s.c].concat((s.g||[]).map(part=>part.c));
+ return [...new Set(values.filter(v=>typeof v==="string").map(v=>v.trim()).filter(Boolean))];
+}
+function streamHasContent(s,content){
+ return streamContentValues(s).includes(content);
+}
+function streamContentHtml(s){
+ var labels=streamContentValues(s).filter(c=>!Object.prototype.hasOwnProperty.call(CONTENT_DUP,c));
+ return labels.length?'<p class="card-content" lang="ja">'+labels.map(c=>
+ '<button type="button" class="p-link" data-act="content" data-v="'+esc(c)+'">'+esc(c)+"</button>"
+ ).join(' <span aria-hidden="true">／</span> ')+"</p>":"";
 }
 var PLATFORM_LABEL={twitch:"Twitch",niconico:"niconico",abema:"ABEMA",x:"X",twitcasting:"TwitCasting",instagram:"Instagram",radiko:"radiko"};
 function platformLabel(p){
@@ -721,11 +732,14 @@ groups.push({act:"month",key:"m",label:t("filter.month"),items:monthsForYear(sta
  partnerItems.splice(1,0,{v:state.p,n:0});
  }
 groups.push({act:"partner",key:"p",label:t("filter.partner"),items:partnerItems});
+// Counts include segmented content once per recording; do not reuse the
+// primary-game aggregate, which deliberately has a different definition.
+var contentCounts=(window.KZ.streamsMeta||{}).contents||{};
 var contents=(stats.games||[]).slice(0,12).map(function(g){
-return{v:g.name,n:g.count};
+return{v:g.name,n:contentCounts[g.name]||0};
 });
 if(state.c&&!contents.some(function(x){return x.v===state.c;})){
-contents.unshift({v:state.c,n:0});
+contents.unshift({v:state.c,n:contentCounts[state.c]||0});
 }
 groups.push({act:"content",key:"c",label:t("filter.content"),items:contents});
 var av=stats.avail||{};
@@ -1857,7 +1871,7 @@ return list.filter(function(s){
  }
  if(state.y&&s._y!==state.y)return false;
  if(state.m&&s._m!==month)return false;
- if(state.c&&s.c!==state.c)return false;
+ if(state.c&&!streamHasContent(s,state.c))return false;
  if(state.av){
   if(s.p!=="youtube")return false;
   if((s.av||"")!==state.av)return false;
@@ -2126,10 +2140,10 @@ meta.push(plat?'<span class="card-platform">'+esc(plat)+"</span>":esc(typeLabel)
 var views=viewsText(s.vw);
 if(views)meta.push(esc(views));
 if(s.av==="private"||s.av==="deleted")meta.unshift('<span class="card-flag is-'+s.av+'">'+esc(t("avail."+s.av))+"</span>");
-var content=contentLabelOf(s);
+var content=streamContentHtml(s);
  return('<article class="card'+(url?" is-linked":"")+'" data-stream-id="'+esc(s.i)+'">'+media+'<div class="card-body">'+"<h2 class=\"card-title\" lang=\"ja\">"+
 (url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.t)+"</a>":esc(s.t))+"</h2>"+
-(content?'<p class="card-content" lang="ja"><button type="button" class="p-link" data-act="content" data-v="'+esc(content)+'">'+esc(content)+"</button></p>":"")+
+content+
 '<p class="card-meta">'+meta.map(function(x){return"<span>"+x+"</span>";}).join("")+"</p>"+durationSr+
 (s.r&&s.r.length?'<p class="card-partners">'+streamTagsHtml(s)+"</p>":"")+
 (s.fr?'<p class="card-note" lang="ja">'+esc(s.fr)+"</p>":"")+(url
@@ -4536,6 +4550,9 @@ window.__KZ_SEARCH_TEST__={
  searchContext:searchContext,
  searchAliasCanonicalSet:searchAliasCanonicalSet,
  streamMatches:streamMatches,
+ streamContentValues:streamContentValues,
+ streamHasContent:streamHasContent,
+ streamContentHtml:streamContentHtml,
  songMatches:songMatches,
  eventMatches:eventMatches,
  partnerMatches:partnerMatches,

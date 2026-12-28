@@ -66,6 +66,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    if(id==='results'){await act('search');await p.type('dialog input','Apex');await wait(420);await snap('quick');await p.keyboard.press('Enter');await wait(500);console.log(p.url())}
   }catch(e){console.error(id,e.message);errors.push(id)}
  }
+ // Actual list click regression: second game must be independently clickable,
+ // and filtering it must retain this same recording.
+ await goto('/streams/?y=2026&m=01&sort=old');
+ const multiCard='[data-stream-id="2026-01-01-01"]';
+ const labels=await p.$$eval(multiCard+' .card-content [data-act="content"]',els=>els.map(el=>el.dataset.v));
+ assert.deepEqual(labels,['League of Legends','Codenames']);
+ await click(multiCard+' [data-act="content"][data-v="Codenames"]');
+ await p.waitForFunction(()=>new URL(location.href).searchParams.get('c')==='Codenames'&&!!document.querySelector('#view[data-ready="true"] [data-stream-id="2026-01-01-01"]'));
+ assert(await p.$(multiCard));
+ await snap('multi-game');
  await p.setViewport({width:1366,height:840,isMobile:false,hasTouch:false});
  for(const name of ['','annual','streams','events','collabs','games','songs']){await goto(name?'/'+name+'/':'/');await snap('desk'+name)}
  await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});await goto('/');

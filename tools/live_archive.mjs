@@ -10,6 +10,7 @@ for(const name of ['meta','stats','streams','games'])run(name);
 const {meta,stats,streamsMeta}=window.KZ;
 const months={}, combined={}, years={}, calendar={};
 const ids=new Set();
+const contentCounts=Object.create(null);
 const knownGames=new Set(window.KZ.games.map(g=>g.n));
 const broadcasts=[];
 const sum=(map,key,m)=>{const cell=map[key]??=[0,0];cell[0]+=m;cell[1]++};
@@ -21,6 +22,11 @@ for(const year of streamsMeta.years){
   for(const s of rows){
     assert(s.d.startsWith(year+'-') && s.i && !ids.has(s.i),'Invalid record '+s.i);
     ids.add(s.i);
+    // Card/filter categories include the primary label and later segments,
+    // but count each recording once per distinct label. Game hours stay separate.
+    const contents=new Set([s.c,...(s.g||[]).map(part=>part.c)]
+      .filter(v=>typeof v==="string").map(v=>v.trim()).filter(Boolean));
+    for(const c of contents)contentCounts[c]=(contentCounts[c]||0)+1;
     const ym=s.d.slice(0,7);
     if(s.k==="live")combined[ym]=(combined[ym]||0)+1;
     if(s.k!=='live'||['歌','歌ってみた','番組','公式番組'].includes(s.c))continue;
@@ -32,6 +38,11 @@ for(const year of streamsMeta.years){
   }
 }
 assert.equal(ids.size,meta.counts.streams);
+const streamIndexMarker='window.KZ.streamsMeta = ';
+const streamIndex=read('streams').split(streamIndexMarker)[0]+streamIndexMarker+
+  JSON.stringify({...streamsMeta,contents:Object.fromEntries(Object.entries(contentCounts).sort(([a],[b])=>a<b?-1:a>b?1:0))})+';\n';
+if(process.argv.includes('--check'))assert(read('streams')===streamIndex,'Rebuild stream content index');
+else fs.writeFileSync(new URL('streams.js',data),streamIndex);
 assert.equal(count,meta.counts.live);
 assert.equal(Math.round(minutes/60),meta.counts.hours);
 // First appearances use the full live archive, independent of the selected year or filters.

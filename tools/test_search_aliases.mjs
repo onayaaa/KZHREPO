@@ -98,6 +98,36 @@ check('verified readings and structured game segments', () => {
   assert.ok(!api.streamMatches(stream,api.searchContext('VALO')));
 });
 
+check('stream cards show and filter every distinct recorded content label', () => {
+  const rows = loadData('streams-2026.js').streamsYears['2026'];
+  const multi = rows.find(s => s.i === '2026-01-01-01');
+  assert.ok(multi, 'missing known multi-game recording');
+  assert.equal(JSON.stringify(api.streamContentValues(multi)), JSON.stringify(['League of Legends', 'Codenames']));
+  const html = api.streamContentHtml(multi);
+  assert.ok(html.includes('data-v="League of Legends"'));
+  assert.ok(html.includes('data-v="Codenames"'));
+  assert.ok(api.streamHasContent(multi, 'Codenames'));
+  assert.ok(api.streamHasContent(multi, 'League of Legends'));
+  assert.ok(!api.streamHasContent(multi, 'VALORANT'));
+  const duplicate = {c:'雑談',g:[{c:' 雑談 '},{m:2},{c:'Teamfight Tactics'},{c:'Teamfight Tactics'}]};
+  assert.equal(JSON.stringify(api.streamContentValues(duplicate)), JSON.stringify(['雑談','Teamfight Tactics']));
+  assert.equal((api.streamContentHtml(duplicate).match(/data-act="content"/g)||[]).length,2);
+  assert.equal(api.streamContentHtml({c:'公式番組',g:[]}), '');
+  assert.ok(api.streamContentHtml({c:'案件',g:[{c:'Codenames'}]}).includes('data-v="Codenames"'));
+  assert.ok(api.streamHasContent({c:'案件',g:[]}, '案件')); // legacy exact category
+});
+
+check('content filter counts match unique primary and segment labels across all year shards', () => {
+  const meta = loadData('streams.js').streamsMeta;
+  const counts = Object.create(null);
+  for (const year of meta.years) {
+    for (const row of loadData('streams-'+year+'.js').streamsYears[year]) {
+      for (const label of api.streamContentValues(row)) counts[label]=(counts[label]||0)+1;
+    }
+  }
+  assert.equal(JSON.stringify(Object.entries(counts).sort()), JSON.stringify(Object.entries(meta.contents).sort()));
+});
+
 check('player handles, channel names and MADTOWN character aliases', () => {
   for (const [name, queries] of Object.entries({
     ThintoN: ['ティントン', 'てぃんとん', 'thintonlol'],
