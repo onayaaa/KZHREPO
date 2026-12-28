@@ -130,6 +130,14 @@ check('segment durations conserve time and merge repeated gameplay in one stream
   }
 });
 
+check('game and collaborator filters match the same source segment', () => {
+  const actual=loadData('streams-2025.js').streamsYears['2025'].find(s=>s.i==='2025-06-12-02');
+  assert.equal(api.streamContentPartnerSeconds(actual,'Civilization VII','らいじん'),9283);
+  assert.equal(api.streamContentPartnerSeconds(actual,'Grand Theft Auto V','らいじん'),5719);
+  assert.equal(api.streamContentPartnerSeconds(actual,'Civilization VII','ふらんしすこ'),null);
+  assert.equal(api.streamContentPartnerSeconds(actual,'Grand Theft Auto V','ふらんしすこ'),0);
+});
+
 check('content filter counts match unique primary and segment labels across all year shards', () => {
   const meta = loadData('streams.js').streamsMeta;
   const counts = Object.create(null);

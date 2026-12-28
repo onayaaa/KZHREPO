@@ -103,6 +103,7 @@ design-system/            ui-ux-pro-max 产物
 - **路由**：真实路径。`ROUTE_PATHS` 映射 route→URL（summary=/、annual=/annual/…），`routeFromPath()` 反推，`parseUrl()` 读 `location.search`；未知→notfound。URL 状态 `?p=&y=&m=&c=&t=&r=&q=&u=&n=&g=&sort=`。旧 hash（`#/annual?y=2026`）仍可打开并由 `syncUrl()` 换成真实路径。同站链接由 `onDocumentClick()` 拦截 → `navigateTo()`（pushState 不刷新）；前进/后退走 popstate。资源一律绝对路径。点击走 document 级 `[data-act]` 委托。
 - **懒加载**：`index.html` 只 defer 加载 i18n/icons/meta/stats/charts/app；`DATA_ROUTES` 按路由列依赖（summary=partners、streams=partners、annual=全部…），`renderRoute()` 只等这些。配信数据按年拆分：`streams.js` 仅 195 字节年索引（`KZ.streamsMeta`），实数据 `streams-YYYY.js` 9 本；`ensureStreams()` 先索引+最新年即渲染；筛选/排序/搜索/もっと見る 时 `ensureAllStreams()` 并读 9 年（首屏 1.2 MB → 全量 2.7 MB；LCP 9.7→5.1 s、TTI 10.7→5.3 s）。计数用 `streamsMeta.total`，部分加载也显示「5,472 本中 60 本」。`schedulePrefetch()` 首屏 2 s（配信 4 s、尊重 saveData/2g）空闲补读；导航 hover/focus 延迟 150 ms 预取。**加数据文件改 DATA_ROUTES + index.html preload 表；加年份只改 build_site.py 的 `write_streams()`。**
 - **渲染优化**：题名 tooltip 只在实际 hover/focus 时用 `titleTip()` 实测（不做全量强制布局）；筛选栏仅在状态/语言/数据签名变化时重建；`num()` 整数自算千分位（小数才 `toLocaleString`，结果一致）；配信搜索预计算 `_q/_y/_m`。
+- **分段参与者**：`tools/segment_participants.py` 复用月表解析器、已登记姓名修正与合并单元格规则；逐条核对原工作簿和生成分片后，给多行直播增加 `ps=[内容,秒数,参与者][]`，不改变原 `r`（整场参与者）和 `g`。CI 指定 `KZ_GAME_SEGMENT_SHEET=.cache/sheet.xlsx`，本地线上构建如存在两份同记录但不同分段的工作簿，也应显式指定实际使用的 XLSX；缺失/不匹配的源数据停止构建而非猜测。内容与参与者同时筛选时，匹配同一分段并按该段时长合计。
 - **直播卡片内容**：按原始主分类 `c` 与分段 `g[].c` 的录入顺序去重并并列显示；各内容标签可独立筛选，同一场直播只计一次。`streamsMeta.contents` 是内容筛选计数，内容筛选的合计时长采用该内容分段实际时长；卡片时长仍为整场直播。
 - **搜索匹配**：`normalizeSearchText/Key` + `searchContext` 统一处理快速搜索、全站结果、直播、联动、游戏、大会成员/内容、歌曲参与者；索引用 `site/assets/data/search-aliases.js`（按需与列表数据一起加载，避免按键遍历词典）；短查询失败时保留原文子串行为。列表/歌曲/大会/商品文本缓存 `_sq`，流媒体 `_q` 预处理归一化文本。
 - **SEO**：7 页各有 canonical/og:url/og:title；共用 `assets/og/og.png` 1200×630；`twitter:card` 与 WebSite JSON-LD 在 shell；sitemap 7 条由 `build_site.py` 生成。子页是预渲染快照，**数据/数字变了要重跑 `node tools/prerender_pages.mjs`**。
@@ -132,7 +133,7 @@ design-system/            ui-ux-pro-max 产物
 - **返回顶部**：`#to-top` 固定右下，>1 屏出现，无过渡；点击 scrollTo 0 并聚焦 `#main`。
 - **版本串**：`python tools/stamp_version.py` 对 `git ls-files` 的 js/css 算 8 位哈希（app.js 先抹版本行、换行 LF），写 `ASSET_V` 与所有 HTML `?v=`；`--check` 供 CI。①只算 git 追踪文件（新 js 未提交不进哈希）；②必须 LF 归一化（Windows/CI 一致）；只匹配 `/assets/...?v=`，不误改 YouTube `?v=`。
 - **压缩格式**：site.css 一规则一行；app/charts/poster 去注释/空行/非必要空格、左对齐；少改多看，按函数审查。
-- **ゲーム页**：`tools/game_stats.py` 在搜索索引生成前按原始主分类和游戏分段时长重算，主分类时长=整场总时长−后续分段时长；同一场同一游戏只计一次，缺少时长不估算。用 `NON_GAME`（告知/企画/衣装等）与含 `/` 多标题过滤，取 **1 時間以上** 单一标题（约 330 个，`n/s/h/l/f`、`y`、`p` Top8、`py`=年別 Top8 `[名前,本数,時間]`）写 games.js；年度页的「月別のゲーム」用 `stats.gamesMonthly`（同口径，年→`a`/`b` 各 12 个月 `[名前,時間]`、`o` 12 个月その他）；`viewGames()` 复用 `.partner-row`，初始 60 件 `state.limit` + `data-act="more"`；`state.g` 登记进 URL 相关函数；CTA `data-act="gamefilter"`；**详情页「よく一緒に遊ぶ相手」随年份切换**（有 `state.y` 用 `g.py[y]`，全期間用 `g.p`；该年没有联动时显示 `game.partnersEmpty`）。
+- **ゲーム页**：`tools/game_stats.py` 在搜索索引生成前按原始主分类、游戏分段及分段参与者重算，主分类时长=整场总时长−后续分段时长；同一场同一游戏只计一次，缺少时长不估算。用 `NON_GAME`（告知/企画/衣装等）与含 `/` 多标题过滤，取 **1 時間以上** 单一标题（约 330 个，`n/s/h/l/f`、`y`、`p` Top8、`py`=年別 Top8 `[名前,本数,時間]`）写 games.js；年度页的「月別のゲーム」用 `stats.gamesMonthly`（同口径，年→`a`/`b` 各 12 个月 `[名前,時間]`、`o` 12 个月その他）；`viewGames()` 复用 `.partner-row`，初始 60 件 `state.limit` + `data-act="more"`；`state.g` 登记进 URL 相关函数；CTA `data-act="gamefilter"`；**详情页「よく一緒に遊ぶ相手」随年份切换**（有 `state.y` 用 `g.py[y]`，全期間用 `g.p`；该年没有联动时显示 `game.partnersEmpty`）。
 
 ## 6. 字体与图标
 
@@ -212,4 +213,4 @@ python -m http.server 8000 --directory site
 4. 依次运行 `node tools/prerender_pages.mjs --check`、`python tools/stamp_version.py --check`、`node tools/smoke.mjs` 和 `node tools/archive_checks.mjs`。最后一项使用端口 8987，并将截图写入 .tmp。
 5. 发布流水线使用既有 Google Sheet 来源，抓取与预渲染校验各最多尝试三次。失败时不执行生产部署。
 
-首页保留所有记录。直播默认排除节目、歌曲、切片和 Shorts。游戏时长按主分类及明确的分段时长归档；不将整场时长重复计入多个游戏。联动对象按整场名单估算，不能当作各分段的实际参与证明。首页和年度对比热力图共用每日时长分档与配色。联动页保留列表和姓名搜索。年度首次记录按纯直播日期及记录编号排序，游戏匹配主分类和分段，联动对象按姓名去重。年度对比使用双横条，单年总结和对比互斥。图片显示前十名，网页可展开全榜。个人联动详情的首次联动直播固定取完整直播数据中最早的纯直播记录，不随年份和节目筛选变化。直播页合计时长（内容筛选时仅计该内容分段）按秒四舍五入，满一小时向下取整小时并加千分位，不足一小时显示分和秒。
+首页保留所有记录。直播默认排除节目、歌曲、切片和 Shorts。游戏时长按主分类及明确的分段时长归档；不将整场时长重复计入多个游戏。游戏联动对象按原始分段行参与者和时长累计，整场新增修正对象若无法定位到具体分段则不推算。首页和年度对比热力图共用每日时长分档与配色。联动页保留列表和姓名搜索。年度首次记录按纯直播日期及记录编号排序，游戏匹配主分类和分段，联动对象按姓名去重。年度对比使用双横条，单年总结和对比互斥。图片显示前十名，网页可展开全榜。个人联动详情的首次联动直播固定取完整直播数据中最早的纯直播记录，不随年份和节目筛选变化。直播页合计时长（内容筛选时仅计该内容分段）按秒四舍五入，满一小时向下取整小时并加千分位，不足一小时显示分和秒。

@@ -66,6 +66,30 @@ def content_seconds(row):
     return result
 
 
+def game_participant_seconds(row, content):
+    """Map each game to its explicitly recorded participants and their durations."""
+    parts = row.get("ps")
+    if parts is None:
+        if row.get("g"):
+            raise ValueError(f"Multi-row stream lacks source participants: {row.get('i')}")
+        # A true one-row recording has no segment ambiguity; retain corrections.
+        name = next(iter(content))
+        return {name: {n: content[name] for n in dict.fromkeys(row.get("r") or [])}}
+    totals = defaultdict(int)
+    result = defaultdict(lambda: defaultdict(int))
+    for name, duration, participants in parts:
+        if not isinstance(duration, int) or duration < 0 or not isinstance(participants, list):
+            raise ValueError(f"Bad source segment data: {row.get('i')}")
+        totals[name] += duration
+        for person in dict.fromkeys(participants):
+            if person not in row.get("r", []):
+                raise ValueError(f"Unexpected source participant: {row.get('i')}")
+            result[name][person] += duration
+    if dict(totals) != content:
+        raise ValueError(f"Source segment content/time mismatch: {row.get('i')}")
+    return result
+
+
 def hours(s):
     # Existing game data is rounded to one decimal hour.
     return round(s / 3600, 1)
@@ -98,6 +122,7 @@ def aggregate(rows, years):
         if row.get("c") in EXCLUDED_LIVE:
             continue
         year, month = row["d"][:4], row["d"][:7]
+        participants = game_participant_seconds(row, parts)
         for name, duration in parts.items():
             if name in NON_GAME or "/" in name or len(name) > 40:
                 continue
@@ -113,12 +138,11 @@ def aggregate(rows, years):
             add(game["ym"][month], duration)
             game["l"] = min(game["l"] or row["d"], row["d"])
             game["f"] = max(game["f"], row["d"])
-            # Generated stream records have only the whole-record partner list,
-            # not the segment's participants. Keep the existing approximation,
-            # but apply only the recorded game time, not the whole video time.
-            for name_p in dict.fromkeys(row.get("r") or []):
-                add(game["p"][name_p], duration)
-                add(game["py"][year][name_p], duration)
+            # One appearance per participant/game/record, with only the
+            # durations of the source rows that actually name that participant.
+            for name_p, person_seconds in participants.get(name, {}).items():
+                add(game["p"][name_p], person_seconds)
+                add(game["py"][year][name_p], person_seconds)
 
     top = [{"name": name, "count": contents[name], "h": hours(content_time[name])}
            for name in sorted(contents, key=lambda n: (-content_time[n], -contents[n]))[:24]]
@@ -158,16 +182,37 @@ def dump(value):
 
 
 def rebuild(check=False, data=DATA):
-    index, _ = read_value((data / "streams.js").read_text(encoding="utf-8"), "streamsMeta")
-    rows = []
+    index_path = data / "streams.js"
+    index_source = index_path.read_text(encoding="utf-8")
+    index, index_match = read_value(index_source, "streamsMeta")
+    rows_by_year = {}
     for year in index["years"]:
         source = (data / f"streams-{year}.js").read_text(encoding="utf-8")
         match = re.search(r'\)\["' + re.escape(str(year)) + r'"\] = (\[.*\]);', source)
         if not match:
             raise ValueError(f"Cannot parse stream shard {year}")
-        rows.extend(json.loads(match.group(1)))
+        rows_by_year[str(year)] = json.loads(match.group(1))
+    rows = [row for year_rows in rows_by_year.values() for row in year_rows]
     if len(rows) != index["total"]:
         raise ValueError("Incomplete stream dataset")
+    if not index.get("segmentParticipants"):
+        if check:
+            raise SystemExit("Stream shards lack source segment participants; rebuild data")
+        from segment_participants import enrich_shards
+        enrich_shards(index, rows_by_year, seconds)
+        # Verify each exact allocation before writing any shard.
+        for row in rows:
+            if row.get("k") == "live":
+                game_participant_seconds(row, content_seconds(row))
+        for year, year_rows in rows_by_year.items():
+            path = data / f"streams-{year}.js"
+            prefix = HEADER + '(window.KZ.streamsYears = window.KZ.streamsYears || {})["' + year + '"] = '
+            path.write_text(prefix + dump(year_rows) + ";\n", encoding="utf-8", newline="\n")
+        index_path.write_text(index_source[:index_match.start(1)] + dump(index) + index_source[index_match.end(1):],
+                              encoding="utf-8", newline="\n")
+    for row in rows:
+        if row.get("k") == "live":
+            game_participant_seconds(row, content_seconds(row))
     top, detail, monthly = aggregate(rows, index["years"])
     stats_path = data / "stats.js"
     games_path = data / "games.js"

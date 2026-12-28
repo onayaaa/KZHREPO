@@ -94,6 +94,13 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  await snap('multi-game');
  await goto('/games/?g=Codenames&y=2026');
  assert(await p.$(multiCard),'Segment-only game detail must link the original stream');
+ const otherPartner=encodeURIComponent('ふらんしすこ');
+ const otherRecording='[data-stream-id="2025-06-12-02"]';
+ await goto('/streams/?y=2025&m=06&c=Civilization%20VII&p='+otherPartner);
+ assert(!await p.$(otherRecording),'Participant in a different game segment must not match');
+ await goto('/streams/?y=2025&m=06&c=Grand%20Theft%20Auto%20V&p='+otherPartner);
+ assert(await p.$(otherRecording),'Participant explicitly named in GTA V segment must match, even when duration is zero');
+
  await p.setViewport({width:1366,height:840,isMobile:false,hasTouch:false});
  for(const name of ['','annual','streams','events','collabs','games','songs']){await goto(name?'/'+name+'/':'/');await snap('desk'+name)}
  await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});await goto('/');

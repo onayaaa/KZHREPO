@@ -72,6 +72,7 @@ jobs:
       - name: Build data from Google Sheet
         env:
           KZ_SHEET_URL: ${{ github.event.inputs.sheet_url }}
+          KZ_GAME_SEGMENT_SHEET: .cache/sheet.xlsx
           KZ_YT_API_KEY: ${{ secrets.KZ_YT_API_KEY }}
         run: |
           for attempt in 1 2 3; do

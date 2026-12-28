@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "99ca97d8";
+var ASSET_V = "061e8f34";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -216,6 +216,17 @@ function streamContentSeconds(s){
  const result=new Map([[primary,remaining]]);
  for(const [name,duration] of parts)result.set(name,(result.get(name)||0)+duration);
  return result;
+}
+function streamContentPartnerSeconds(s,content,partner){
+ if(Array.isArray(s.ps)){
+  let found=false,seconds=0;
+  for(const [name,duration,people] of s.ps){
+   if(name===content&&people.includes(partner)){found=true;seconds+=duration;}
+  }
+  return found?seconds:null;
+ }
+ if((s.g||[]).length||!s.r.includes(partner))return null;
+ return streamContentSeconds(s).get(content)??null;
 }
 function streamContentHtml(s){
  var labels=streamContentValues(s).filter(c=>!Object.prototype.hasOwnProperty.call(CONTENT_DUP,c));
@@ -556,7 +567,11 @@ return typeof m.minutes==="number"?m.minutes:null;
 }
 function streamListMinutes(list){
 var sum=0;
-for(var i=0;i<(list||[]).length;i++)sum+=state.c?(streamContentSeconds(list[i]).get(state.c)||0)/60:(Number(list[i].m)||0);
+for(var i=0;i<(list||[]).length;i++){
+ const row=list[i];
+ if(state.c&&state.p&&state.p!==SOLO_PARTNER)sum+=(streamContentPartnerSeconds(row,state.c,state.p)||0)/60;
+ else sum+=state.c?(streamContentSeconds(row).get(state.c)||0)/60:(Number(row.m)||0);
+}
 return sum;
 }
 function streamsMinutesForView(){
@@ -1893,6 +1908,7 @@ return list.filter(function(s){
  if(state.y&&s._y!==state.y)return false;
  if(state.m&&s._m!==month)return false;
  if(state.c&&!streamHasContent(s,state.c))return false;
+ if(state.c&&state.p&&state.p!==SOLO_PARTNER&&streamContentPartnerSeconds(s,state.c,state.p)===null)return false;
  if(state.av){
   if(s.p!=="youtube")return false;
   if((s.av||"")!==state.av)return false;
@@ -4575,6 +4591,7 @@ window.__KZ_SEARCH_TEST__={
  streamHasContent:streamHasContent,
  streamContentHtml:streamContentHtml,
  streamContentSeconds:streamContentSeconds,
+ streamContentPartnerSeconds:streamContentPartnerSeconds,
  songMatches:songMatches,
  eventMatches:eventMatches,
  partnerMatches:partnerMatches,
