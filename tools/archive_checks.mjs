@@ -75,7 +75,25 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  await click(multiCard+' [data-act="content"][data-v="Codenames"]');
  await p.waitForFunction(()=>new URL(location.href).searchParams.get('c')==='Codenames'&&!!document.querySelector('#view[data-ready="true"] [data-stream-id="2026-01-01-01"]'));
  assert(await p.$(multiCard));
+ // The selected content's total is from its segments; card runtime stays the full video.
+ const expected=await p.evaluate(()=>{
+  const rows=window.KZ.streamsYears['2026'].filter(s=>s.d.startsWith('2026-01')&&(s.c==='Codenames'||s.g.some(g=>g.c==='Codenames')));
+  return rows.reduce((sum,s)=>{
+   const durations=s.g.reduce((n,g)=>n+(g.m||0),0);
+   return sum+(s.c==='Codenames'?s.m-durations:0)+s.g.filter(g=>g.c==='Codenames').reduce((n,g)=>n+(g.m||0),0);
+  },0)
+ });
+ assert(expected>0);
+ const expectedSeconds=Math.round(expected*60);
+ const line=await p.$eval('.count-line',el=>el.textContent);
+ assert(/内容時間|内容时长/.test(line));
+ if(expectedSeconds<3600){
+  assert(line.includes(String(Math.floor(expectedSeconds/60))));
+  assert(line.includes(String(expectedSeconds%60).padStart(2,'0')));
+ }else assert(line.includes(String(Math.floor(expectedSeconds/3600))));
  await snap('multi-game');
+ await goto('/games/?g=Codenames&y=2026');
+ assert(await p.$(multiCard),'Segment-only game detail must link the original stream');
  await p.setViewport({width:1366,height:840,isMobile:false,hasTouch:false});
  for(const name of ['','annual','streams','events','collabs','games','songs']){await goto(name?'/'+name+'/':'/');await snap('desk'+name)}
  await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});await goto('/');

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Build the offline search alias index from tools/search_aliases.json.
 
-Reads only the site data needed for names/games/event contents:
-  site/assets/data/partners.js, games.js, events.js
+Refreshes segmented game aggregates from stream shards, then reads
+  site/assets/data/partners.js, games.js, events.js.
 
 Outputs:
   site/assets/data/search-aliases.js   (window.KZ.searchAliases)
@@ -16,6 +16,7 @@ import os
 import re
 import sys
 import unicodedata
+from game_stats import rebuild as rebuild_game_stats
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "site", "assets", "data")
@@ -402,6 +403,7 @@ def main(argv):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
+    rebuild_game_stats(check=check)
     text, report = build()
     current = None
     if os.path.exists(OUT_FILE):

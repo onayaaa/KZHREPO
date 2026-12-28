@@ -117,6 +117,19 @@ check('stream cards show and filter every distinct recorded content label', () =
   assert.ok(api.streamHasContent({c:'案件',g:[]}, '案件')); // legacy exact category
 });
 
+check('segment durations conserve time and merge repeated gameplay in one stream', () => {
+  const actual = loadData('streams-2026.js').streamsYears['2026'].find(s=>s.i==='2026-01-01-01');
+  assert.equal(JSON.stringify([...api.streamContentSeconds(actual)]), JSON.stringify([['League of Legends',11265],['Codenames',2293]]));
+  const repeated={c:'A',m:100,g:[{c:'B',m:20},{c:'A',m:10},{m:5},{c:'B',m:15},{c:'C'}]};
+  assert.equal(JSON.stringify([...api.streamContentSeconds(repeated)]), JSON.stringify([['A',3900],['B',2100],['C',0]]));
+  const meta=loadData('streams.js').streamsMeta;
+  for(const year of meta.years){
+    for(const row of loadData('streams-'+year+'.js').streamsYears[year]){
+      assert.equal([...api.streamContentSeconds(row).values()].reduce((a,b)=>a+b,0), Math.round((Number(row.m)||0)*60),row.i);
+    }
+  }
+});
+
 check('content filter counts match unique primary and segment labels across all year shards', () => {
   const meta = loadData('streams.js').streamsMeta;
   const counts = Object.create(null);

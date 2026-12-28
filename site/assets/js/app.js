@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "04dbd48c";
+var ASSET_V = "99ca97d8";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -195,6 +195,27 @@ function streamContentValues(s){
 }
 function streamHasContent(s,content){
  return streamContentValues(s).includes(content);
+}
+// Keep in sync with tools/game_stats.py. The source total includes all
+// continuations; assign only the remainder to the primary content.
+function streamContentSeconds(s){
+ const sec=v=>Math.round((Number(v)||0)*60);
+ const total=sec(s.m),primary=(s.c||"").trim()||"未分類";
+ let current=primary;
+ const parts=(s.g||[]).map(part=>{
+  current=typeof part.c==="string"&&part.c.trim()||current;
+  return [current,sec(part.m)];
+ });
+ let remaining=total-parts.reduce((n,p)=>n+p[1],0);
+ // The build rejects an inconsistent source; allow one second of rounding.
+ if(remaining< -1)throw new Error("Segment time exceeds total: "+s.i);
+ if(remaining<0){
+  for(let i=parts.length-1;i>=0;i--)if(parts[i][1]>0){parts[i][1]+=remaining;break;}
+  remaining=0;
+ }
+ const result=new Map([[primary,remaining]]);
+ for(const [name,duration] of parts)result.set(name,(result.get(name)||0)+duration);
+ return result;
 }
 function streamContentHtml(s){
  var labels=streamContentValues(s).filter(c=>!Object.prototype.hasOwnProperty.call(CONTENT_DUP,c));
@@ -535,7 +556,7 @@ return typeof m.minutes==="number"?m.minutes:null;
 }
 function streamListMinutes(list){
 var sum=0;
-for(var i=0;i<(list||[]).length;i++)sum+=Number(list[i].m)||0;
+for(var i=0;i<(list||[]).length;i++)sum+=state.c?(streamContentSeconds(list[i]).get(state.c)||0)/60:(Number(list[i].m)||0);
 return sum;
 }
 function streamsMinutesForView(){
@@ -553,7 +574,7 @@ value=num(Math.floor(sec/3600))+" "+t("unit.hours");
 }else{
 value=Math.floor(sec/60)+" "+t("unit.minutesShort")+" "+pad2(sec%60)+" "+t("unit.seconds");
 }
-var full=t("count.streamsWithDuration",{
+var full=t(state.c?"count.streamsWithContentDuration":"count.streamsWithDuration",{
 total:num(total),shown:num(shown),hours:value,
 });
 var sep=" ／ ";
@@ -3467,7 +3488,7 @@ var recent=[];
 if(streams){
 recent=streams
 .filter(function(s){
-return live(s)&&s.c===g.n&&(!y||s.d.slice(0,4)===y);
+return live(s)&&streamHasContent(s,g.n)&&(!y||s.d.slice(0,4)===y);
 })
 .sort(function(a,b){return a.d>b.d?-1:1;})
 .slice(0,6);
@@ -3479,7 +3500,7 @@ return('<div class="page-head page-head--detail">'+'<div class="page-head-main">
 "<span>"+esc(t("game.hours"))+" <b>"+esc(hoursText(stat[1]))+"</b></span>"+"<span>"+esc(t("game.first"))+" <b>"+esc(fdate(g.l))+"</b></span>"+"<span>"+esc(t("game.last"))+" <b>"+esc(fdate(g.f))+"</b></span>"+
 "</div>"+chipsHtml(yearItems,"year",state.y)+'<div class="bar-list bar-list--detail" style="margin-top:var(--s6)">'+miniBars+"</div>"+'<div class="detail-actions">'+
 '<button type="button" class="btn btn-primary" data-act="gamefilter" data-v="'+esc(g.n)+'">'+esc(t("game.filter"))+"</button>"+'<a class="btn-text" href="/games/">'+esc(t("game.back"))+"</a></div>"+(partners.length
-?'<section class="section"><div class="section-head"><h2>'+esc(t("game.topPartners"))+"</h2></div>"+'<div class="partners">'+partners
+?'<section class="section"><div class="section-head"><h2>'+esc(t("game.topPartners"))+"</h2></div>"+'<p class="page-note">'+esc(t("game.partnerNote"))+"</p>"+'<div class="partners">'+partners
 .map(function(p){
 return('<a class="partner-row" href="'+partnerLink(p.n)+'">'+'<span class="p-name" lang="ja">'+esc(p.n)+"</span>"+'<span class="p-metrics">'+esc(hoursText(p.h))+" ／ "+num(p.s)+" "+esc(t("unit.times"))+"</span>"+
 '<span class="p-more"></span><span class="p-bar"><i style="width:'+Math.max(2,(p.h/(maxP||1))*100).toFixed(1)+'%"></i></span></a>'
@@ -4252,7 +4273,7 @@ function summarize(y,cut){
   for(const s of rows){
    const m=s.m||0;
    minutes+=m;month[+s._m-1]+=m;add(days,s.d,1);
-   if(known.has(s.c))add(play,s.c,m);
+   for(const [name,sec] of streamContentSeconds(s))if(known.has(name))add(play,name,sec/60);
   }
   for(const s of collabRows){
    const m=Number(s.m)||0;
@@ -4553,6 +4574,7 @@ window.__KZ_SEARCH_TEST__={
  streamContentValues:streamContentValues,
  streamHasContent:streamHasContent,
  streamContentHtml:streamContentHtml,
+ streamContentSeconds:streamContentSeconds,
  songMatches:songMatches,
  eventMatches:eventMatches,
  partnerMatches:partnerMatches,
