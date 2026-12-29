@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "061e8f34";
+var ASSET_V = "8382ad9e";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -173,20 +173,25 @@ function thumbAt(url,size){
 if(!url)return url;
 return String(url).replace(/\/(maxresdefault|sddefault|hqdefault|mqdefault|default)\.jpg/,"/"+(size||"mqdefault")+".jpg");
 }
+function typeKeyOf(s){
+if(s.k==="clip")return "clip";
+if(s.k==="short")return "short";
+if(s.q==="kuronan")return "kuronan";
+if(s.q==="cellmates")return "cellmates";
+if(s.c==="歌"||s.c==="歌ってみた")return "song";
+if(s.c==="ライブ")return "liveshow";
+if(s.c==="案件")return "anken";
+if(s.c==="公式番組"||s.c==="番組")return "bangumi";
+if(s.k==="live")return "live";
+return "";
+}
 function typeLabelOf(s){
-if(s.k==="clip")return t("type.clip");
-if(s.k==="short")return t("type.short");
-if(s.q==="kuronan")return t("type.kuronan");
-if(s.q==="cellmates")return t("type.cellmates");
-if(s.c==="歌"||s.c==="歌ってみた")return t("type.song");
-if(s.c==="ライブ")return t("type.liveshow");
-if(s.c==="案件")return t("type.anken");
-if(s.c==="公式番組"||s.c==="番組")return t("type.bangumi");
-if(s.k==="live")return t("type.live");
+var key=typeKeyOf(s);
+if(key)return t("type."+key);
 return s.c||t("type.live");
 }
-/* 卡片标题下的「内容」：有空显示，但歌/ライブ/案件/番組/公式切り抜き/Shorts 与种类标签重复时不显示 */
-var CONTENT_DUP={"歌":1,"歌ってみた":1,"ライブ":1,"案件":1,"公式番組":1,"番組":1,"公式切り抜き":1,"Shorts":1};
+/* 卡片标题下的「内容」：仅当卡片实际显示的类型标签与内容重复时隐藏 */
+var CONTENT_TYPE_KEY={"歌":"song","歌ってみた":"song","ライブ":"liveshow","案件":"anken","公式番組":"bangumi","番組":"bangumi","公式切り抜き":"clip","Shorts":"short"};
 // The first row carries the primary category; later rows of the same stream
 // carry additional content in g. Keep their original order and deduplicate.
 function streamContentValues(s){
@@ -218,6 +223,30 @@ function streamContentSeconds(s){
  return result;
 }
 function streamContentPartnerSeconds(s,content,partner){
+ if(partner===SOLO_PARTNER){
+  if(Array.isArray(s.ps)){
+   let hasExplicit=false,hasPartner=false,found=false,seconds=0;
+   for(const part of s.ps){
+    const people=Array.isArray(part[2])?part[2]:[];
+    if(people.length)hasPartner=true;
+    if(part.length>3&&part[3]){
+     hasExplicit=true;
+     if(part[0]===content&&people.length===0){found=true;seconds+=part[1];}
+    }
+   }
+   if(hasExplicit)return found?seconds:null;
+   // Older/whole-record solo streams have no per-row ソロ marker. Only use the
+   // whole-stream confirmation when no source segment names a collaborator.
+   if(!s.solo||hasPartner||(s.r&&s.r.length)||!streamHasContent(s,content))return null;
+   return streamContentSeconds(s).get(content)??null;
+  }
+  // Without ps, a single-line record with an explicit solo marker can list
+  // event partners in r; multi-segment records with partners are not confirmed solo.
+  if(!s.solo||!streamHasContent(s,content))return null;
+  const parts=Array.isArray(s.g)?s.g:[];
+  if(parts.length&&Array.isArray(s.r)&&s.r.length)return null;
+  return streamContentSeconds(s).get(content)??null;
+ }
  if(Array.isArray(s.ps)){
   let found=false,seconds=0;
   for(const [name,duration,people] of s.ps){
@@ -228,8 +257,15 @@ function streamContentPartnerSeconds(s,content,partner){
  if((s.g||[]).length||!s.r.includes(partner))return null;
  return streamContentSeconds(s).get(content)??null;
 }
+function contentLabelDuplicatesCard(s,c){
+ if(platformLabel(s.p))return false;
+ var primary=typeof s.c==="string"?s.c.trim():"";
+ if(!primary||c!==primary)return false;
+ var key=CONTENT_TYPE_KEY[c];
+ return !!key&&key===typeKeyOf(s);
+}
 function streamContentHtml(s){
- var labels=streamContentValues(s).filter(c=>!Object.prototype.hasOwnProperty.call(CONTENT_DUP,c));
+ var labels=streamContentValues(s).filter(c=>!contentLabelDuplicatesCard(s,c));
  return labels.length?'<p class="card-content" lang="ja">'+labels.map(c=>
  '<button type="button" class="p-link" data-act="content" data-v="'+esc(c)+'">'+esc(c)+"</button>"
  ).join(' <span aria-hidden="true">／</span> ')+"</p>":"";
@@ -569,7 +605,7 @@ function streamListMinutes(list){
 var sum=0;
 for(var i=0;i<(list||[]).length;i++){
  const row=list[i];
- if(state.c&&state.p&&state.p!==SOLO_PARTNER)sum+=(streamContentPartnerSeconds(row,state.c,state.p)||0)/60;
+ if(state.c&&state.p)sum+=(streamContentPartnerSeconds(row,state.c,state.p)||0)/60;
  else sum+=state.c?(streamContentSeconds(row).get(state.c)||0)/60:(Number(row.m)||0);
 }
 return sum;
@@ -1908,7 +1944,7 @@ return list.filter(function(s){
  if(state.y&&s._y!==state.y)return false;
  if(state.m&&s._m!==month)return false;
  if(state.c&&!streamHasContent(s,state.c))return false;
- if(state.c&&state.p&&state.p!==SOLO_PARTNER&&streamContentPartnerSeconds(s,state.c,state.p)===null)return false;
+ if(state.c&&state.p&&streamContentPartnerSeconds(s,state.c,state.p)===null)return false;
  if(state.av){
   if(s.p!=="youtube")return false;
   if((s.av||"")!==state.av)return false;
@@ -4592,6 +4628,11 @@ window.__KZ_SEARCH_TEST__={
  streamContentHtml:streamContentHtml,
  streamContentSeconds:streamContentSeconds,
  streamContentPartnerSeconds:streamContentPartnerSeconds,
+ state:state,
+ setStreams:function(rows){streams=rows;},
+ streamsFiltered:streamsFiltered,
+ streamListMinutes:streamListMinutes,
+ streamsMinutesForView:streamsMinutesForView,
  songMatches:songMatches,
  eventMatches:eventMatches,
  partnerMatches:partnerMatches,

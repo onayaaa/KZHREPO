@@ -77,9 +77,14 @@ def game_participant_seconds(row, content):
         return {name: {n: content[name] for n in dict.fromkeys(row.get("r") or [])}}
     totals = defaultdict(int)
     result = defaultdict(lambda: defaultdict(int))
-    for name, duration, participants in parts:
+    for part in parts:
+        if not isinstance(part, (list, tuple)) or len(part) not in (3, 4):
+            raise ValueError(f"Bad source segment data: {row.get('i')}")
+        name, duration, participants = part[0], part[1], part[2]
         if not isinstance(duration, int) or duration < 0 or not isinstance(participants, list):
             raise ValueError(f"Bad source segment data: {row.get('i')}")
+        if len(part) == 4 and part[3] not in (0, 1):
+            raise ValueError(f"Bad source segment solo marker: {row.get('i')}")
         totals[name] += duration
         for person in dict.fromkeys(participants):
             if person not in row.get("r", []):
@@ -181,7 +186,7 @@ def dump(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
-def rebuild(check=False, data=DATA):
+def rebuild(check=False, data=DATA, sources=None):
     index_path = data / "streams.js"
     index_source = index_path.read_text(encoding="utf-8")
     index, index_match = read_value(index_source, "streamsMeta")
@@ -199,7 +204,7 @@ def rebuild(check=False, data=DATA):
         if check:
             raise SystemExit("Stream shards lack source segment participants; rebuild data")
         from segment_participants import enrich_shards
-        enrich_shards(index, rows_by_year, seconds)
+        enrich_shards(index, rows_by_year, seconds, sources=sources)
         # Verify each exact allocation before writing any shard.
         for row in rows:
             if row.get("k") == "live":

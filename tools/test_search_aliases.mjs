@@ -113,7 +113,23 @@ check('stream cards show and filter every distinct recorded content label', () =
   assert.equal(JSON.stringify(api.streamContentValues(duplicate)), JSON.stringify(['雑談','Teamfight Tactics']));
   assert.equal((api.streamContentHtml(duplicate).match(/data-act="content"/g)||[]).length,2);
   assert.equal(api.streamContentHtml({c:'公式番組',g:[]}), '');
-  assert.ok(api.streamContentHtml({c:'案件',g:[{c:'Codenames'}]}).includes('data-v="Codenames"'));
+  const ankenHtml = api.streamContentHtml({c:'案件',g:[{c:'Codenames'}]});
+  assert.ok(ankenHtml.includes('data-v="Codenames"'));
+  assert.ok(!ankenHtml.includes('data-v="案件"'));
+  assert.ok(api.streamContentHtml({c:'雑談',g:[{c:'歌'}]}).includes('data-v="歌"'));
+  const gameAndSong = loadData('streams-2025.js').streamsYears['2025'].find(s => s.i === '2025-03-01-02');
+  assert.ok(gameAndSong);
+  assert.equal(JSON.stringify(api.streamContentValues(gameAndSong)), JSON.stringify(['モンスターハンターワイルズ','歌']));
+  const gameAndSongHtml = api.streamContentHtml(gameAndSong);
+  assert.ok(gameAndSongHtml.includes('data-act="content" data-v="モンスターハンターワイルズ"'));
+  assert.ok(gameAndSongHtml.includes('data-act="content" data-v="歌"'));
+  assert.equal((gameAndSongHtml.match(/data-act="content"/g)||[]).length,2);
+  assert.ok(api.streamContentHtml({c:'歌',k:'live',q:'song',p:'youtube',g:[]}) === '');
+  assert.ok(api.streamContentHtml({c:'歌',k:'live',q:'song',p:'twitch',g:[]}).includes('data-v="歌"'));
+  const sameType = {c:'歌',k:'live',q:'song',p:'youtube',g:[{c:'歌ってみた'}]};
+  const sameTypeHtml = api.streamContentHtml(sameType);
+  assert.ok(!sameTypeHtml.includes('data-v="歌"'));
+  assert.ok(sameTypeHtml.includes('data-v="歌ってみた"'));
   assert.ok(api.streamHasContent({c:'案件',g:[]}, '案件')); // legacy exact category
 });
 
@@ -136,6 +152,157 @@ check('game and collaborator filters match the same source segment', () => {
   assert.equal(api.streamContentPartnerSeconds(actual,'Grand Theft Auto V','らいじん'),5719);
   assert.equal(api.streamContentPartnerSeconds(actual,'Civilization VII','ふらんしすこ'),null);
   assert.equal(api.streamContentPartnerSeconds(actual,'Grand Theft Auto V','ふらんしすこ'),0);
+});
+
+check('solo content filters match confirmed whole-record solo and explicit solo segments', () => {
+  const actual=loadData('streams-2025.js').streamsYears['2025'].find(s=>s.i==='2025-11-10-05');
+  assert.ok(actual);
+  assert.equal(actual.ps[0][3],1);
+  assert.equal(actual.ps[1][3],0);
+  assert.equal(api.streamContentPartnerSeconds(actual,'雑談','ソロ'),actual.ps[0][1]);
+  assert.equal(api.streamContentPartnerSeconds(actual,'League of Legends','ソロ'),null);
+  assert.equal(api.streamContentPartnerSeconds(actual,'League of Legends','k4sen'),actual.ps[1][1]);
+  assert.ok(api.streamContentPartnerSeconds(actual,'雑談','k4sen')===null);
+  const sameGame=loadData('streams-2025.js').streamsYears['2025'].find(s=>s.i==='2025-01-11-01');
+  assert.ok(sameGame);
+  assert.equal(api.streamContentPartnerSeconds(sameGame,'Path of Exile 2','ソロ'),sameGame.ps[0][1]);
+  assert.equal(api.streamContentPartnerSeconds(sameGame,'Path of Exile 2','叶'),sameGame.ps[1][1]);
+  const stripped={...actual};
+  delete stripped.ps;
+  assert.equal(api.streamContentPartnerSeconds(stripped,'League of Legends','ソロ'),null);
+  assert.equal(api.streamContentPartnerSeconds(stripped,'雑談','ソロ'),null);
+  const threeSolo=[
+    ['2023-02-11-01','パチンコ',4380],
+    ['2023-12-24-01','ライブ',5400],
+    ['2023-12-24-02','ライブ',0],
+  ];
+  for(const [id,content,secs] of threeSolo){
+    const row=loadData('streams-2023.js').streamsYears['2023'].find(s=>s.i===id);
+    assert.ok(row,id);
+    assert.equal(row.solo,1);
+    assert.equal(row.e,'ソロ');
+    assert.equal(row.g.length,0);
+    assert.ok(row.r.length>0);
+    assert.ok(!Array.isArray(row.ps));
+    assert.equal(api.streamContentPartnerSeconds(row,content,'ソロ'),secs);
+    assert.equal(api.streamContentPartnerSeconds(row,'別内容','ソロ'),null);
+  }
+  const pachinko=loadData('streams-2023.js').streamsYears['2023'].find(s=>s.i==='2023-02-11-01');
+  assert.ok(pachinko.r.includes('伏見ガク'));
+  assert.equal(api.streamContentPartnerSeconds(pachinko,'パチンコ','伏見ガク'),4380);
+
+  const baseSolo=loadData('streams-2018.js').streamsYears['2018'].find(s=>s.i==='2018-07-30-02');
+  assert.ok(baseSolo);
+  assert.equal(baseSolo.solo,1);
+  assert.ok(baseSolo.ps.every(p=>p[3]===0&&p[2].length===0));
+  assert.equal(api.streamContentPartnerSeconds(baseSolo,'Among the sleep','ソロ'),
+               Math.round(baseSolo.m*60));
+  assert.equal(api.streamContentPartnerSeconds(baseSolo,'Among the sleep','ソロ'),
+               baseSolo.ps.reduce((n,p)=>n+p[1],0));
+  assert.equal(api.streamContentPartnerSeconds(baseSolo,'Among the sleep','P'),null);
+  const noFlagsSolo={c:'A',m:5,solo:1,g:[{c:'B',m:1}],r:[],ps:[
+    ['A',240,[],0],['B',60,[],0],
+  ]};
+  assert.equal(api.streamContentPartnerSeconds(noFlagsSolo,'A','ソロ'),240);
+  assert.equal(api.streamContentPartnerSeconds(noFlagsSolo,'B','ソロ'),60);
+  assert.equal(api.streamContentPartnerSeconds({...noFlagsSolo,solo:0},'A','ソロ'),null);
+  assert.equal(api.streamContentPartnerSeconds({...noFlagsSolo,solo:undefined},'A','ソロ'),null);
+
+  const unknown={c:'A',m:5,solo:1,g:[{c:'A',m:1}],r:['P'],ps:[
+    ['A',240,['P'],0],['A',60,[],0],
+  ]};
+  assert.equal(api.streamContentPartnerSeconds(unknown,'A','ソロ'),null);
+  assert.equal(api.streamContentPartnerSeconds(unknown,'A','P'),240);
+  const mixed={c:'A',m:10,solo:1,g:[{c:'A',m:4},{c:'B',m:1}],r:['P'],ps:[
+    ['A',120,['P'],0],['A',120,[],0],['A',60,[],1],['B',60,[],1],
+  ]};
+  assert.equal(api.streamContentPartnerSeconds(mixed,'A','ソロ'),60);
+  assert.equal(api.streamContentPartnerSeconds(mixed,'B','ソロ'),60);
+  assert.equal(api.streamContentPartnerSeconds(mixed,'A','P'),120);
+  const mixedOther={c:'A',m:10,solo:1,g:[{c:'A',m:4},{c:'B',m:1}],r:['P'],ps:[
+    ['A',240,['P'],0],['A',60,[],0],['B',60,[],1],
+  ]};
+  assert.equal(api.streamContentPartnerSeconds(mixedOther,'A','ソロ'),null);
+  const flaggedCollab={c:'A',m:5,solo:1,r:['P'],ps:[
+    ['A',60,['P'],1],['A',240,['P'],0],
+  ]};
+  assert.equal(api.streamContentPartnerSeconds(flaggedCollab,'A','ソロ'),null);
+  const legacy={c:'A',m:5,solo:1,g:[{c:'A',m:1}],r:['P'],ps:[['A',300,['P']]]};
+  assert.equal(api.streamContentPartnerSeconds(legacy,'A','ソロ'),null);
+  const legacySolo={c:'A',m:5,solo:1,g:[{c:'A',m:1}],r:[],ps:[['A',300,[]]]};
+  assert.equal(api.streamContentPartnerSeconds(legacySolo,'A','ソロ'),300);
+  const single={c:'A',m:1,solo:1,g:[],r:[]};
+  assert.equal(api.streamContentPartnerSeconds(single,'A','ソロ'),60);
+  assert.equal(api.streamContentPartnerSeconds({c:'A',m:1,solo:0,g:[],r:[]},'A','ソロ'),null);
+  const singleCollab={c:'A',m:5,solo:1,e:'ソロ',g:[],r:['P']};
+  assert.equal(api.streamContentPartnerSeconds(singleCollab,'A','ソロ'),300);
+  const pureMulti={c:'A',m:5,solo:1,g:[{c:'B',m:1}],r:[]};
+  assert.equal(api.streamContentPartnerSeconds(pureMulti,'A','ソロ'),240);
+  assert.equal(api.streamContentPartnerSeconds(pureMulti,'B','ソロ'),60);
+  const mixedNoPs={c:'A',m:5,solo:1,e:'ソロ',g:[{c:'B',m:1}],r:['P']};
+  assert.equal(api.streamContentPartnerSeconds(mixedNoPs,'A','ソロ'),null);
+  assert.equal(api.streamContentPartnerSeconds(mixedNoPs,'B','ソロ'),null);
+});
+
+check('solo content filters and cumulative duration use list entry points', () => {
+  const baseSolo=loadData('streams-2018.js').streamsYears['2018'].find(s=>s.i==='2018-07-30-02');
+  const mixed=loadData('streams-2025.js').streamsYears['2025'].find(s=>s.i==='2025-11-10-05');
+  const rows2023=loadData('streams-2023.js').streamsYears['2023'];
+  const pachinko=rows2023.find(s=>s.i==='2023-02-11-01');
+  const livePaid=rows2023.find(s=>s.i==='2023-12-24-01');
+  const liveFree=rows2023.find(s=>s.i==='2023-12-24-02');
+  assert.ok(baseSolo&&mixed&&pachinko&&livePaid&&liveFree);
+  const stripped={...mixed,i:'2025-11-10-05-stripped'};
+  delete stripped.ps;
+  const allRows=[baseSolo,mixed,stripped,pachinko,livePaid,liveFree];
+  const saved={...api.state};
+  try {
+    api.setStreams(allRows);
+    Object.assign(api.state,{route:'streams',p:'ソロ',c:'Among the sleep',
+      y:'',m:'',q:'',t:''});
+    const soloFiltered=api.streamsFiltered();
+    assert.equal(JSON.stringify(soloFiltered.map(s=>s.i)),JSON.stringify([baseSolo.i]));
+    assert.equal(api.streamListMinutes(soloFiltered),Number(baseSolo.m));
+    assert.equal(api.streamsMinutesForView(),Number(baseSolo.m));
+
+    Object.assign(api.state,{p:'ソロ',c:''});
+    assert.equal(JSON.stringify(api.streamsFiltered().map(s=>s.i).sort()),
+      JSON.stringify(allRows.filter(s=>s.solo).map(s=>s.i).sort()));
+
+    Object.assign(api.state,{p:'ソロ',c:'パチンコ'});
+    const pachinkoFiltered=api.streamsFiltered();
+    assert.equal(JSON.stringify(pachinkoFiltered.map(s=>s.i)),JSON.stringify([pachinko.i]));
+    assert.equal(api.streamListMinutes(pachinkoFiltered),73);
+    assert.equal(api.streamsMinutesForView(),73);
+
+    Object.assign(api.state,{p:'ソロ',c:'ライブ'});
+    const liveFiltered=api.streamsFiltered();
+    assert.equal(JSON.stringify(liveFiltered.map(s=>s.i)),JSON.stringify([livePaid.i,liveFree.i]));
+    assert.equal(api.streamContentPartnerSeconds(liveFree,'ライブ','ソロ'),0);
+    assert.equal(api.streamListMinutes(liveFiltered),90);
+    assert.equal(api.streamsMinutesForView(),90);
+
+    Object.assign(api.state,{p:'ソロ',c:'雑談'});
+    const mixedFiltered=api.streamsFiltered();
+    assert.equal(JSON.stringify(mixedFiltered.map(s=>s.i)),JSON.stringify([mixed.i]));
+    assert.equal(api.streamListMinutes(mixedFiltered),
+      api.streamContentPartnerSeconds(mixed,'雑談','ソロ')/60);
+    assert.equal(api.streamsMinutesForView(),
+      api.streamContentPartnerSeconds(mixed,'雑談','ソロ')/60);
+
+    Object.assign(api.state,{p:'ソロ',c:'League of Legends'});
+    assert.equal(api.streamsFiltered().length,0);
+    assert.equal(api.streamsMinutesForView(),0);
+
+    Object.assign(api.state,{p:'k4sen',c:'League of Legends'});
+    const collabFiltered=api.streamsFiltered();
+    assert.equal(JSON.stringify(collabFiltered.map(s=>s.i)),JSON.stringify([mixed.i]));
+    assert.equal(api.streamListMinutes(collabFiltered),
+      api.streamContentPartnerSeconds(mixed,'League of Legends','k4sen')/60);
+  } finally {
+    Object.assign(api.state,saved);
+    api.setStreams([]);
+  }
 });
 
 check('content filter counts match unique primary and segment labels across all year shards', () => {

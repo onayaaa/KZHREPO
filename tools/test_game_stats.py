@@ -1,4 +1,5 @@
 """Offline regression tests for duration splitting and the generated game statistics."""
+import ast
 import json
 import re
 import unittest
@@ -9,10 +10,10 @@ DATA = Path(__file__).resolve().parents[1] / "site" / "assets" / "data"
 
 
 def load_rows():
-    index, _ = read_value((DATA / "streams.js").read_text(), "streamsMeta")
+    index, _ = read_value((DATA / "streams.js").read_text(encoding="utf-8"), "streamsMeta")
     rows = []
     for year in index["years"]:
-        text = (DATA / f"streams-{year}.js").read_text()
+        text = (DATA / f"streams-{year}.js").read_text(encoding="utf-8")
         rows.extend(json.loads(re.search(r'\)\["' + str(year) + r'"\] = (\[.*\]);', text).group(1)))
     return rows, index["years"]
 
@@ -63,8 +64,49 @@ class GameStatsTest(unittest.TestCase):
         ws.cell(4,3,"B"); ws.cell(4,4,5)
         out = source_segments(ws,{"_rows":[2,3,4]},
                               {"i":"merged","v":"","c":"A","m":35,"r":["P"]},seconds)
-        self.assertEqual(out,[["A",600,["P"]],["B",1200,["P"]],["B",300,[]]])
+        self.assertEqual(out,[["A",600,["P"],0],["B",1200,["P"],0],["B",300,[],0]])
         wb.close()
+
+    def test_source_segments_preserve_explicit_solo_marker(self):
+        from openpyxl import Workbook
+        from segment_participants import source_segments
+        wb = Workbook()
+        ws = wb.active
+        ws.cell(2,3,"雑談"); ws.cell(2,4,10); ws.cell(2,5,"ソロ")
+        ws.cell(3,3,"Game"); ws.cell(3,4,20); ws.cell(3,6,"P")
+        ws.cell(4,3,"Unknown"); ws.cell(4,4,5)
+        ws.cell(5,3,"SoloF"); ws.cell(5,4,3); ws.cell(5,6,"ソロ")
+        out = source_segments(ws,{"_rows":[2,3,4,5]},
+                              {"i":"solo","v":"","c":"雑談","m":38,"r":["P"]},seconds)
+        self.assertEqual(out,[
+            ["雑談",600,[],1],
+            ["Game",1200,["P"],0],
+            ["Unknown",300,[],0],
+            ["SoloF",180,[],1],
+        ])
+        wb.close()
+
+    def test_segment_solo_marker_participant_allocation(self):
+        row = {"i":"solo-marker","c":"A","m":15,"k":"live","r":["P"],
+               "g":[{"c":"B","m":5}],
+               "ps":[["A",600,["P"],0],["B",300,[],1]]}
+        content = content_seconds(row)
+        times = game_participant_seconds(row, content)
+        self.assertEqual(times["A"]["P"],600)
+        self.assertEqual(times["B"],{})
+
+    def test_read_text_calls_declare_utf8(self):
+        source = Path(__file__).resolve().read_text(encoding="utf-8")
+        calls = [
+            node for node in ast.walk(ast.parse(source))
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in ("read_text", "write_text")
+        ]
+        self.assertTrue(calls)
+        for call in calls:
+            self.assertTrue(any(kw.arg == "encoding" for kw in call.keywords),
+                            f"line {call.lineno}: text I/O missing explicit encoding")
 
     def test_all_source_durations_conserved_and_outputs_current(self):
         rows, _ = load_rows()

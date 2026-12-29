@@ -3,7 +3,11 @@
 The source parser intentionally emits stream-level r and segment content/time g.
 Re-read only the selected source workbook's month rows, using the same parser
 and name corrections, and check every record against the generated shard before
-adding ps: [content, seconds, participants] for multi-row streams.
+adding ps entries for multi-row streams. Each entry has four fields:
+[content, seconds, participants, explicit_solo]. explicit_solo is 1 only when
+the source row (E/F) explicitly marks ソロ; 0 keeps a blank unknown row distinct
+from an explicitly solo row. Whole-record solo records without per-row markers
+are confirmed by build_site's solo flag instead.
 """
 import json
 import os
@@ -11,9 +15,9 @@ import re
 from pathlib import Path
 
 from build_site import (
-    DATA_DIR, SHEET_CACHE, apply_stream_corrections, corrected_game, game_name,
-    infer_sheet_year, load_stream_corrections, load_workbook, norm, num,
-    parse_month_sheet, split_names,
+    DATA_DIR, SEGMENT_SOURCES_ENV, apply_stream_corrections, corrected_game,
+    game_name, infer_sheet_year, is_explicit_solo, is_whole_stream_solo,
+    load_stream_corrections, load_workbook, norm, num, parse_month_sheet, split_names,
 )
 
 MONTH = re.compile(r"^\d{6}(?:~\d{2})?$")
@@ -24,7 +28,7 @@ def source_segments(ws, record, canonical, seconds):
     for rng in ws.merged_cells.ranges:
         if rng.min_row == rng.max_row:
             continue
-        for col in (3, 6):
+        for col in (3, 5, 6):
             if rng.min_col <= col <= rng.max_col:
                 for r in range(rng.min_row, rng.max_row + 1):
                     merged[(r, col)] = (rng.min_row, rng.min_col)
@@ -45,8 +49,10 @@ def source_segments(ws, record, canonical, seconds):
         if i and c:
             current = corrected_game(canonical.get("v"), game_name(c))
         duration = num(ws.cell(r, 4).value)
-        participants = split_names(value(r, 6))
-        parts.append([current.strip() or "未分類", seconds(duration), participants])
+        raw_e, raw_f = value(r, 5), value(r, 6)
+        participants = split_names(raw_f)
+        explicit_solo = 1 if (is_explicit_solo(raw_e) or is_explicit_solo(raw_f)) else 0
+        parts.append([current.strip() or "未分類", seconds(duration), participants, explicit_solo])
     # Original source minutes are rounded in the generated shard; preserve its
     # total exactly, correcting at most one second of independent rounding.
     total = seconds(canonical.get("m"))
@@ -62,7 +68,7 @@ def source_segments(ws, record, canonical, seconds):
                 break
         remainder = 0
     parts[0][1] = remainder
-    if any(n not in canonical["r"] for _, _, names in parts for n in names):
+    if any(n not in canonical["r"] for _, _, names, _ in parts for n in names):
         raise ValueError(f"Source segment participants differ for {canonical['i']}")
     return parts
 
@@ -93,6 +99,14 @@ def read_candidate(path, year, canonical_rows, seconds):
                 return None
             if ([] if raw["k"] == "clip" else raw["r"]) != canonical["r"]:
                 return None
+            raw_solo = is_whole_stream_solo(raw)
+            canonical_solo = bool(canonical.get("solo"))
+            if raw_solo != canonical_solo:
+                raise ValueError(
+                    f"Whole-stream solo mismatch for {canonical['i']}: "
+                    f"generated shard solo={int(canonical_solo)}, "
+                    f"source {path} solo={int(raw_solo)}"
+                )
             if canonical["k"] == "live" and len(raw["_rows"]) > 1:
                 result[canonical["i"]] = source_segments(wb[raw["_sheet"]], raw, canonical, seconds)
         return result
@@ -100,15 +114,38 @@ def read_candidate(path, year, canonical_rows, seconds):
         wb.close()
 
 
+def _resolve_path(value):
+    path = Path(value)
+    if not path.is_absolute():
+        path = Path(DATA_DIR).parent / path
+    return path
+
+
+def load_source_map():
+    raw = os.environ.get(SEGMENT_SOURCES_ENV)
+    if not raw:
+        return {}
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid {SEGMENT_SOURCES_ENV} mapping: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise ValueError(f"Invalid {SEGMENT_SOURCES_ENV} mapping: expected an object")
+    out = {}
+    for year, source in payload.items():
+        if not isinstance(source, (str, os.PathLike)) or not str(source).strip():
+            raise ValueError(f"Invalid source workbook for {year} in {SEGMENT_SOURCES_ENV}")
+        out[str(year)] = _resolve_path(source)
+    return out
+
+
 def cache_candidate():
     explicit = os.environ.get("KZ_GAME_SEGMENT_SHEET")
-    path = Path(explicit or SHEET_CACHE)
-    if explicit and not path.is_absolute():
-        path = Path(DATA_DIR).parent / path
-    if not path.is_file():
-        if explicit:
-            raise ValueError(f"Configured segment workbook is missing: {path}")
+    if not explicit:
         return None, None, False
+    path = _resolve_path(explicit)
+    if not path.is_file():
+        raise ValueError(f"Configured segment workbook is missing: {path}")
     wb = load_workbook(path)
     try:
         return path, str(infer_sheet_year(wb)), bool(explicit)
@@ -116,27 +153,30 @@ def cache_candidate():
         wb.close()
 
 
-def enrich_shards(index, rows_by_year, seconds):
+def enrich_shards(index, rows_by_year, seconds, sources=None):
     cache, cache_year, explicit = cache_candidate()
     if explicit and cache_year not in rows_by_year:
         raise ValueError(f"Configured segment workbook year {cache_year} is not in the generated archive")
-    for year, rows in rows_by_year.items():
-        local = Path(DATA_DIR) / f"葛葉仓库{year}.xlsx"
+    source_map = load_source_map() if sources is None else {
+        str(year): _resolve_path(path) for year, path in sources.items()
+    }
+    for raw_year, rows in rows_by_year.items():
+        year = str(raw_year)
+        # Priority: explicit single-year override, this build's source mapping,
+        # then the local year workbook. Each year has exactly one source.
         if explicit and cache_year == year:
-            candidates = [cache]
+            selected = cache
+        elif year in source_map:
+            selected = source_map[year]
+            if not selected.is_file():
+                raise ValueError(f"Configured segment source workbook is missing for {year}: {selected}")
         else:
-            candidates = [p for p in (local, cache if cache_year == year else None)
-                          if p is not None and p.is_file()]
-        matches = []
-        for path in candidates:
-            matched = read_candidate(path, year, rows, seconds)
-            if matched is not None:
-                matches.append((path, matched))
-        if not matches:
-            raise ValueError(f"No source workbook exactly matches generated {year} stream shard")
-        selected, segments = matches[0]
-        if any(data != segments for _, data in matches[1:]):
-            raise ValueError(f"Ambiguous segment participants in {year}; set KZ_GAME_SEGMENT_SHEET to the workbook used for the build")
+            selected = Path(DATA_DIR) / f"葛葉仓库{year}.xlsx"
+            if not selected.is_file():
+                raise ValueError(f"Local segment source workbook is missing for {year}: {selected}")
+        segments = read_candidate(selected, year, rows, seconds)
+        if segments is None:
+            raise ValueError(f"No source workbook exactly matches generated {year} stream shard: {selected}")
         for row in rows:
             row.pop("ps", None)
             if row["i"] in segments:
