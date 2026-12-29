@@ -87,6 +87,7 @@ GOOGLE_SHEET_URL = (
     "1pWLb5vEkgbNesi2qKxTSWMYunSdbv8x41NNeivHFZ9k/export?format=xlsx"
 )
 SHEET_CACHE = os.path.join(ROOT, ".cache", "sheet.xlsx")
+SEGMENT_SOURCES_ENV = "KZ_GAME_SEGMENT_SOURCES"
 GOOGLE_SHEET_REQUIRED = (
     "概要", "歌", "大会企画", "グッズ&イベント", "直播合集", "订阅推移", "直播时间",
 )
@@ -526,6 +527,27 @@ def is_explicit_solo(value):
     if s == "ソロ":
         return True
     return any(norm(p) == "ソロ" for p in re.split(r"[、,，/／;；\n]+", s))
+
+
+def is_whole_stream_solo(stream):
+    """Build-consistent whole-stream solo flag after source corrections/flags."""
+    if stream.get("k") == "clip":
+        return False
+    explicit_solo = bool(stream.get("_solo"))
+    has_e = bool(stream.get("_has_e")) or bool(norm(stream.get("e")))
+    base_solo = (not has_e) and (not stream.get("r")) and not stream.get("_non_solo")
+    return explicit_solo or base_solo
+
+
+def apply_whole_stream_solo(streams):
+    """Apply the normalized whole-stream solo flag and clip partner cleanup."""
+    for s in streams:
+        if s["k"] == "clip":
+            s["r"] = []
+            s.pop("solo", None)
+            continue
+        if is_whole_stream_solo(s):
+            s["solo"] = 1
 
 
 def load_stream_corrections(path=None):
@@ -2683,6 +2705,16 @@ def infer_sheet_year(wb):
     return years[0]
 
 
+def segment_source_env(source_paths, base_env=None):
+    """Pass the exact workbooks selected by this build to segment processing."""
+    env = dict(os.environ if base_env is None else base_env)
+    env[SEGMENT_SOURCES_ENV] = json.dumps(
+        {str(year): os.path.abspath(path) for year, path in sorted(source_paths.items())},
+        ensure_ascii=False, separators=(",", ":"),
+    )
+    return env
+
+
 def fetch_google_sheet(dest, url, attempts=3, timeout=180):
     """下载公开 Google 表格（xlsx 导出）到 dest，校验后返回 dest。"""
     if "/edit" in url:
@@ -2803,6 +2835,7 @@ def main(argv=None):
     use_google_sheet = "--google-sheet" in argv
     offline = "--offline" in argv
     sheet_paths = {}
+    source_paths = {}
     years = local_years()
     if use_google_sheet:
         url = os.environ.get("KZ_SHEET_URL") or GOOGLE_SHEET_URL
@@ -2850,6 +2883,7 @@ def main(argv=None):
         if not os.path.exists(path):
             ctx["errors"].append("缺少文件: kzhdata/葛葉仓库{}.xlsx".format(year))
             continue
+        source_paths[str(year)] = path
         wb = load_workbook(path)
         wb_form = None
         if any(n.startswith("联动") for n in wb.sheetnames):
@@ -2980,16 +3014,7 @@ def main(argv=None):
     corr_stats = apply_stream_corrections(streams, correction_items, correction_issues)
     # 切り抜き（k=clip）は本編のコラボ相手を引き継がない：
     # カードに相手を出さず、コラボ相手の本数・時間にも数えない（時間は元々 live のみ）。
-    for s in streams:
-        if s["k"] == "clip":
-            s["r"] = []
-            s.pop("solo", None)
-            continue
-        explicit_solo = bool(s.get("_solo"))
-        has_e = bool(s.get("_has_e")) or bool(norm(s.get("e")))
-        base_solo = (not has_e) and (not s["r"]) and not s.get("_non_solo")
-        if explicit_solo or base_solo:
-            s["solo"] = 1
+    apply_whole_stream_solo(streams)
     solo_total = sum(1 for s in streams if s.get("solo"))
     mixed_solo = sum(1 for s in streams if s.get("solo") and s.get("r"))
     solo_by_year = Counter(s["d"][:4] for s in streams if s.get("solo"))
@@ -3493,6 +3518,7 @@ def main(argv=None):
     subprocess.run(
         [sys.executable, os.path.join(ROOT, "tools", "build_search_index.py")],
         check=True,
+        env=segment_source_env(source_paths),
     )
     subprocess.run(["node", os.path.join(ROOT, "tools", "live_archive.mjs")], check=True)
     write_sitemap(meta)

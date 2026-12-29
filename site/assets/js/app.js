@@ -5,7 +5,7 @@ var Charts=window.KZCharts;
 var I18N=window.KZI18N;
 var ICON=window.KZIcon||function(){return"";};
 var esc=Charts.esc;
-var ASSET_V = "ff9cc013";
+var ASSET_V = "8382ad9e";
 var PRERENDER_ROUTE=typeof window.__KZ_PRERENDER__==="string"?window.__KZ_PRERENDER__:"";
 function t(key,vars){
 return I18N?I18N.t(key,vars):key;
@@ -173,23 +173,102 @@ function thumbAt(url,size){
 if(!url)return url;
 return String(url).replace(/\/(maxresdefault|sddefault|hqdefault|mqdefault|default)\.jpg/,"/"+(size||"mqdefault")+".jpg");
 }
+function typeKeyOf(s){
+if(s.k==="clip")return "clip";
+if(s.k==="short")return "short";
+if(s.q==="kuronan")return "kuronan";
+if(s.q==="cellmates")return "cellmates";
+if(s.c==="歌"||s.c==="歌ってみた")return "song";
+if(s.c==="ライブ")return "liveshow";
+if(s.c==="案件")return "anken";
+if(s.c==="公式番組"||s.c==="番組")return "bangumi";
+if(s.k==="live")return "live";
+return "";
+}
 function typeLabelOf(s){
-if(s.k==="clip")return t("type.clip");
-if(s.k==="short")return t("type.short");
-if(s.q==="kuronan")return t("type.kuronan");
-if(s.q==="cellmates")return t("type.cellmates");
-if(s.c==="歌"||s.c==="歌ってみた")return t("type.song");
-if(s.c==="ライブ")return t("type.liveshow");
-if(s.c==="案件")return t("type.anken");
-if(s.c==="公式番組"||s.c==="番組")return t("type.bangumi");
-if(s.k==="live")return t("type.live");
+var key=typeKeyOf(s);
+if(key)return t("type."+key);
 return s.c||t("type.live");
 }
-/* 卡片标题下的「内容」：有空显示，但歌/ライブ/案件/番組/公式切り抜き/Shorts 与种类标签重复时不显示 */
-var CONTENT_DUP={"歌":1,"歌ってみた":1,"ライブ":1,"案件":1,"公式番組":1,"番組":1,"公式切り抜き":1,"Shorts":1};
-function contentLabelOf(s){
-var c=(s.c||"").trim();
-return c&&!CONTENT_DUP[c]?c:"";
+/* 卡片标题下的「内容」：仅当卡片实际显示的类型标签与内容重复时隐藏 */
+var CONTENT_TYPE_KEY={"歌":"song","歌ってみた":"song","ライブ":"liveshow","案件":"anken","公式番組":"bangumi","番組":"bangumi","公式切り抜き":"clip","Shorts":"short"};
+// The first row carries the primary category; later rows of the same stream
+// carry additional content in g. Keep their original order and deduplicate.
+function streamContentValues(s){
+ var values=[s.c].concat((s.g||[]).map(part=>part.c));
+ return [...new Set(values.filter(v=>typeof v==="string").map(v=>v.trim()).filter(Boolean))];
+}
+function streamHasContent(s,content){
+ return streamContentValues(s).includes(content);
+}
+// Keep in sync with tools/game_stats.py. The source total includes all
+// continuations; assign only the remainder to the primary content.
+function streamContentSeconds(s){
+ const sec=v=>Math.round((Number(v)||0)*60);
+ const total=sec(s.m),primary=(s.c||"").trim()||"未分類";
+ let current=primary;
+ const parts=(s.g||[]).map(part=>{
+  current=typeof part.c==="string"&&part.c.trim()||current;
+  return [current,sec(part.m)];
+ });
+ let remaining=total-parts.reduce((n,p)=>n+p[1],0);
+ // The build rejects an inconsistent source; allow one second of rounding.
+ if(remaining< -1)throw new Error("Segment time exceeds total: "+s.i);
+ if(remaining<0){
+  for(let i=parts.length-1;i>=0;i--)if(parts[i][1]>0){parts[i][1]+=remaining;break;}
+  remaining=0;
+ }
+ const result=new Map([[primary,remaining]]);
+ for(const [name,duration] of parts)result.set(name,(result.get(name)||0)+duration);
+ return result;
+}
+function streamContentPartnerSeconds(s,content,partner){
+ if(partner===SOLO_PARTNER){
+  if(Array.isArray(s.ps)){
+   let hasExplicit=false,hasPartner=false,found=false,seconds=0;
+   for(const part of s.ps){
+    const people=Array.isArray(part[2])?part[2]:[];
+    if(people.length)hasPartner=true;
+    if(part.length>3&&part[3]){
+     hasExplicit=true;
+     if(part[0]===content&&people.length===0){found=true;seconds+=part[1];}
+    }
+   }
+   if(hasExplicit)return found?seconds:null;
+   // Older/whole-record solo streams have no per-row ソロ marker. Only use the
+   // whole-stream confirmation when no source segment names a collaborator.
+   if(!s.solo||hasPartner||(s.r&&s.r.length)||!streamHasContent(s,content))return null;
+   return streamContentSeconds(s).get(content)??null;
+  }
+  // Without ps, a single-line record with an explicit solo marker can list
+  // event partners in r; multi-segment records with partners are not confirmed solo.
+  if(!s.solo||!streamHasContent(s,content))return null;
+  const parts=Array.isArray(s.g)?s.g:[];
+  if(parts.length&&Array.isArray(s.r)&&s.r.length)return null;
+  return streamContentSeconds(s).get(content)??null;
+ }
+ if(Array.isArray(s.ps)){
+  let found=false,seconds=0;
+  for(const [name,duration,people] of s.ps){
+   if(name===content&&people.includes(partner)){found=true;seconds+=duration;}
+  }
+  return found?seconds:null;
+ }
+ if((s.g||[]).length||!s.r.includes(partner))return null;
+ return streamContentSeconds(s).get(content)??null;
+}
+function contentLabelDuplicatesCard(s,c){
+ if(platformLabel(s.p))return false;
+ var primary=typeof s.c==="string"?s.c.trim():"";
+ if(!primary||c!==primary)return false;
+ var key=CONTENT_TYPE_KEY[c];
+ return !!key&&key===typeKeyOf(s);
+}
+function streamContentHtml(s){
+ var labels=streamContentValues(s).filter(c=>!contentLabelDuplicatesCard(s,c));
+ return labels.length?'<p class="card-content" lang="ja">'+labels.map(c=>
+ '<button type="button" class="p-link" data-act="content" data-v="'+esc(c)+'">'+esc(c)+"</button>"
+ ).join(' <span aria-hidden="true">／</span> ')+"</p>":"";
 }
 var PLATFORM_LABEL={twitch:"Twitch",niconico:"niconico",abema:"ABEMA",x:"X",twitcasting:"TwitCasting",instagram:"Instagram",radiko:"radiko"};
 function platformLabel(p){
@@ -524,7 +603,11 @@ return typeof m.minutes==="number"?m.minutes:null;
 }
 function streamListMinutes(list){
 var sum=0;
-for(var i=0;i<(list||[]).length;i++)sum+=Number(list[i].m)||0;
+for(var i=0;i<(list||[]).length;i++){
+ const row=list[i];
+ if(state.c&&state.p)sum+=(streamContentPartnerSeconds(row,state.c,state.p)||0)/60;
+ else sum+=state.c?(streamContentSeconds(row).get(state.c)||0)/60:(Number(row.m)||0);
+}
 return sum;
 }
 function streamsMinutesForView(){
@@ -542,7 +625,7 @@ value=num(Math.floor(sec/3600))+" "+t("unit.hours");
 }else{
 value=Math.floor(sec/60)+" "+t("unit.minutesShort")+" "+pad2(sec%60)+" "+t("unit.seconds");
 }
-var full=t("count.streamsWithDuration",{
+var full=t(state.c?"count.streamsWithContentDuration":"count.streamsWithDuration",{
 total:num(total),shown:num(shown),hours:value,
 });
 var sep=" ／ ";
@@ -721,11 +804,14 @@ groups.push({act:"month",key:"m",label:t("filter.month"),items:monthsForYear(sta
  partnerItems.splice(1,0,{v:state.p,n:0});
  }
 groups.push({act:"partner",key:"p",label:t("filter.partner"),items:partnerItems});
+// Counts include segmented content once per recording; do not reuse the
+// primary-game aggregate, which deliberately has a different definition.
+var contentCounts=(window.KZ.streamsMeta||{}).contents||{};
 var contents=(stats.games||[]).slice(0,12).map(function(g){
-return{v:g.name,n:g.count};
+return{v:g.name,n:contentCounts[g.name]||0};
 });
 if(state.c&&!contents.some(function(x){return x.v===state.c;})){
-contents.unshift({v:state.c,n:0});
+contents.unshift({v:state.c,n:contentCounts[state.c]||0});
 }
 groups.push({act:"content",key:"c",label:t("filter.content"),items:contents});
 var av=stats.avail||{};
@@ -1857,7 +1943,8 @@ return list.filter(function(s){
  }
  if(state.y&&s._y!==state.y)return false;
  if(state.m&&s._m!==month)return false;
- if(state.c&&s.c!==state.c)return false;
+ if(state.c&&!streamHasContent(s,state.c))return false;
+ if(state.c&&state.p&&streamContentPartnerSeconds(s,state.c,state.p)===null)return false;
  if(state.av){
   if(s.p!=="youtube")return false;
   if((s.av||"")!==state.av)return false;
@@ -2126,10 +2213,10 @@ meta.push(plat?'<span class="card-platform">'+esc(plat)+"</span>":esc(typeLabel)
 var views=viewsText(s.vw);
 if(views)meta.push(esc(views));
 if(s.av==="private"||s.av==="deleted")meta.unshift('<span class="card-flag is-'+s.av+'">'+esc(t("avail."+s.av))+"</span>");
-var content=contentLabelOf(s);
+var content=streamContentHtml(s);
  return('<article class="card'+(url?" is-linked":"")+'" data-stream-id="'+esc(s.i)+'">'+media+'<div class="card-body">'+"<h2 class=\"card-title\" lang=\"ja\">"+
 (url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.t)+"</a>":esc(s.t))+"</h2>"+
-(content?'<p class="card-content" lang="ja"><button type="button" class="p-link" data-act="content" data-v="'+esc(content)+'">'+esc(content)+"</button></p>":"")+
+content+
 '<p class="card-meta">'+meta.map(function(x){return"<span>"+x+"</span>";}).join("")+"</p>"+durationSr+
 (s.r&&s.r.length?'<p class="card-partners">'+streamTagsHtml(s)+"</p>":"")+
 (s.fr?'<p class="card-note" lang="ja">'+esc(s.fr)+"</p>":"")+(url
@@ -3453,7 +3540,7 @@ var recent=[];
 if(streams){
 recent=streams
 .filter(function(s){
-return live(s)&&s.c===g.n&&(!y||s.d.slice(0,4)===y);
+return live(s)&&streamHasContent(s,g.n)&&(!y||s.d.slice(0,4)===y);
 })
 .sort(function(a,b){return a.d>b.d?-1:1;})
 .slice(0,6);
@@ -3465,7 +3552,7 @@ return('<div class="page-head page-head--detail">'+'<div class="page-head-main">
 "<span>"+esc(t("game.hours"))+" <b>"+esc(hoursText(stat[1]))+"</b></span>"+"<span>"+esc(t("game.first"))+" <b>"+esc(fdate(g.l))+"</b></span>"+"<span>"+esc(t("game.last"))+" <b>"+esc(fdate(g.f))+"</b></span>"+
 "</div>"+chipsHtml(yearItems,"year",state.y)+'<div class="bar-list bar-list--detail" style="margin-top:var(--s6)">'+miniBars+"</div>"+'<div class="detail-actions">'+
 '<button type="button" class="btn btn-primary" data-act="gamefilter" data-v="'+esc(g.n)+'">'+esc(t("game.filter"))+"</button>"+'<a class="btn-text" href="/games/">'+esc(t("game.back"))+"</a></div>"+(partners.length
-?'<section class="section"><div class="section-head"><h2>'+esc(t("game.topPartners"))+"</h2></div>"+'<div class="partners">'+partners
+?'<section class="section"><div class="section-head"><h2>'+esc(t("game.topPartners"))+"</h2></div>"+'<p class="page-note">'+esc(t("game.partnerNote"))+"</p>"+'<div class="partners">'+partners
 .map(function(p){
 return('<a class="partner-row" href="'+partnerLink(p.n)+'">'+'<span class="p-name" lang="ja">'+esc(p.n)+"</span>"+'<span class="p-metrics">'+esc(hoursText(p.h))+" ／ "+num(p.s)+" "+esc(t("unit.times"))+"</span>"+
 '<span class="p-more"></span><span class="p-bar"><i style="width:'+Math.max(2,(p.h/(maxP||1))*100).toFixed(1)+'%"></i></span></a>'
@@ -4238,7 +4325,7 @@ function summarize(y,cut){
   for(const s of rows){
    const m=s.m||0;
    minutes+=m;month[+s._m-1]+=m;add(days,s.d,1);
-   if(known.has(s.c))add(play,s.c,m);
+   for(const [name,sec] of streamContentSeconds(s))if(known.has(name))add(play,name,sec/60);
   }
   for(const s of collabRows){
    const m=Number(s.m)||0;
@@ -4536,6 +4623,16 @@ window.__KZ_SEARCH_TEST__={
  searchContext:searchContext,
  searchAliasCanonicalSet:searchAliasCanonicalSet,
  streamMatches:streamMatches,
+ streamContentValues:streamContentValues,
+ streamHasContent:streamHasContent,
+ streamContentHtml:streamContentHtml,
+ streamContentSeconds:streamContentSeconds,
+ streamContentPartnerSeconds:streamContentPartnerSeconds,
+ state:state,
+ setStreams:function(rows){streams=rows;},
+ streamsFiltered:streamsFiltered,
+ streamListMinutes:streamListMinutes,
+ streamsMinutesForView:streamsMinutesForView,
  songMatches:songMatches,
  eventMatches:eventMatches,
  partnerMatches:partnerMatches,
