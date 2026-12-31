@@ -535,7 +535,22 @@ check('shared logic is wired into list/search entry points', () => {
   for (const fn of ['streamMatches', 'songMatches', 'eventMatches', 'partnerMatches', 'gameMatches', 'goodsMatches']) {
     assert.ok(src.includes(fn + '('), 'missing shared matcher usage: ' + fn);
   }
-  assert.ok(src.includes('searchContext(state.q)'));
+  for (const name of ['streams', 'songs', 'events', 'goods', 'partners', 'games']) {
+    const start = src.indexOf('function ' + name + 'Filtered(');
+    assert.ok(start >= 0, 'missing list filter: ' + name);
+    const body = src.slice(start, src.indexOf('\nfunction ', start + 1));
+    const state = Object.freeze({ q: 'committed' });
+    const queries = [];
+    const filter = vm.runInNewContext('(' + body + ')', {
+      state, yearsList: [], pad2: String, parseTypes: () => [],
+      streams: [], songs: [], events: [], goods: [], partners: [], games: [],
+      searchContext(q) { queries.push(q); return {}; },
+    });
+    filter({ q: 'draft' });
+    filter({ q: '' });
+    filter();
+    assert.deepEqual(queries, ['draft', '', 'committed'], name + ' draft search isolation');
+  }
   assert.ok(src.includes('loadData("search-aliases")'));
   assert.ok(src.includes('normalizeSearchText'));
 });
