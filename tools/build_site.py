@@ -737,7 +737,7 @@ def annotate_program_flags(rows):
     return counts
 
 
-def fill_role(cell):
+def fill_role(cell, official_clip=False):
     """标题底色：FFFFE6DD(自窗) / FFF3F3F3(他窗)，按 RGB 6 位比较。"""
     try:
         fill = cell.fill
@@ -750,7 +750,8 @@ def fill_role(cell):
         rgb = str(getattr(color, "rgb", "") or "").replace("#", "").upper()
         if len(rgb) == 8:
             rgb = rgb[-6:]
-        if rgb == "FFE6DD":
+        # 2023 年起，月表用薄荷绿单独标记本频道的官方切片。
+        if rgb == "FFE6DD" or (official_clip and rgb == "E6FCF6"):
             return "own"
         if rgb == "F3F3F3":
             return "other"
@@ -761,11 +762,13 @@ def fill_role(cell):
 
 def note_window_role(note):
     s = norm(note)
-    if not s or "枠" not in s:
+    if not s:
+        return ""
+    if re.search(r"自枠(?:無|なし|はバグで無|より早め|を取るまで)|諸事情で自枠は非公開", s):
+        return "other"
+    if re.search(r"ミス枠|千切れた枠", s):
         return ""
     if "自枠" in s:
-        if "自枠無" in s or "自枠なし" in s or "自枠無し" in s:
-            return "other"
         return "own"
     if "葛葉枠" in s or "葛葉窓" in s or "葛葉窗" in s or "自チャンネル" in s:
         return "own"
@@ -774,6 +777,31 @@ def note_window_role(note):
     if re.search(r"([^\s、,，/／]{1,20}枠)", s):
         return "other"
     return ""
+
+
+# Confirmed publisher takes precedence over sheet formatting and contextual notes.
+WINDOW_BY_VIDEO = {
+    "FmuG0MEynGk": "self", "cexbhRmFWaQ": "self",
+    "E0FqM2KrfoQ": "other", "sTcvNTQS86s": "other", "STKh0m3y2sI": "other",
+    "k7MNdhb9dWw": "other", "PFkYzfUiDtA": "other",  # ChroNoiR
+    "puGQQgVrKUM": "other",  # Lunlun
+}
+
+
+def stream_window(s):
+    verified = WINDOW_BY_VIDEO.get(s.get("v"))
+    if verified:
+        return verified
+    fill = s.get("_fill")
+    note = note_window_role(s.get("n") or s.get("fr"))
+    if fill and note and fill != note:
+        return "unknown"
+    return {"own": "self", "other": "other"}.get(fill or note, "unknown")
+
+
+def ordinary_live(s):
+    return (s["k"] == "live" and s.get("c") not in SONG_CONTENTS + BANGUMI_CONTENTS + ("ライブ",)
+            and not s.get("pg") and not s.get("px") and not SHORT_TITLE_RE.search(s.get("t") or ""))
 
 
 # ---------------- 联动月表公式：按 SUMIFS 条件判断节目原始行是否已计入
@@ -1624,7 +1652,7 @@ def parse_month_sheet(ws, year, month, ctx, sheet_name=None):
             day_seq[cur_day] += 1
             date = datetime.date(year, month, cur_day)
             partners = split_names(f)
-            fill_key = fill_role(cb) or fill_role(ca) or fill_role(cc)
+            fill_key = fill_role(cb, "公式切り抜き" in norm(c)) or fill_role(ca) or fill_role(cc)
             st = {
                 "i": "{}-{:02d}-{:02d}-{:02d}".format(year, month, cur_day, day_seq[cur_day]),
                 "d": iso(date),
@@ -2919,25 +2947,9 @@ def main(argv=None):
         if year_records:
             annotate_program_flags(year_records)
             for s in year_records:
-                if s.get("k") != "live":
-                    continue
-                c0 = s.get("c") or ""
-                if c0 in SONG_CONTENTS or c0 == "ライブ":
-                    continue
-                if s.get("pg") or s.get("px"):
-                    continue
-                if c0 in BANGUMI_CONTENTS:
-                    continue
-                if SHORT_TITLE_RE.search(s.get("t") or ""):
-                    continue
-                if s.get("v") == "FmuG0MEynGk":
-                    role = "own"
-                else:
-                    role = s.get("_fill") or note_window_role(s.get("fr") or s.get("n"))
-                if not role:
-                    role = "other"
+                s["w"] = stream_window(s)
+                if s["w"] == "unknown":
                     window_unknown.append((year, s.get("i"), s.get("d"), s.get("t"), s.get("n") or "", s.get("_fill") or ""))
-                s["_win"] = role
             program_rows_by_sheet = defaultdict(set)
             program_names_by_month = defaultdict(set)
             for s in year_records:
@@ -3020,6 +3032,7 @@ def main(argv=None):
     solo_by_year = Counter(s["d"][:4] for s in streams if s.get("solo"))
     # 快速筛选六类（互斥，至多一个）
     for s in streams:
+        s["live"] = ordinary_live(s)
         if s["k"] != "live":
             continue
         c = s.get("c") or ""
@@ -3029,14 +3042,8 @@ def main(argv=None):
             s["q"] = "liveshow"
         elif s.get("pg"):
             s["q"] = "kuronan" if s["pg"] == "k" else "cellmates"
-        elif s.get("px"):
-            pass
-        elif c in BANGUMI_CONTENTS:
-            pass
-        elif SHORT_TITLE_RE.search(s.get("t") or ""):
-            pass
-        else:
-            s["q"] = "self" if s.get("_win") == "own" else "other"
+        elif s["live"] and s["w"] != "unknown":
+            s["q"] = s["w"]
     # 节目参与统计：每人每期只计一次；时长按可核实的分段累计（保持原始分钟精度）
     prog_by_year = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))
     prog_rel_minutes = defaultdict(lambda: defaultdict(float))
@@ -3742,7 +3749,7 @@ def main(argv=None):
         inc_total = sum(float(e.get("included") or 0) for e in det.values())
         inc_people = sum(1 for e in det.values() if float(e.get("included") or 0) > 1e-6)
         log("  {} 联动公式已计入节目: {:.6f}h（{} 人）".format(y, inc_total, inc_people))
-    log("  无法识别窗别（已按他窗保守处理）: {} 条".format(len(window_unknown)))
+    log("  无法识别窗别（仅在全部窗别中显示）: {} 条".format(len(window_unknown)))
     for year_v, sid, d_v, title_v, note_v, fill_v in window_unknown:
         log("    - {} {} | 备注={} | 底色={} | {}".format(
             d_v, sid, note_v or "（空）", fill_v or "（无）", (title_v or "")[:60]))
@@ -3828,11 +3835,12 @@ def write_streams(streams):
     )
 
     def match_type(s, key):
-        if key in ("self", "other", "song", "liveshow", "kuronan", "cellmates"):
+        if key in ("self", "other"):
+            return s["w"] == key
+        if key in ("song", "liveshow", "kuronan", "cellmates"):
             return (s.get("q") or "") == key
         if key == "live":
-            c = s.get("c") or ""
-            return s.get("k") == "live" and c not in SONG_CONTENTS and c not in BANGUMI_CONTENTS
+            return s["live"]
         if key == "bangumi":
             return s.get("k") == "live" and (s.get("c") or "") in BANGUMI_CONTENTS
         if key == "anken":

@@ -1,5 +1,10 @@
 .dsh/
 .tmp/
+# Keep planning documents in /.tmp/ even when drafted elsewhere.
+[Pp][Ll][Aa][Nn].[Mm][Dd]
+*[-_. ][Pp][Ll][Aa][Nn].[Mm][Dd]
+[Pp][Ll][Aa][Nn][-_. ]*.[Mm][Dd]
+*[-_. ][Pp][Ll][Aa][Nn][-_. ]*.[Mm][Dd]
 .cache/
 .backup/
 .pnpm-store/
