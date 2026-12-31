@@ -268,6 +268,30 @@ def load_js_value(filename, key):
     return json.loads(m.group(1))
 
 
+def resolve_partner_specs(specs, partner_set):
+    """Resolve explicit source spelling migrations without loosening validation.
+
+    A checked-in historical workbook can still contain the old spelling while
+    the online sheet has the renamed one. Exactly one spelling must exist;
+    never invent an entity or silently merge two separately counted people.
+    """
+    resolved = {}
+    unknown = []
+    for canonical, spec in specs.items():
+        legacy = spec.get("legacyCanonical")
+        matches = [name for name in (canonical, legacy) if name and name in partner_set]
+        if not matches:
+            unknown.append(canonical)
+            continue
+        if len(matches) != 1 or matches[0] in resolved:
+            raise SystemExit("search_aliases.json contains ambiguous canonical name(s): " + canonical)
+        name = matches[0]
+        if name != canonical:
+            spec = dict(spec, aliases=[*(spec.get("aliases") or []), canonical])
+        resolved[name] = spec
+    return resolved, unknown
+
+
 def build():
     aliases_doc = json.load(open(ALIASES_FILE, encoding="utf-8"))
     partner_specs = aliases_doc.get("partners", {})
@@ -281,7 +305,8 @@ def build():
     partner_set = set(partner_names)
     game_set = set(game_names)
 
-    unknown = [k for k in partner_specs if k not in partner_set] + [k for k in game_specs if k not in game_set]
+    partner_specs, unknown = resolve_partner_specs(partner_specs, partner_set)
+    unknown += [k for k in game_specs if k not in game_set]
     if unknown:
         raise SystemExit("search_aliases.json contains unknown canonical name(s): " + ", ".join(unknown[:10]))
 
