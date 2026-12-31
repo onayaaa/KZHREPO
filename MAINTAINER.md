@@ -58,6 +58,7 @@ design-system/            ui-ux-pro-max 产物
 - 词典 `tools/search_aliases.json` 分 `partners` / `games`，键为站内正式名；每项可写 `readings`（假名，保留多读音）、`parts`（姓/名文字与读音）、`aliases`（译名、简称、昵称、罗马音）、`exactOnly`（续作/加长名不做部分匹配，如 Apex Legends Mobile、PUBG MOBILE、Overwatch2）。
 - `python tools/build_search_index.py` 先从直播年分片重算分段游戏统计（`tools/game_stats.py`），再读取 `partners.js` / `games.js` / `events.js` 的名称与内容字段，生成 `site/assets/data/search-aliases.js`（`window.KZ.searchAliases`：规范化别名、精确表、二元反查表、事件内容→游戏映射）。`python tools/build_site.py` 写完数据后自动调用；`--check` 校验生成物是否最新。
 - 新增/修正搜索别名：改 `tools/search_aliases.json` 后运行 `python tools/build_search_index.py`；需要新人物/游戏以正式名出现在站内数据后再加键；误记、残渣和单条纠错不进搜索词典。`python tools/stamp_version.py` 会把生成的 `search-aliases.js` 计入 `ASSET_V`。
+- 源表正式名迁移时，可在新名字的词典条目内登记 `legacyCanonical`（旧源表名称），同时保留读音。在线表与历史本地表应恰好有一个名称；都不存在或同时存在时仍停止构建。旧表输入保留原统计实体，不会自动合并；待最终归档更新后可移除此兼容字段。
 - 测试：`python tools/build_search_index.py --check`、`node tools/test_search_aliases.mjs`。匹配规则（app.js 共用）：NFKC、大小写、平片假名归一；原文子串保留；别名支持部分匹配（长度≤2 或 3 位 ASCII/数字的歧义短别名仅完整匹配）；事件内容缩写 LoL/VALO/SF6/TFT 等按结构化 `content` 映射回游戏，不改写标题。
 
 ## 3. 数据口径（改脚本前必读）

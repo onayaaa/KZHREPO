@@ -135,9 +135,25 @@ class SearchAliasTests(unittest.TestCase):
             self.assertIn(formal, self.partners, "missing formal key: " + formal)
 
     def test_all_dictionary_keys_exist_after_name_correction(self):
-        for key in self.partners:
-            self.assertIn(key, self.expected_names, "unknown dictionary key: " + key)
+        resolved, unknown = bsi.resolve_partner_specs(self.partners, self.expected_names)
+        self.assertEqual(unknown, [])
+        self.assertEqual(len(resolved), len(self.partners))
         self.assertGreaterEqual(len(self.partners), 500)
+
+    def test_amane_source_spelling_migration(self):
+        spec = {"天音あむ": self.partners["天音あむ"]}
+        self.assertNotIn("あまねあむ", self.partners)
+        for name in ("天音あむ", "あまねあむ"):
+            resolved, unknown = bsi.resolve_partner_specs(spec, {name})
+            self.assertEqual(unknown, [])
+            self.assertEqual(list(resolved), [name])
+            keys = {bsi.normalize_key(raw) for raw in bsi.entity_variants(name, resolved[name])}
+            for query in ("天音あむ", "あまねあむ", "amaneamu"):
+                self.assertIn(bsi.normalize_key(query), keys)
+        _, unknown = bsi.resolve_partner_specs(spec, {"unrelated"})
+        self.assertEqual(unknown, ["天音あむ"])
+        with self.assertRaisesRegex(SystemExit, "ambiguous canonical"):
+            bsi.resolve_partner_specs(spec, {"天音あむ", "あまねあむ"})
 
     def test_merged_readings_and_aliases_are_searchable(self):
         expectations = {

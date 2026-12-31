@@ -500,11 +500,20 @@ check('partners/games/goods row matchers', () => {
   assert.ok(api.goodsMatches(g, api.searchContext((g.t || g.n).slice(0, 4))));
 });
 
+check('amane source spelling migration is searchable', () => {
+  const names = partners.map(p => p.n).filter(n => n === '天音あむ' || n === 'あまねあむ');
+  assert.equal(names.length, 1, 'expected exactly one source spelling');
+  for (const query of ['天音あむ', 'あまねあむ', 'amaneamu']) hasP(query, names[0]);
+});
+
 check('dictionary integrity and coverage', () => {
   const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'search_aliases.json'), 'utf8'));
   const partnerSet = new Set(partners.map((p) => p.n));
   const gameSet = new Set(games.map((g) => g.n));
-  for (const k of Object.keys(json.partners)) assert.ok(partnerSet.has(k), 'unknown partner key ' + k);
+  for (const [k, spec] of Object.entries(json.partners)) {
+    const matches = [k, spec.legacyCanonical].filter(name => partnerSet.has(name));
+    assert.equal(matches.length, 1, 'unknown or ambiguous partner key ' + k);
+  }
   for (const k of Object.keys(json.games)) assert.ok(gameSet.has(k), 'unknown game key ' + k);
   for (const oldName of ['Alelu', 'dexyuku', 'カワクラ', 'アム郎レイ', 'ハンティング馬', '虹深ぬふ', 'マリートリコロール', 'ゆうなぎうしお', 'はやまみどり', 'ちぐさ', '変な獣', 'ぱる', 'でっぷ', 'DJ', 'MonsterZ', 'めぐみちゃんだよ！VaVa']) {
     assert.ok(!partnerSet.has(oldName), 'legacy name must not remain a standalone partner: ' + oldName);
