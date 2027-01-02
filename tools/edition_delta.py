@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 
 from approved_release import ROOT, DATA, VERSION, StrictRedirect, digest, require
 from catalog_revision import apply_items
-from video_revision import adjust, project
+from video_revision import adjust, external_row, project
 from game_stats import read_value, dump
 
 SITE = 'https://kzhrepo.vercel.app/'
@@ -59,7 +59,7 @@ def merge(rows, changes):
         vid = item['id']
         if 'record' in item:
             record = item['record']
-            key = record or 'yt-' + vid
+            key = record or vid
             require(key not in seen)
             seen.add(key)
             if 'deleted' in item:
@@ -72,7 +72,11 @@ def merge(rows, changes):
                     removed.add(record)
                     additions.append((old, None))
                 else:
-                    require(ID.fullmatch(vid) and not known[vid] and prior)
+                    require(prior and not known[vid])
+                    if 'sourceUrl' in prior:
+                        external_row(prior)
+                    else:
+                        require(ID.fullmatch(vid))
                 if prior is not None:
                     require(prior['id'] == vid and prior.get('record', '') == record and 'deleted' not in prior)
                 continue
@@ -87,6 +91,8 @@ def merge(rows, changes):
             else:
                 require(not known[vid])
                 revised = project(item, None)
+                if 'sourceUrl' in item:
+                    require(not any(r.get('u') == revised['u'] for r in rows))
                 rows.append(revised)
                 additions.append((None, revised))
             continue

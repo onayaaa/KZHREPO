@@ -270,7 +270,7 @@ function streamContentHtml(s){
  '<button type="button" class="p-link" data-act="content" data-v="'+esc(c)+'">'+esc(c)+"</button>"
  ).join(' <span aria-hidden="true">／</span> ')+"</p>":"";
 }
-var PLATFORM_LABEL={twitch:"Twitch",niconico:"niconico",abema:"ABEMA",x:"X",twitcasting:"TwitCasting",instagram:"Instagram",radiko:"radiko"};
+var PLATFORM_LABEL={bilibili:"bilibili",tiktok:"TikTok",twitch:"Twitch",niconico:"niconico",abema:"ABEMA",x:"X",twitcasting:"TwitCasting",instagram:"Instagram",radiko:"radiko"};
 function platformLabel(p){
 return PLATFORM_LABEL[p]||"";
 }

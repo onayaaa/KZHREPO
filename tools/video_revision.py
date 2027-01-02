@@ -1,5 +1,7 @@
 """Project reviewed video edits onto the pinned public archive."""
 from datetime import date
+from hashlib import sha256
+from urllib.parse import urlsplit
 import re
 from approved_release import require
 
@@ -16,13 +18,39 @@ def parts(row):
     return row.get('ps') or [[row['c'], round(row['m'] * 60), row['r'], int(bool(row.get('solo')))]]
 
 
+def external_row(item):
+    """Validate the public link without requesting it or treating it as a YouTube ID."""
+    url = item['sourceUrl']
+    text(url, 2048)
+    parts = urlsplit(url)
+    host = parts.hostname or ''
+    require(url.isascii() and url.startswith('https://') and parts.netloc == host
+            and not re.search(r'[\s"\\]', url)
+            and re.fullmatch(r'([a-z0-9-]+\.)+[a-z][a-z0-9-]+', host))
+
+    def matches(domain):
+        return host == domain or host.endswith('.' + domain)
+
+    require(not any(matches(h) for h in ('youtube.com', 'youtube-nocookie.com', 'youtu.be',
+                                         'localhost', 'local', 'internal')))
+    domains = {'twitch.tv': 'twitch', 'x.com': 'x', 'twitter.com': 'x', 'nicovideo.jp': 'niconico',
+               'nico.ms': 'niconico', 'abema.tv': 'abema', 'twitcasting.tv': 'twitcasting',
+               'radiko.jp': 'radiko', 'instagram.com': 'instagram', 'tiktok.com': 'tiktok',
+               'bilibili.com': 'bilibili', 'b23.tv': 'bilibili'}
+    platform = next((p for domain, p in domains.items() if matches(domain)), 'web')
+    key = 'ext-' + sha256(url.encode()).hexdigest()
+    require(item['platform'] == platform and item['id'] == key and item['record'] == '')
+    return dict(i=key, p=platform, v='', u=url)
+
+
 def project(item, base):
     import build_site as builder
-    require(set(item) == FIELDS)
+    external = not base and 'sourceUrl' in item
+    require(set(item) == (FIELDS | {'sourceUrl', 'platform'} if external else FIELDS))
     if base:
         require(item['record'] == base['i'])
         require(item['id'] == (base['v'] if base['p'] == 'youtube' else base['i']))
-    else:
+    elif not external:
         require(item['record'] == '' and re.fullmatch('[A-Za-z0-9_-]{11}', item['id']))
     d, k, sec = item['date'], item['kind'], item['seconds']
     require(date.fromisoformat(d).isoformat() == d and date(2018, 1, 1) <= date.fromisoformat(d) <= date.today())
@@ -51,8 +79,12 @@ def project(item, base):
         names = base['r']
     require(item['people'] == names)
     vid = item['id']
-    row = dict(base) if base else dict(i='yt-' + vid, p='youtube', v=vid,
-                                      u='https://www.youtube.com/watch?v=' + vid)
+    if base:
+        row = dict(base)
+    elif external:
+        row = external_row(item)
+    else:
+        row = dict(i='yt-' + vid, p='youtube', v=vid, u='https://www.youtube.com/watch?v=' + vid)
     row.update(t=item['title'], d=d, k=k, e=item['unit'], n=item['note'], fr=item['frame'], w=item['window'])
     if segments != original:
         row.update(c=item['content'], m=round(sec / 60, 6), r=names, ps=segments,
