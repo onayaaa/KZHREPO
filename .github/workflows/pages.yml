@@ -7,18 +7,13 @@ on:
   # 外部の Cloudflare Workers Cron Trigger から workflow_dispatch で起動する（tools/cf-cron/）。
   # GitHub 自带 schedule 在整点高峰会延迟甚至丢任务，见 actions 文档。
   workflow_dispatch:
-    inputs:
-      sheet_url:
-        description: "Google Sheet のエクスポート URL（空なら既定の表。年は月表から自動判定）"
-        required: false
-        default: ""
 
 permissions:
   contents: read
 
 concurrency:
   group: deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -40,46 +35,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
-        run: pip install openpyxl
-
-      # og:image キャッシュ。ビルドのたびに失敗 URL を叩き続けないよう引き継ぐ。
-      - name: Restore og:image cache
-        uses: actions/cache@v4
-        with:
-          path: tools/og-images.json
-          key: og-images-${{ github.run_id }}
-          restore-keys: og-images-
-
-      # 再生数キャッシュ（YouTube Data API）。key 未設定でも空キャッシュで続行。
-      - name: Restore view-count cache
-        uses: actions/cache@v4
-        with:
-          path: .cache/yt-views.json
-          key: yt-views-${{ github.run_id }}
-          restore-keys: yt-views-
-
-      # 大会の再生リストのキャッシュ（1 日 TTL、tools/playlists.json はコミット済み）。
-      # CI の結果は .cache/playlists.json に置き、ビルド時にエントリ単位で ts の新しい方を採用する
-      # （古い CI キャッシュがコミット済みの新しいキャッシュを上書きしないように）。
-      - name: Restore playlist cache
-        uses: actions/cache@v4
-        with:
-          path: .cache/playlists.json
-          key: playlists-${{ github.run_id }}
-          restore-keys: playlists-
-
-      - name: Build data from Google Sheet
+      - name: Load approved dataset
         env:
-          KZ_SHEET_URL: ${{ github.event.inputs.sheet_url }}
-          KZ_GAME_SEGMENT_SHEET: .cache/sheet.xlsx
-          KZ_YT_API_KEY: ${{ secrets.KZ_YT_API_KEY }}
-        run: |
-          for attempt in 1 2 3; do
-            if python tools/build_site.py --google-sheet; then exit 0; fi
-            if [ "$attempt" = 3 ]; then exit 1; fi
-            sleep "$((attempt * 10))"
-          done
+          RELEASE_READER: ${{ secrets.KZH_RELEASE_READER }}
+        run: python tools/approved_release.py
 
       - name: Prepare browser and verify archive
         run: |
@@ -98,6 +57,9 @@ jobs:
 
       # Vercel プロジェクトは Git 連携せず、この CLI デプロイだけを使う（二重デプロイ防止）。
       # 失敗時は Vercel 側の直前の production deployment がそのまま残る。
+      - name: Verify final dataset
+        run: python tools/approved_release.py --check
+
       - name: Deploy to Vercel
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
