@@ -679,6 +679,7 @@ function loadStreamsYear(year){
  const key="streams-"+year;
  if(!dataWait.has(key)&&KZ.streamsYears?.[year]){
   mergeStreamYear(year);
+  loaded.add(key);
   dataWait.set(key,Promise.resolve());
  }
  return loadData(key);
@@ -753,11 +754,24 @@ async function ensureAllStreams(){
  await Promise.all(KZ.streamsMeta.years.map(loadStreamsYear));
  streamsComplete=true;
 }
-async function ensureStreams(){
+// A new year can contain fewer rows than the first page. Only consecutive
+// recent years count: an older shard may already be cached from a filter.
+function missingStreamYear(limit){
+ const index=KZ.streamsMeta;
+ if(!index?.years?.length)return null;
+ let remaining=Math.min(limit,index.total??limit);
+ for(let i=index.years.length-1;i>=0&&remaining>0;i--){
+  const year=index.years[i],rows=KZ.streamsYears?.[year];
+  if(!rows||!loaded.has('streams-'+year))return year;
+  remaining-=rows.length;
+ }
+ return null;
+}
+async function ensureStreams(limit=1){
  await loadData("streams");
- const latest=KZ.streamsMeta?.years?.at(-1);
- if(!latest)throw new Error("streams-meta");
- await loadStreamsYear(latest);
+ if(!KZ.streamsMeta?.years?.length)throw new Error("streams-meta");
+ let year;
+ while((year=missingStreamYear(limit))!=null)await loadStreamsYear(year);
 }
 function ensureStreamsForView(){
  const year=state.y;
@@ -765,7 +779,7 @@ function ensureStreamsForView(){
  if(state.ev)return ensureAllStreams();
  if(year&&yearsList.includes(year))return Promise.all([loadData("streams"),loadStreamsYear(year)]);
  if(hasFilters()||state.sort!=="new"||state.limit>60||restorePoint)return ensureAllStreams();
- return ensureStreams();
+ return ensureStreams(state.limit);
 }
 function prefetchRest(){
 ["partners","games","songs","events","goods"].forEach(function(name){
@@ -3186,9 +3200,7 @@ function streamsDataReadyForView(extra=0){
   return !!(streams&&KZ.streamsYears&&KZ.streamsYears[state.y]);
  }
 if(hasFilters()||state.sort!=="new"||state.limit+extra>60||restorePoint)return !!(streamsComplete&&streams);
-var metaYears=KZ.streamsMeta&&KZ.streamsMeta.years||[];
-var latest=metaYears[metaYears.length-1];
-return !!(streams&&latest&&KZ.streamsYears&&KZ.streamsYears[latest]);
+return !!(streams&&KZ.streamsMeta?.years?.length&&missingStreamYear(state.limit+extra)==null);
 }
 function streamCardListHtml(list,from,to){
 var out="";

@@ -273,6 +273,14 @@ async function main() {
       }
 
       if(notes.some(n=>n.startsWith("pageerror:"))) throw Error(notes.filter(n=>n.startsWith("pageerror:")).join("; "));
+      if (route === 'streams') {
+        const {total, shown} = await page.evaluate(() => ({
+          total: window.KZ.streamsMeta.total,
+          shown: document.querySelectorAll('#view .card-grid--streams > [data-stream-id]').length,
+        }));
+        // Check the untrimmed SPA page, not the smaller static snapshot.
+        if (shown !== Math.min(total, 60)) throw Error('Incomplete first video page: ' + shown + ' of ' + total);
+      }
       const fragment = await page.evaluate(() => {
         const view = document.getElementById('view').cloneNode(true);
         view.removeAttribute('data-ready');
