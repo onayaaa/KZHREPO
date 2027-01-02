@@ -5,12 +5,12 @@ import json
 import os
 import re
 import subprocess
-import sys
 import time
 import urllib.request
 from urllib.parse import urlencode
 
 from approved_release import ROOT, DATA, VERSION, StrictRedirect, digest, require
+from video_revision import adjust, project
 from game_stats import read_value, dump
 
 SITE = 'https://kzhrepo.vercel.app/'
@@ -50,10 +50,30 @@ def merge(rows, changes):
     for row in rows:
         if row.get('p') == 'youtube':
             known[row['v']].append(row)
+    records = {r['i']: r for r in rows}
     seen = set()
     additions = []
     for item in changes:
         vid = item['id']
+        if 'record' in item:
+            record = item['record']
+            key = record or 'yt-' + vid
+            require(key not in seen)
+            seen.add(key)
+            if record:
+                original = records[record]
+                revised = project(item, original)
+                if revised != original:
+                    additions.append((dict(original), revised))
+                    original.update(revised)
+                    for field in set(original) - set(revised):
+                        original.pop(field)
+            else:
+                require(not known[vid])
+                revised = project(item, None)
+                rows.append(revised)
+                additions.append((None, revised))
+            continue
         require(ID.fullmatch(vid) and vid not in seen)
         seen.add(vid)
         valid_text(item['title'], 500)
@@ -83,31 +103,15 @@ def merge(rows, changes):
             if c == '案件':
                 row['a'] = 1
         rows.append(row)
-        additions.append(row)
+        additions.append((None, row))
     rows.sort(key=lambda r: (r['d'], r['i']))
     require(len({r['i'] for r in rows}) == len(rows))
     return additions
 
 
-def partners(additions):
-    # Keep the legacy spreadsheet-derived hour adjustments intact.
+def partners(additions, rows):
     result = {r['n']: r for r in load('partners')}
-    for r in additions:
-        y = r['d'][:4]
-        regular = r['k'] == 'live' and r['c'] not in ('番組', '公式番組')
-        for name in r['r']:
-            p = result.setdefault(name, dict(n=name, s=0, h=0, ps=0, ph=0, so=0, ev=0,
-                                             l='', f='', y={}, yp={}, yc={}))
-            p['l'] = min(p['l'] or r['d'], r['d'])
-            p['f'] = max(p['f'], r['d'])
-            p['s'] += 1
-            pair = p['y'].setdefault(y, [0, 0])
-            pair[0] += 1
-            p['yc'][y] = p['yc'].get(y, 0) + int(regular or r['k'] == 'short')
-            if regular:
-                h = r['ps'][0][1] / 3600
-                pair[1] = round(pair[1] + h, 8)
-                p['h'] = round(p['h'] + h, 8)
+    adjust(result, additions, rows, load('songs'))
     return sorted(result.values(), key=lambda p: (-p['h'], -p['s'], p['n']))
 
 
@@ -138,13 +142,15 @@ def aggregates(rows, additions):
             out['live'] = len(live)
         return out
 
-    people = partners(additions)
+    people = partners(additions, rows)
     live = [r for group in ordinary.values() for r in group]
     clips = [r for r in rows if r['k'] == 'clip']
     shorts = [r for r in rows if r['k'] == 'short']
     meta.update(years=list(map(int, years)), range=[rows[0]['d'], rows[-1]['d']], generated=date.today().isoformat())
     meta['counts'].update(streams=len(rows), live=len(live), clips=len(clips), shorts=len(shorts),
                           hours=round(sum(r['m'] for r in live) / 60), partners=len(people))
+    meta['counts'].update(solo=sum(bool(r.get('solo')) for r in rows),
+                          mixedSolo=sum(bool(r.get('solo') and r['r']) for r in rows))
     stats.update(yearly=[cell(y, g, False) for y, g in years.items()],
                  monthly=[cell(m, g, True) for m, g in months.items()],
                  calendar={d: [hours(g, 2), len(g)] for d, g in days.items()},
@@ -166,10 +172,31 @@ def aggregates(rows, additions):
     for key, data in [('partners', people), ('stats', stats), ('meta', meta), ('events', events)]:
         b.write_js(key + '.js', key, data)
     old = load('streams', 'streamsMeta')
+    require(set(old['years']) <= set(years))
     b.write_streams(rows)
     index = load('streams', 'streamsMeta')
     b.write_js('streams.js', 'streamsMeta', {**old, **index})
-    subprocess.run([sys.executable, ROOT / 'tools/build_search_index.py'], check=True)
+    # A last appearance can move or disappear. Keep the source alias file intact.
+    import build_search_index as search
+    import tempfile
+    from game_stats import rebuild
+    rebuild()
+    aliases = search.ALIASES_FILE
+    from pathlib import Path
+    specs = json.loads(Path(aliases).read_text(encoding='utf8'))
+    names = {p['n'] for p in people}
+    games = {g['n'] for g in load('games')}
+    specs['partners'] = {n: v for n, v in specs['partners'].items()
+                         if n in names or v.get('legacyCanonical') in names}
+    specs['games'] = {n: v for n, v in specs['games'].items() if n in games}
+    with tempfile.TemporaryDirectory() as folder:
+        search.ALIASES_FILE = Path(folder) / 'active.json'
+        try:
+            search.ALIASES_FILE.write_text(dump(specs), encoding='utf8')
+            text, _ = search.build()
+            (DATA / 'search-aliases.js').write_bytes(text.encode())
+        finally:
+            search.ALIASES_FILE = aliases
     subprocess.run(['node', ROOT / 'tools/live_archive.mjs'], check=True)
 
 
