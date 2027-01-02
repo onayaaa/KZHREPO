@@ -49,23 +49,43 @@ def validate(kind, field, value):
 def apply_items(edits, data, partners, rows):
     seen = set()
     affected = set()
+    original_sizes = {k: len(v) for k, v in data.items()}
+    removed = defaultdict(list)
     for edit in edits:
-        require(set(edit) == {'id', 'catalog', 'index', 'patch'})
+        require(set(edit) - {'deleted'} == {'id', 'catalog', 'index', 'patch'})
+        deleted = edit.get('deleted', False)
+        require(type(deleted) is bool)
         kind, i, patch = edit['catalog'], edit['index'], edit['patch']
-        require(kind in FIELDS and type(i) is int and 0 <= i < len(data[kind]))
+        require(kind in FIELDS and type(i) is int and 0 <= i <= 5294967295)
         require(edit['id'] == f'{kind}/{i}' and edit['id'] not in seen)
         seen.add(edit['id'])
-        require(type(patch) is dict and patch and set(patch) <= set(FIELDS[kind].split()))
-        record = data[kind][i]
+        require(type(patch) is dict and (patch or deleted) and set(patch) <= set(FIELDS[kind].split()))
+        if i >= 10**9:
+            require(set(patch) == set(FIELDS[kind].split()))
+            if kind in ('links', 'collections'):
+                require(patch['url' if kind == 'links' else 'c'])
+            record = {'songs': dict(i=f'sg{i}', f={}, r=[]),
+                      'events': dict(i=f'ev{i}', playlist='', m='', members=[]),
+                      'goods': dict(m='')}.get(kind, {})
+            if not deleted:
+                data[kind].append(record)
+        else:
+            require(i < original_sizes[kind])
+            record = data[kind][i]
+            if deleted:
+                removed[kind].append(i)
         for field, value in patch.items():
             validate(kind, field, value)
-        if kind == 'songs' and ('r' in patch or 'd' in patch):
+        if kind == 'songs' and (deleted or 'r' in patch or 'd' in patch):
             affected.update(record['r'])
             affected.update(patch.get('r', []))
-        if kind == 'events' and 'members' in patch:
+        if kind == 'events' and (deleted or 'members' in patch):
             affected.update(record['members'])
-            affected.update(patch['members'])
+            affected.update(patch.get('members', []))
         record.update(patch)
+    for kind, indices in removed.items():
+        for i in sorted(indices, reverse=True):
+            del data[kind][i]
     for kind in ('songs', 'events', 'subscribers', 'milestones'):
         if any(e['catalog'] == kind for e in edits):
             data[kind].sort(key=lambda r: r['date' if kind == 'events' else 'd'])

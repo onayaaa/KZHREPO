@@ -147,6 +147,8 @@ def aggregates(rows, additions, edits):
     data = {k: load(k) for k in ('events', 'goods', 'songs')}
     data.update({k: meta[k] for k in ('collections', 'links', 'subscribers', 'milestones')})
     apply_items(edits, data, people, rows)
+    for key in ('songs', 'events', 'goods', 'collections'):
+        meta['counts'][key] = len(data[key])
     meta['counts']['songTitles'] = len({' '.join(r['t'].split()) or '(無題)' for r in data['songs']})
     for key in ('songs', 'goods'):
         if any(e['catalog'] == key for e in edits):
