@@ -79,18 +79,19 @@ def download():
                 time.sleep(2 ** attempt)
 
     install(get, DATA)
-    (ROOT / 'site/release.json').write_text(json.dumps({'version': VERSION}), encoding='ascii')
+    from edition_delta import build
+    build(json.loads(get('changes.json')))
 
 
 if __name__ == '__main__':
     try:
-        if sys.argv[1:] == ['--check']:
-            verify(DATA)
-            require(json.loads((ROOT / 'site/release.json').read_text()) == {'version': VERSION})
+        if sys.argv[1:] in (['--check'], ['--online']):
+            from edition_delta import check
+            check(sys.argv[1:] == ['--online'])
         elif not sys.argv[1:]:
             download()
         else:
             raise ValueError()
     except Exception:
         sys.exit('Approved release unavailable or inconsistent. Deployment stopped.')
-    print('Verified release', VERSION, len(FILES), 'files')
+    print('Verified baseline', VERSION)
