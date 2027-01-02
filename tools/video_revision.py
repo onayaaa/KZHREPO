@@ -95,13 +95,13 @@ def contribution(row):
     return result
 
 
-def adjust(people, revisions, rows, songs):
+def adjust(people, revisions, rows, songs, previous_end=None):
     # Apply differences only. Historical workbook totals include manual corrections.
     from collections import defaultdict
     changes = defaultdict(lambda: [0, 0, 0])
     touched = set()
     for old, new in revisions:
-        if old and old['d'] == new['d'] and contribution(old) == contribution(new):
+        if old and new and old['d'] == new['d'] and contribution(old) == contribution(new):
             continue
         for sign, row in [(-1, old), (1, new)]:
             for key, values in contribution(row).items():
@@ -125,6 +125,31 @@ def adjust(people, revisions, rows, songs):
                 p['yc'].pop(year, None)
         p['ps' if pg else 's'] = sum(v[0] for v in bucket.values())
         p['ph' if pg else 'h'] = round(sum(v[1] for v in bucket.values()), 8)
+    # Retain workbook adjustments, moving only the changed contributions across the cutoff.
+    if previous_end:
+        before, after = previous_end[5:], rows[-1]['d'][5:]
+        period = defaultdict(float)
+
+        def accumulate(row, sign):
+            for (name, year, program), (_, hours, _) in contribution(row).items():
+                if year >= '2023':
+                    period[name, year, program] += sign * hours
+
+        for old, new in revisions:
+            if old and old['d'][5:] <= before:
+                accumulate(old, -1)
+            if new and new['d'][5:] <= before:
+                accumulate(new, 1)
+        if before != after:
+            for row in rows:
+                if min(before, after) < row['d'][5:] <= max(before, after):
+                    accumulate(row, 1 if after > before else -1)
+        for (name, year, program), delta in period.items():
+            if name in people and delta:
+                p = people[name]
+                series = p.setdefault('yps' if program else 'ys', {})
+                cap = p['yp' if program else 'y'].get(year, [0, 0])[1]
+                series[year] = max(0, min(cap, round(series.get(year, 0) + delta, 8)))
     dates = defaultdict(list)
     for r in rows:
         if not r.get('px'):

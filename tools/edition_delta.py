@@ -54,6 +54,7 @@ def merge(rows, changes):
     records = {r['i']: r for r in rows}
     seen = set()
     additions = []
+    removed = set()
     for item in changes:
         vid = item['id']
         if 'record' in item:
@@ -61,6 +62,20 @@ def merge(rows, changes):
             key = record or 'yt-' + vid
             require(key not in seen)
             seen.add(key)
+            if 'deleted' in item:
+                require(item['deleted'] is True and set(item) == {'id', 'record', 'deleted', 'previous'})
+                prior = item['previous']
+                if record:
+                    require(record in records)
+                    old = records[record]
+                    require(vid == (old['v'] if old['p'] == 'youtube' else record))
+                    removed.add(record)
+                    additions.append((old, None))
+                else:
+                    require(ID.fullmatch(vid) and not known[vid] and prior)
+                if prior is not None:
+                    require(prior['id'] == vid and prior.get('record', '') == record and 'deleted' not in prior)
+                continue
             if record:
                 original = records[record]
                 revised = project(item, original)
@@ -105,6 +120,9 @@ def merge(rows, changes):
                 row['a'] = 1
         rows.append(row)
         additions.append((None, row))
+    if removed:
+        rows[:] = [r for r in rows if r['i'] not in removed]
+    require(rows)
     rows.sort(key=lambda r: (r['d'], r['i']))
     require(len({r['i'] for r in rows}) == len(rows))
     return additions
@@ -112,7 +130,7 @@ def merge(rows, changes):
 
 def partners(additions, rows):
     result = {r['n']: r for r in load('partners')}
-    adjust(result, additions, rows, load('songs'))
+    adjust(result, additions, rows, load('songs'), load('meta')['range'][1])
     return sorted(result.values(), key=lambda p: (-p['h'], -p['s'], p['n']))
 
 
@@ -174,6 +192,11 @@ def aggregates(rows, additions, edits):
     for item in stats['types']:
         group = groups[item['k']]
         item.update(n=len(group), h=hours(group))
+    availability = defaultdict(int)
+    for row in rows:
+        if row['p'] == 'youtube':
+            availability[row.get('av', 'unknown')] += 1
+    stats['avail'] = {k: availability[k] for k in ('ok', 'private', 'deleted', 'unknown')}
     events, playlists = data['events'], load('playlists')
     ids = {r['v'] for r in rows if r.get('p') == 'youtube'}
     for event in events:
