@@ -10,6 +10,7 @@ import urllib.request
 from urllib.parse import urlencode
 
 from approved_release import ROOT, DATA, VERSION, StrictRedirect, digest, require
+from catalog_revision import apply_items
 from video_revision import adjust, project
 from game_stats import read_value, dump
 
@@ -115,7 +116,7 @@ def partners(additions, rows):
     return sorted(result.values(), key=lambda p: (-p['h'], -p['s'], p['n']))
 
 
-def aggregates(rows, additions):
+def aggregates(rows, additions, edits):
     import build_site as b
     meta, stats = load('meta'), load('stats')
     years, months, days, ordinary = (defaultdict(list) for _ in range(4))
@@ -143,6 +144,13 @@ def aggregates(rows, additions):
         return out
 
     people = partners(additions, rows)
+    data = {k: load(k) for k in ('events', 'goods', 'songs')}
+    data.update({k: meta[k] for k in ('collections', 'links', 'subscribers', 'milestones')})
+    apply_items(edits, data, people, rows)
+    meta['counts']['songTitles'] = len({' '.join(r['t'].split()) or '(無題)' for r in data['songs']})
+    for key in ('songs', 'goods'):
+        if any(e['catalog'] == key for e in edits):
+            b.write_js(key + '.js', key, data[key])
     live = [r for group in ordinary.values() for r in group]
     clips = [r for r in rows if r['k'] == 'clip']
     shorts = [r for r in rows if r['k'] == 'short']
@@ -164,7 +172,7 @@ def aggregates(rows, additions):
     for item in stats['types']:
         group = groups[item['k']]
         item.update(n=len(group), h=hours(group))
-    events, playlists = load('events'), load('playlists')
+    events, playlists = data['events'], load('playlists')
     ids = {r['v'] for r in rows if r.get('p') == 'youtube'}
     for event in events:
         if event['i'] in playlists:
@@ -254,11 +262,12 @@ def build(delta):
     rows = [row for y in load('streams', 'streamsMeta')['years'] for row in shard(y)]
     os.environ.pop("RELEASE_READER", None)
     key = os.environ.pop("KZ_YT_API_KEY", "")
-    additions = merge(rows, delta['changes'])
+    edits = [item for item in delta['changes'] if 'catalog' in item]
+    additions = merge(rows, [item for item in delta['changes'] if 'catalog' not in item])
     counts = refresh(rows, cache, key, int(time.time() // 43200))
     VIEWS.write_bytes(dump(counts).encode())
     if delta['changes']:
-        aggregates(rows, additions)
+        aggregates(rows, additions, edits)
     else:
         for year in load('streams', 'streamsMeta')['years']:
             path = DATA / f'streams-{year}.js'
